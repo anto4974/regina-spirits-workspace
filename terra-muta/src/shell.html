@@ -1,207 +1,276 @@
-<title>Terra Muta</title>
+<title>Terra Muta: Orde</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Barlow:wght@500;600;700&family=Special+Elite&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap">
 <style>
-/* Layout: mondo 3D a tutto schermo; in alto stato e obiettivo, in basso barra rapida, minimappa a sinistra, azioni a destra. */
+/* Stile cartone: colori pieni, bordi spessi, pulsanti tondi. Mondo 3D a tutto schermo, sopra un livello 2D per barre e numeri. */
 :root{
   color-scheme:dark;
-  --ash:#0c0e0d; --soot:#161a17; --panel:#1e2420; --line:#3b4439; --bone:#e8e3d2; --mute:#9aa192;
-  --blood:#c4352b; --rust:#de8a32; --moss:#86a85e; --water:#59a6cf; --gold:#e3c25a;
-  --display:'Oswald','Arial Narrow','Segoe UI',sans-serif;
-  --body:'Barlow','Segoe UI',system-ui,-apple-system,sans-serif;
-  --type:'Special Elite','Courier New',monospace;
+  --ink:#1d2433; --ink2:#2b3550; --line:#0e1220; --paper:#fff8e7; --mute:#b9c1d6;
+  --sun:#ffc53d; --tom:#ff5d5d; --leaf:#4cd27a; --sky:#4fb3ff; --grape:#a77bff; --wood:#c98a4b;
+  --display:'Lilita One','Arial Rounded MT Bold','Trebuchet MS',sans-serif;
+  --body:'Nunito','Segoe UI',system-ui,-apple-system,sans-serif;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
-body{margin:0;background:var(--ash);color:var(--bone);font-family:var(--body);font-size:16px;overflow:hidden;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
-#app{position:relative;width:100%;height:100%;overflow:hidden;background:var(--ash)}
-#gl,#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+body{margin:0;background:#18213a;color:var(--paper);font-family:var(--body);font-weight:800;font-size:15px;overflow:hidden;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+#app{position:relative;width:100%;height:100%;overflow:hidden}
+#cv,#ov{position:absolute;inset:0;width:100%;height:100%;display:block}
 #cv{touch-action:none}
+#ov{pointer-events:none}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
-button:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
-kbd{font:700 10px var(--body);background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.3);border-radius:3px;padding:0 4px;color:var(--bone);letter-spacing:0}
+button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+kbd{font:800 10px var(--body);background:rgba(0,0,0,.55);border-radius:4px;padding:0 4px;color:#fff;letter-spacing:0}
 kbd:empty{display:none}
+.out{text-shadow:0 2px 0 var(--line),0 0 6px rgba(0,0,0,.5)}
 
-#hud{position:absolute;inset:0;pointer-events:none;display:flex;flex-direction:column;
-  padding:calc(8px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
-.hudtop{display:flex;gap:10px;align-items:flex-start}
-.vitals{display:flex;flex-direction:column;gap:4px;width:128px}
-.vit{display:flex;align-items:center;gap:6px}
-.vit span{font-family:var(--display);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--bone);width:42px;text-shadow:0 1px 3px #000}
-.vit div{flex:1;height:7px;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.2)}
-.vit i{display:block;height:100%;width:100%}
-#bArm{background:#8fb7d8} #bHp{background:var(--blood)} #bHun{background:var(--rust)} #bThi{background:var(--water)} #bXp{background:var(--gold)}
-.mid{flex:1;min-width:0;text-align:center;text-shadow:0 1px 4px #000,0 0 10px #000}
-#clock{font-family:var(--display);font-weight:700;font-size:14px;letter-spacing:.06em;text-transform:uppercase}
-#coinTxt{font-family:var(--display);font-size:13px;color:var(--gold)}
-#compass{font-family:var(--display);font-size:13px;color:var(--rust)}
-#cArrow{display:inline-block;font-style:normal;font-size:15px}
-#obj{font-size:13px;font-weight:600;line-height:1.25;margin-top:6px;text-align:center;text-shadow:0 1px 4px #000,0 0 10px #000;text-wrap:balance}
-#obj::before{content:'▸ ';color:var(--rust)}
-#raidTxt{font-family:var(--display);font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#ff6a5c;text-align:center;font-size:15px;text-shadow:0 1px 6px #000}
-.sqs{display:flex;flex-direction:column;gap:6px;align-items:flex-end}
-.sq{pointer-events:auto;min-width:54px;height:40px;padding:0 8px;background:rgba(22,26,23,.88);border:1px solid var(--line);font-family:var(--display);font-weight:700;font-size:12px;letter-spacing:.05em;text-transform:uppercase;position:relative;display:flex;align-items:center;gap:5px;justify-content:center}
-.sq.pt::after{content:'';position:absolute;top:-4px;right:-4px;width:11px;height:11px;border-radius:50%;background:var(--gold)}
-.grow{flex:1}
-.low{display:flex;align-items:flex-end;gap:10px}
-#mini{width:104px;height:104px;border:2px solid var(--line);background:#050605;image-rendering:pixelated;pointer-events:auto}
-.acts{display:grid;grid-template-columns:auto auto;gap:8px;align-items:end;justify-items:end;pointer-events:auto}
-.act{font-family:var(--display);font-weight:700;letter-spacing:.05em;text-transform:uppercase;border-radius:50%;width:74px;height:74px;background:rgba(196,53,43,.82);border:2px solid #f0b6ae;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.6);line-height:1.1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;touch-action:none}
-.act:active{transform:scale(.93)}
-.act.b{background:rgba(232,227,210,.92);color:var(--ash);border-color:#fff}
-.act.b kbd{background:rgba(0,0,0,.75)}
-.act.sm{width:58px;height:58px;background:rgba(30,36,32,.92);border:1px solid var(--rust);color:var(--rust);font-size:11px}
-#ammo{text-align:right;font-family:var(--display);font-weight:700;font-size:17px;letter-spacing:.04em;text-shadow:0 1px 4px #000,0 0 8px #000;min-height:22px;margin-bottom:6px;white-space:pre}
-#aimBtn.on{background:var(--rust);color:var(--ash)}
-#hot{display:flex;justify-content:center;gap:3px;margin-top:8px;pointer-events:auto}
-.slot{position:relative;width:40px;height:40px;background:rgba(14,17,15,.86);border:2px solid var(--line);padding:0;flex:none}
-.slot canvas{width:32px;height:32px;display:block;margin:2px;image-rendering:pixelated}
-.slot b{position:absolute;right:2px;bottom:0;font:700 12px var(--body);text-shadow:0 1px 2px #000,0 0 3px #000}
-.slot u{position:absolute;left:2px;top:0;font:600 9px var(--body);color:var(--mute);text-decoration:none}
-.slot.sel{border-color:var(--gold);background:rgba(60,52,20,.9)}
-.slot.pick{border-color:var(--water)}
-#selName{text-align:center;font-size:12px;font-weight:600;text-shadow:0 1px 4px #000;min-height:15px;margin-top:6px}
-#loc{position:absolute;left:0;right:0;top:24%;text-align:center;font-family:var(--display);font-weight:700;font-size:28px;letter-spacing:.14em;text-transform:uppercase;text-shadow:0 2px 12px #000;opacity:0;transition:opacity .6s;pointer-events:none;padding:0 16px}
-#loc.on{opacity:1}
-#toast{position:absolute;left:50%;top:calc(140px + env(safe-area-inset-top,0px));transform:translateX(-50%);background:rgba(12,14,13,.92);border:1px solid var(--line);padding:8px 14px;font-size:14px;font-weight:600;max-width:calc(100% - 32px);text-align:center;opacity:0;transition:opacity .25s;pointer-events:none;z-index:6}
-#toast.on{opacity:1}
+#hud{position:absolute;inset:0;pointer-events:none;
+  padding:calc(8px + env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))}
+.row{display:flex;gap:8px;align-items:flex-start}
+#res{display:flex;flex-wrap:wrap;gap:5px;max-width:240px}
+.chip{display:flex;align-items:center;gap:4px;background:rgba(14,18,32,.72);border:2px solid var(--line);border-radius:999px;padding:2px 9px 2px 5px;font-family:var(--display);font-size:15px;letter-spacing:.02em}
+.chip.bump{animation:bump .35s}
+@keyframes bump{40%{transform:scale(1.18)}}
+.bars{display:flex;flex-direction:column;gap:4px;margin-top:6px;width:170px}
+.bar{position:relative;height:14px;background:rgba(14,18,32,.75);border:2px solid var(--line);border-radius:8px;overflow:hidden}
+.bar i{position:absolute;left:0;top:0;bottom:0;border-radius:6px;transition:width .15s}
+.bar span{position:relative;display:block;font-size:10px;line-height:10px;padding-left:6px;text-shadow:0 1px 0 #000}
+#hpI{background:linear-gradient(#7af0a3,#29b85d)} #coreI{background:linear-gradient(#ffd27a,#ff8a3d)}
+.mid{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px}
+#waveT{font-family:var(--display);font-size:22px;letter-spacing:.03em;line-height:1}
+#waveS{font-size:13px;color:var(--paper);text-align:center}
+#callBtn{pointer-events:auto;font-family:var(--display);font-size:14px;background:var(--tom);border:3px solid var(--line);border-radius:12px;padding:3px 12px;box-shadow:0 3px 0 var(--line)}
+#callBtn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--line)}
+.right{display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+.tb{pointer-events:auto;display:flex;gap:6px}
+.ib{position:relative;min-width:44px;height:44px;padding:0 9px;font-family:var(--display);font-size:15px;background:rgba(14,18,32,.8);border:3px solid var(--line);border-radius:12px;display:flex;align-items:center;justify-content:center;gap:4px}
+.ib kbd{position:absolute;bottom:-6px;right:-4px}
+#ord{pointer-events:auto;display:flex;background:rgba(14,18,32,.8);border:3px solid var(--line);border-radius:12px;overflow:hidden}
+#ord button{font-family:var(--display);font-size:12px;padding:5px 8px;color:var(--mute)}
+#ord button.on{background:var(--sky);color:var(--line)}
+#ordK{align-self:center;margin:0 4px}
+#troopN{font-size:12px;text-align:right}
 
-#dlg{position:absolute;left:0;right:0;bottom:0;z-index:5;background:linear-gradient(180deg,rgba(12,14,13,0),rgba(12,14,13,.96) 26%);padding:46px max(16px,env(safe-area-inset-right,0px)) calc(18px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));cursor:pointer}
-#dlg .in{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:8px}
-#dWho{font-family:var(--display);font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:14px;color:var(--rust)}
-#dTxt{font-family:var(--type);font-size:17px;line-height:1.5;min-height:4.5em}
-#dNext{font-size:12px;color:var(--mute);letter-spacing:.1em;text-transform:uppercase;align-self:flex-end}
-#dCh{display:flex;flex-direction:column;gap:8px}
-.choice{text-align:left;padding:12px 14px;background:var(--panel);border:1px solid var(--line);font-weight:600;font-size:15px}
+#low{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:flex-end;gap:10px;
+  padding:0 max(12px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))}
+#mm{width:132px;height:132px;border-radius:50%;border:4px solid var(--line);background:#20304a;pointer-events:auto;flex:none;box-shadow:0 3px 0 rgba(0,0,0,.35)}
+.grow{flex:1;min-width:0}
+#ctx{text-align:center;font-size:14px;margin-bottom:10px;min-height:22px}
+#ctx b{font-family:var(--display);font-weight:400;color:var(--sun)}
+#build{pointer-events:auto;display:flex;gap:6px;overflow-x:auto;padding:4px 2px 6px;justify-content:safe center;scrollbar-width:none}
+.card{flex:none;width:76px;background:var(--paper);color:var(--ink);border:3px solid var(--line);border-radius:12px;padding:4px 3px;text-align:center;box-shadow:0 3px 0 var(--line)}
+.card .e{font-size:22px;line-height:26px;display:block}
+.card .n{font-family:var(--display);font-size:11px;line-height:12px;display:block;min-height:24px}
+.card .c{font-size:10px;display:block;line-height:12px}
+.card.on{background:var(--sun);transform:translateY(-4px)}
+.card.no{opacity:.45}
+.card.x{background:var(--tom);color:#fff}
+#acts{pointer-events:auto;display:grid;grid-template-columns:repeat(3,auto);gap:8px;align-items:end;justify-items:center}
+.ab{width:58px;height:58px;border-radius:50%;background:rgba(255,248,231,.92);color:var(--ink);border:3px solid var(--line);font-family:var(--display);font-size:11px;line-height:1.05;box-shadow:0 3px 0 var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ab .e{font-size:20px;line-height:20px}
+.ab:active,.ab.dn{transform:translateY(2px);box-shadow:0 1px 0 var(--line)}
+#bAtk{width:82px;height:82px;background:var(--tom);color:#fff;font-size:13px}
+#bAtk .e{font-size:28px;line-height:30px}
+#bBuild.on{background:var(--sun)}
+#weap{text-align:right;font-family:var(--display);font-size:17px;margin-bottom:6px;min-height:20px}
+#weap small{font-family:var(--body);font-size:11px;color:var(--mute)}
+body.kb #acts,body.pad #acts{display:none}
+body.touch .kbonly{display:none}
 
-.screen{position:absolute;inset:0;z-index:7;display:flex;flex-direction:column;align-items:center;gap:12px;overflow-y:auto;background:rgba(12,14,13,.94);
-  padding-block:calc(16px + env(safe-area-inset-top,0px)) calc(20px + env(safe-area-inset-bottom,0px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
-.screen.c{justify-content:center;text-align:center}
-#title{background:radial-gradient(120% 80% at 50% 110%,#5a1712 0%,rgba(12,14,13,.6) 55%),linear-gradient(180deg,#0c0e0d,#1a1512)}
-h1{font-family:var(--display);font-weight:700;font-size:clamp(58px,19vw,112px);line-height:.9;letter-spacing:.06em;margin:0;text-transform:uppercase}
-h1 em{font-style:normal;color:var(--blood);display:block}
-h2{font-family:var(--display);font-weight:700;font-size:24px;letter-spacing:.1em;text-transform:uppercase;margin:0;text-wrap:balance}
-.kick{font-family:var(--display);letter-spacing:.3em;text-transform:uppercase;font-size:13px;color:var(--rust)}
-.prose{font-family:var(--type);font-size:17px;line-height:1.6;max-width:34ch;text-wrap:pretty;white-space:pre-line}
-.dim{color:var(--mute);font-size:14px;max-width:44ch;line-height:1.4}
-.btn{font-family:var(--display);font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:16px;padding:14px 22px;min-height:50px;background:var(--panel);border:1px solid var(--line);width:100%;max-width:340px}
-.btn.go{background:var(--blood);border-color:#f0b6ae}
-.btn.s{width:auto;min-height:36px;padding:6px 12px;font-size:12px;flex:none;letter-spacing:.08em;display:inline-flex;gap:6px;align-items:center}
-.btn[disabled]{opacity:.4}
-.wrap{width:100%;max-width:560px;display:flex;flex-direction:column;gap:8px}
-.bar{display:flex;align-items:center;gap:10px;width:100%;max-width:560px}
-.bar h2{flex:1;text-align:left}
-.tabs{display:flex;gap:4px;width:100%;max-width:560px;flex-wrap:wrap}
-.tab{flex:1 1 auto;padding:9px 6px;background:var(--soot);border:1px solid var(--line);font-family:var(--display);font-weight:700;font-size:12px;letter-spacing:.08em;text-transform:uppercase}
-.tab.on{background:var(--bone);color:var(--ash)}
-.it{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);padding:8px 10px;text-align:left}
-.it .n{flex:1;min-width:0}
-.it b{font-family:var(--display);font-weight:500;font-size:16px;letter-spacing:.04em;display:block}
-.it small{color:var(--mute);font-size:13px;display:block;line-height:1.3}
-.it canvas{width:32px;height:32px;flex:none;image-rendering:pixelated}
-.qty{font-family:var(--display);font-weight:700;font-size:18px;color:var(--rust);min-width:30px;text-align:center}
-.sect{font-family:var(--display);font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--mute);margin-top:8px;border-bottom:1px solid var(--line);padding-bottom:4px}
-.grid{display:grid;grid-template-columns:repeat(8,40px);gap:3px;justify-content:center}
-.det{min-height:58px}
-.paper{background:#d9d2bb;color:#2a2620;font-family:var(--type);font-size:16px;line-height:1.55;padding:22px 20px;max-width:420px;width:100%;white-space:pre-line;box-shadow:0 10px 40px #000;transform:rotate(-.6deg);text-align:left}
-.paper b{display:block;font-size:13px;letter-spacing:.14em;text-transform:uppercase;margin-bottom:10px;color:#7a2a20}
-.ghost{position:absolute;z-index:20;pointer-events:none;width:46px;height:46px;image-rendering:pixelated;filter:drop-shadow(0 4px 6px #000)}
-.actsrow{display:flex;gap:6px;flex-wrap:wrap}
-.grid .slot{touch-action:none}
-#mapCv{width:100%;height:auto;border:1px solid var(--line);image-rendering:pixelated;background:#050605}
-.tw{overflow-x:auto}
-table{border-collapse:collapse;width:100%;font-size:14px}
-td,th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left}
-th{font-family:var(--display);font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);font-size:12px}
+#toast{position:absolute;left:50%;top:30%;transform:translateX(-50%);max-width:min(90vw,520px);text-align:center;font-size:15px;background:rgba(14,18,32,.85);border:3px solid var(--line);border-radius:14px;padding:6px 14px;pointer-events:none;transition:opacity .3s}
+#banner{position:absolute;left:0;right:0;top:20%;text-align:center;pointer-events:none;font-family:var(--display);font-size:clamp(30px,8vw,64px);line-height:1;color:var(--sun);text-shadow:0 4px 0 var(--line),0 0 18px rgba(0,0,0,.5);transition:opacity .4s}
+#banner small{display:block;font-family:var(--body);font-weight:900;font-size:16px;color:#fff;margin-top:8px;text-shadow:0 2px 0 var(--line)}
+#hurt{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 90px rgba(255,40,40,.75);opacity:0;transition:opacity .25s}
+
+.screen{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(16,22,40,.62);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);overflow:auto;padding:16px}
+.box{width:min(560px,100%);max-height:100%;overflow:auto;background:var(--paper);color:var(--ink);border:4px solid var(--line);border-radius:20px;padding:16px;box-shadow:0 6px 0 var(--line)}
+.box h1{font-family:var(--display);font-weight:400;font-size:30px;margin:0 0 4px;line-height:1.05}
+.box h2{font-family:var(--display);font-weight:400;font-size:20px;margin:12px 0 6px}
+.box p{margin:6px 0;font-weight:600;line-height:1.35}
+.big{display:block;width:100%;margin:8px 0;font-family:var(--display);font-size:20px;padding:10px;border:3px solid var(--line);border-radius:14px;background:var(--sun);color:var(--ink);box-shadow:0 4px 0 var(--line)}
+.big.alt{background:#fff;font-size:17px}
+.big:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
+.big:disabled{opacity:.45}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.opt{border:3px solid var(--line);border-radius:14px;background:#fff;padding:8px;text-align:left;box-shadow:0 3px 0 var(--line)}
+.opt b{font-family:var(--display);font-weight:400;font-size:18px;display:block}
+.opt span{font-size:12px;font-weight:600;color:#55607a}
+.opt.on{background:var(--sun)}
+.title{background:linear-gradient(180deg,#4fb3ff 0%,#8fd3ff 55%,#7ad36b 56%,#4bb35a 100%)}
+.logo{font-family:var(--display);font-size:clamp(44px,12vw,86px);line-height:.9;text-align:center;color:var(--sun);text-shadow:0 5px 0 var(--line),0 0 30px rgba(0,0,0,.25);margin:0}
+.logo small{display:block;font-size:.45em;color:#fff}
+.tabs{display:flex;gap:6px;margin:8px 0;flex-wrap:wrap}
+.tabs button{font-family:var(--display);font-size:15px;padding:5px 12px;border:3px solid var(--line);border-radius:12px;background:#fff}
+.tabs button.on{background:var(--sky)}
+.li{display:flex;align-items:center;gap:10px;border:3px solid var(--line);border-radius:14px;background:#fff;padding:7px 9px;margin:6px 0}
+.li .e{font-size:26px;width:34px;text-align:center;flex:none}
+.li .t{flex:1;min-width:0}
+.li .t b{font-family:var(--display);font-weight:400;font-size:16px;display:block}
+.li .t span{font-size:12px;font-weight:600;color:#55607a;display:block}
+.li button{flex:none;font-family:var(--display);font-size:13px;padding:6px 10px;border:3px solid var(--line);border-radius:10px;background:var(--leaf);color:var(--ink);box-shadow:0 2px 0 var(--line)}
+.li button:disabled{background:#ddd;opacity:.7}
+.pips{display:inline-flex;gap:2px;margin-left:4px;vertical-align:middle}
+.pips i{width:8px;height:8px;border-radius:2px;background:#d5d9e3;border:1px solid var(--line)}
+.pips i.f{background:var(--sun)}
+.set{display:flex;align-items:center;gap:8px;margin:6px 0;font-weight:700}
+.set label{flex:1}
+.set input[type=range]{flex:1.3}
+.keys{display:grid;grid-template-columns:1fr auto auto;gap:4px 8px;align-items:center;font-size:13px}
+.keys button{font:800 12px var(--body);min-width:64px;padding:4px 6px;border:2px solid var(--line);border-radius:8px;background:#fff}
+.keys button.w{background:var(--sun)}
+#mapc{width:100%;aspect-ratio:1;border:3px solid var(--line);border-radius:14px;display:block;background:#20304a;touch-action:none}
+.small{font-size:12px;color:#55607a;font-weight:600}
+.cost{white-space:nowrap}
+.cost .no{color:#d33}
+@media (max-width:640px){
+  .chip{font-size:12px;padding:1px 7px 1px 4px}
+  #res{max-width:150px}
+  .bars{width:120px}
+  #waveT{font-size:16px}
+  #waveS{display:none}
+  #callBtn{font-size:12px;padding:2px 8px}
+  .ib{min-width:36px;height:36px;padding:0 6px;font-size:13px}
+  #ord button{font-size:10px;padding:4px 5px}
+  #mm{width:104px;height:104px}
+  .ab{width:52px;height:52px}
+  #bAtk{width:72px;height:72px}
+  #toast{top:38%;font-size:13px}
+}
 </style>
-
 <div id="app">
-  <canvas id="gl"></canvas>
-  <canvas id="cv" aria-label="Terra Muta"></canvas>
+  <canvas id="cv"></canvas>
+  <canvas id="ov"></canvas>
+  <div id="hurt"></div>
   <div id="hud" hidden>
-    <div class="hudtop">
-      <div class="vitals">
-        <div class="vit"><span>Salute</span><div><i id="bHp"></i></div></div>
-        <div class="vit"><span>Corazza</span><div><i id="bArm"></i></div></div>
-        <div class="vit"><span>Fame</span><div><i id="bHun"></i></div></div>
-        <div class="vit"><span>Sete</span><div><i id="bThi"></i></div></div>
-        <div class="vit"><span id="lvlTxt">Liv 1</span><div><i id="bXp"></i></div></div>
+    <div class="row">
+      <div>
+        <div id="res"></div>
+        <div class="bars">
+          <div class="bar"><i id="hpI"></i><span>TU</span></div>
+          <div class="bar"><i id="coreI"></i><span>FALÒ</span></div>
+        </div>
       </div>
-      <div class="mid"><div id="clock"></div><div id="coinTxt"></div><div id="compass" hidden><i id="cArrow">▲</i> <span id="cDist"></span></div></div>
-      <div class="sqs"><button class="sq" id="menuBtn">Menu<kbd data-h="menu"></kbd></button><button class="sq" id="viewBtn">Vista<kbd data-h="view"></kbd></button></div>
-    </div>
-    <div id="obj"></div>
-    <div id="raidTxt" hidden></div>
-    <div class="grow"></div>
-    <div id="ammo"></div>
-    <div class="low">
-      <canvas id="mini" width="104" height="104" aria-label="Minimappa"></canvas>
-      <div class="grow"></div>
-      <div class="acts">
-        <button class="act sm" id="aimBtn" hidden><span>Mira</span></button>
-        <button class="act sm" id="relBtn" hidden><span>Ricarica</span><kbd data-h="rel"></kbd></button>
-        <button class="act sm" id="gunBtn" hidden><span>Arma</span><kbd data-h="gun"></kbd></button>
-        <button class="act sm" id="dodgeBtn"><span>Schiva</span><kbd data-h="dodge"></kbd></button>
-        <button class="act sm" id="jumpBtn"><span>Salta</span><kbd data-h="jump"></kbd></button>
-        <button class="act b" id="useBtn"><span>Usa</span><kbd data-h="use"></kbd></button>
-        <button class="act" id="atkBtn"><span>Colpisci</span><kbd data-h="atk"></kbd></button>
+      <div class="mid out">
+        <div id="waveT">Ondata 1</div>
+        <div id="waveS"></div>
+        <button id="callBtn">Chiama l'ondata ▶ <kbd data-h="wave"></kbd></button>
+      </div>
+      <div class="right">
+        <div class="tb">
+          <button class="ib" id="mapBtn" aria-label="Mappa">🗺️<kbd data-h="map"></kbd></button>
+          <button class="ib" id="baseBtn" aria-label="Base">🏰<kbd data-h="base"></kbd></button>
+          <button class="ib" id="pauseBtn" aria-label="Pausa">☰</button>
+        </div>
+        <div id="ord"><button data-o="difendi">Difendi</button><button data-o="seguimi">Seguimi</button><button data-o="attacca">Attacca</button><kbd id="ordK" data-h="order"></kbd></div>
+        <div id="troopN" class="out"></div>
       </div>
     </div>
-    <div id="selName"></div>
-    <div id="hot"></div>
+    <div id="low">
+      <canvas id="mm"></canvas>
+      <div class="grow">
+        <div id="ctx" class="out"></div>
+        <div id="build" hidden></div>
+      </div>
+      <div>
+        <div id="weap" class="out"></div>
+        <div id="acts">
+          <button class="ab" id="bGun"><span class="e">🔁</span>Arma</button>
+          <button class="ab" id="bRel"><span class="e">🔄</span>Ricarica</button>
+          <button class="ab" id="bBuild"><span class="e">🔨</span>Costruisci</button>
+          <button class="ab" id="bUse"><span class="e">✋</span>Usa</button>
+          <button class="ab" id="bDodge"><span class="e">💨</span>Schiva</button>
+          <button class="ab" id="bJump"><span class="e">⤴️</span>Salta</button>
+          <span></span><span></span>
+          <button class="ab" id="bAtk"><span class="e">⚔️</span>Colpisci</button>
+        </div>
+      </div>
+    </div>
   </div>
-  <div id="loc"></div>
-  <div id="toast" role="status"></div>
-  <div id="dlg" hidden><div class="in"><div id="dWho"></div><div id="dTxt"></div><div id="dCh"></div><div id="dNext">Tocca per continuare</div></div></div>
+  <div id="toast" style="opacity:0"></div>
+  <div id="banner" style="opacity:0"></div>
 
-  <section class="screen c" id="title">
-    <div class="kick">Saccheggia · Costruisci · Resisti</div>
-    <h1>Terra <em>Muta</em></h1>
-    <p class="dim">La bassa intorno a Pomponesco, dopo il silenzio. Ogni terza notte, arrivano.</p>
-    <button class="btn go" id="contBtn" hidden>Continua</button>
-    <button class="btn" id="newBtn">Nuova partita</button>
-    <p class="dim" id="newWarn" hidden>Una nuova partita cancella il salvataggio.</p>
-    <p class="dim" id="glWarn" hidden>Questo dispositivo non riesce ad avviare la grafica 3D.</p>
-  </section>
-  <section class="screen c" id="diff" hidden>
-    <h2>Scegli la difficoltà</h2>
-    <div class="wrap" id="diffList"></div>
-    <button class="btn s" id="diffBack">Indietro</button>
-  </section>
-  <section class="screen c" id="hero" hidden>
-    <h2>Chi sei?</h2>
-    <p class="dim">L'altro sarà il tuo compagno: ti segue, combatte al tuo fianco e vive la storia con te.</p>
-    <div class="wrap" id="heroList"></div>
-    <button class="btn s" id="heroBack">Indietro</button>
-  </section>
-  <section class="screen c" id="crawl" hidden><p class="prose" id="crawlTxt"></p><button class="btn go" id="crawlBtn">Avanti</button></section>
-  <section class="screen" id="menu" hidden>
-    <div class="bar"><h2 id="menuTitle">Zaino</h2><button class="btn s" data-close>Chiudi<kbd data-h="back"></kbd></button></div>
-    <div class="tabs" id="tabs"></div>
-    <div class="wrap" id="tabBody"></div>
-  </section>
-  <section class="screen" id="chest" hidden>
-    <div class="bar"><h2>Cassa</h2><button class="btn s" data-close>Chiudi<kbd data-h="back"></kbd></button></div>
-    <div class="wrap"><div class="sect">Nella cassa: tocca per prendere</div><div class="grid" id="chestGrid"></div><div class="sect">Nel tuo zaino: tocca per riporre</div><div class="grid" id="chestInv"></div></div>
-  </section>
-  <section class="screen" id="shop" hidden>
-    <div class="bar"><h2>Ada, la mercante</h2><button class="btn s" data-close>Chiudi<kbd data-h="back"></kbd></button></div>
-    <div class="wrap" id="shopBody"></div>
-  </section>
-  <section class="screen c" id="reader" hidden><div class="paper"><b id="rTitle"></b><span id="rTxt"></span></div><button class="btn" id="rClose">Riponi</button></section>
-  <section class="screen c" id="end" hidden>
-    <div class="kick">Fine del capitolo 1</div><h2>Il silenzio</h2>
-    <p class="prose">Avete bevuto anche voi. E parlate ancora.
-
-Marta è viva, sulla strada per Mantova.</p>
-    <p class="dim">Hai sbloccato la Falce del Mietitore. La bassa resta aperta: saccheggia, costruisci, resisti alle orde.</p>
-    <button class="btn go" id="endBtn">Continua</button>
-  </section>
-  <section class="screen c" id="dead" hidden>
-    <h2>Sei caduto</h2>
-    <p class="prose" id="deadTxt"></p>
-    <p class="dim" id="deadNote"></p>
-    <button class="btn go" id="wakeBtn">Risvegliati</button>
-  </section>
+  <div class="screen title" id="sTitle" hidden>
+    <div class="box" style="background:rgba(255,248,231,.94)">
+      <p class="logo">TERRA MUTA<small>ORDE</small></p>
+      <p style="text-align:center">Difendi il falò. Costruisci il fortino. Sopravvivi alle orde che tornano ogni volta più forti.</p>
+      <button class="big" id="tCont" hidden>Continua</button>
+      <button class="big" id="tNew">Nuova partita</button>
+      <button class="big alt" id="tOpt">Opzioni e tasti</button>
+      <p class="small" id="tBest" style="text-align:center"></p>
+      <p class="small" id="tLoad" style="text-align:center"></p>
+    </div>
+  </div>
+  <div class="screen" id="sSetup" hidden>
+    <div class="box">
+      <h1>Nuova partita</h1>
+      <h2>Chi sei?</h2>
+      <div class="opts" id="heroes"></div>
+      <h2>Difficoltà</h2>
+      <div class="opts" id="diffs"></div>
+      <button class="big" id="sGo">Si parte!</button>
+      <button class="big alt" id="sBack">Indietro</button>
+    </div>
+  </div>
+  <div class="screen" id="sPanel" hidden>
+    <div class="box">
+      <h1>Base</h1>
+      <div class="tabs" id="pTabs"></div>
+      <div id="pBody"></div>
+      <button class="big alt" id="pClose">Chiudi <kbd data-h="back"></kbd></button>
+    </div>
+  </div>
+  <div class="screen" id="sMap" hidden>
+    <div class="box">
+      <h1>Mappa</h1>
+      <div class="tabs" id="mTabs"><button data-z="1" class="on">Vicino</button><button data-z="0">Tutto il mondo</button></div>
+      <canvas id="mapc"></canvas>
+      <p class="small">Tocca un avamposto per mandarci le truppe in modalità Attacca. 🔴 occupato · 🟢 liberato · ⭐ bersaglio</p>
+      <button class="big alt" id="mClose">Chiudi <kbd data-h="back"></kbd></button>
+    </div>
+  </div>
+  <div class="screen" id="sPause" hidden>
+    <div class="box">
+      <h1>Pausa</h1>
+      <button class="big" id="zRes">Riprendi</button>
+      <button class="big alt" id="zOpt">Opzioni e tasti</button>
+      <button class="big alt" id="zHelp">Come si gioca</button>
+      <button class="big alt" id="zQuit">Salva ed esci</button>
+    </div>
+  </div>
+  <div class="screen" id="sOpt" hidden>
+    <div class="box">
+      <h1>Opzioni</h1>
+      <div class="set"><label for="oView">Visuale (quanto lontano vedi)</label><input type="range" id="oView" min="2" max="8" step="1"><b id="oViewV"></b></div>
+      <div class="set"><label for="oCam">Distanza telecamera</label><input type="range" id="oCam" min="3" max="16" step=".5"><b id="oCamV"></b></div>
+      <div class="set"><label for="oFov">Ampiezza visuale</label><input type="range" id="oFov" min="50" max="90" step="1"><b id="oFovV"></b></div>
+      <div class="set"><label for="oSens">Sensibilità</label><input type="range" id="oSens" min=".3" max="2.5" step=".1"><b id="oSensV"></b></div>
+      <div class="set"><label for="oInv">Inverti su/giù</label><input type="checkbox" id="oInv"></div>
+      <div class="set"><label>Grafica</label><span class="tabs" id="oGfx" style="margin:0"></span></div>
+      <h2>Tasti</h2>
+      <p class="small">Tocca un tasto e poi premi quello nuovo, sulla tastiera o sul controller.</p>
+      <div class="keys" id="oKeys"></div>
+      <button class="big alt" id="oReset">Tasti originali</button>
+      <button class="big" id="oClose">Fatto</button>
+    </div>
+  </div>
+  <div class="screen" id="sHelp" hidden>
+    <div class="box">
+      <h1>Come si gioca</h1>
+      <p>🔥 Proteggi il <b>falò</b> al centro della base: se si spegne, la partita finisce.</p>
+      <p>🌙 Tra un'ondata e l'altra hai tempo per prepararti. Quando il tempo scade (o la chiami tu) arriva l'orda. Ogni ondata è più forte; ogni 5 arriva un gigante.</p>
+      <p>🪓 Colpisci alberi e rocce per avere legno e pietra. Ferro e tanto oro si trovano negli <b>avamposti</b> dei mostri e nelle casse sparse per il mondo.</p>
+      <p>🔨 Con Costruisci piazzi muri, cancelli, trappole, torri e caserme vicino al falò. Avvicinati a una costruzione e premi Usa per ripararla o migliorarla.</p>
+      <p>🪖 Nella Base arruoli truppe. Con Difendi stanno al fortino, con Seguimi vengono con te, con Attacca assaltano l'avamposto scelto sulla mappa.</p>
+      <p>⛏️ I raccoglitori portano legno e pietra da soli. In Officina spendi l'oro per diventare più forte.</p>
+      <p class="kbonly">⌨️ WASD muovi · mouse guarda · clic sinistro colpisci · clic destro mira · Maiusc corri · Spazio salta · X schiva · E usa · B costruisci · Q cambia arma · R ricarica · G ordini · T base · N chiama l'ondata · M mappa · rotella zoom telecamera.</p>
+      <button class="big" id="hClose">Ho capito</button>
+    </div>
+  </div>
+  <div class="screen" id="sOver" hidden>
+    <div class="box" style="text-align:center">
+      <h1 id="gTitle">Il falò si è spento</h1>
+      <p id="gText"></p>
+      <button class="big" id="gNew">Nuova partita</button>
+      <button class="big alt" id="gMenu">Menu</button>
+    </div>
+  </div>
 </div>
-
