@@ -1,95 +1,129 @@
-/* ================= GIOCO: eroe, mostri, truppe, torri, ondate, avamposti ================= */
+/* ================= GIOCO: eroe, armi, veicoli, mostri, mercenari, torri, ondate, città e avamposti ================= */
 let mode = 'title';
-const P = { x:0, y:3, z:9, vx:0, vz:0, vy:0, a:-Math.PI / 2, p:-.3, ma:-Math.PI / 2, hp:100, max:100, gun:'mazza', mag:{ pistola:12, fucile:30 }, cd:0, rl:0, dash:0, dd:0, dcd:0, inv:0, run:false, spd:0, ground:true, dead:0, hurtT:0, atk:0, atkN:0, shootT:0, r:.4, h:1.78, air:0 };
-const MON = [], TRP = [], PROJ = [], FLOAT = [], PARTS = [], TRACE = [], NATG = [], BLIST = [], BGONE = [];
+const P = { x:0, y:3, z:10, vx:0, vz:0, vy:0, a:-Math.PI / 2, p:-.3, ma:-Math.PI / 2, hp:100, max:100, cd:0, rl:0, dash:0, dd:0, dcd:0, inv:0, run:false, spd:0, ground:true, dead:0, hurtT:0, atk:0, atkN:0, shootT:0, r:.4, h:1.78, air:0, veh:null, tele:0 };
+const MON = [], TRP = [], PROJ = [], FLOAT = [], PARTS = [], TRACE = [], NATG = [], BLIST = [], BGONE = [], VEH = [];
 const WV = { q:[], t:0, gap:1, dirs:[], n:0 };
 const nests = {};
-let resDirty = true, saveT = 0, CORE = null, tipT = 0;
+let resDirty = true, invDirty = true, saveT = 0, CORE = null, ARM = null, tipT = 0;
 const build = { on:false, sel:'muro', i:0, j:0, ok:false, why:'' };
 const near = (x, z, r) => Math.hypot(x - P.x, z - P.z) < (r || 32);
-const bDist = (b, x, z) => { const h = b.d.core ? 4.5 : 1.5; return Math.hypot(Math.max(Math.abs(x - b.x) - h, 0), Math.max(Math.abs(z - b.z) - h, 0)); };
+const bDist = (b, x, z) => { const h = b.t === 'palazzo' ? 4.5 : 1.5; return Math.hypot(Math.max(Math.abs(x - b.x) - h, 0), Math.max(Math.abs(z - b.z) - h, 0)); };
+const atBase = () => Math.hypot(P.x, P.z) < terr() + 6;
+const isDead = t => t.dead > 0 || t.dead === true;
 function floatTxt(x, y, z, t, c, big) { FLOAT.push({ x, y, z, t, c:c || '#fff', life:1.1, big }); if (FLOAT.length > 60) FLOAT.shift(); }
 function burst(x, y, z, c, n, sp) { for (let i = 0; i < n; i++) { const a = rnd() * TAU, v = (sp || 4) * (.4 + rnd()); PARTS.push({ x, y, z, vx:Math.cos(a) * v, vy:2 + rnd() * (sp || 4), vz:Math.sin(a) * v, life:.5 + rnd() * .5, c }); } if (PARTS.length > 350) PARTS.splice(0, PARTS.length - 350); }
 function tracer(x1, y1, z1, x2, y2, z2, c) { TRACE.push({ x1, y1, z1, x2, y2, z2, t:.07, c:c || 0xfff2a0 }); if (TRACE.length > 60) TRACE.shift(); }
 
 /* ---------- partita ---------- */
-function startGame(s) { S = s; SEED = S.seed; genOutposts(); NC.clear(); B.clear(); BLIST.length = 0; MON.length = 0; TRP.length = 0; PROJ.length = 0; FLOAT.length = 0; PARTS.length = 0; TRACE.length = 0; NATG.length = 0;
-  for (const k in nests) delete nests[k]; for (const o of OUT) o.act = false;
-  CORE = { t:'falo', d:BD.falo, i:0, j:0, x:0, z:0, y:3, lvl:1, bld:1 }; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) B.set(bk(i, j), CORE);
+function startGame(s) { S = s; SEED = S.seed; genWorld(); NC.clear(); B.clear(); BLIST.length = 0; MON.length = 0; TRP.length = 0; PROJ.length = 0; FLOAT.length = 0; PARTS.length = 0; TRACE.length = 0; NATG.length = 0; VEH.length = 0;
+  for (const k in nests) delete nests[k]; for (const o of OUT) o.act = false; for (const t of TOWNS) t.act = false; invFix();
+  CORE = { t:'palazzo', d:BD.palazzo, i:0, j:0, x:0, z:0, y:3, lvl:1, bld:1, dirty:true }; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) B.set(bk(i, j), CORE);
+  ARM = { t:'armeria', d:BD.armeria, i:-3, j:0, x:-9, z:0, y:hgt(-9, 0), lvl:1, bld:1 }; B.set(bk(-3, 0), ARM);
   for (const b of S.blds) addBld(b.t, b.i, b.j, b.lvl, b.hp);
-  if (S.phase !== 'prep') { S.phase = 'prep'; S.timer = 30; }
-  P.max = 100 + 25 * up('vita'); P.hp = P.max; P.dead = 0; P.x = S.px; P.z = S.pz; P.y = standY(P.x, P.z); P.vx = P.vz = P.vy = 0; P.gun = 'mazza'; P.a = Math.atan2(-P.z, -P.x); P.ma = P.a; P.p = -.3;
-  for (const t of S.troops) addTroop(t.t, rnd() * 8 - 4, 6 + rnd() * 3, t.hp); addTroop('compagno', 2.5, 10);
-  build.on = false; resDirty = true; resetScene(); }
+  if (S.phase !== 'prep') { S.phase = 'prep'; S.timer = 60; }
+  P.max = 100 + 25 * up('vita'); P.hp = P.max; P.dead = 0; P.veh = null; P.tele = 0; P.x = S.px; P.z = S.pz; P.y = standY(P.x, P.z); P.vx = P.vz = P.vy = 0; P.a = Math.atan2(-P.z, -P.x); P.ma = P.a; P.p = -.3;
+  for (const t of S.troops) if (LINES[t.t]) addTroop(t.t, rnd() * 8 - 4, 7 + rnd() * 3, t.hp); addTroop('compagno', 2.5, 11);
+  for (const v of S.veh) addVeh(v.k, v.x, v.z, v.a);
+  build.on = false; resDirty = invDirty = true; resetScene(); }
 function gameOver() { if (S.phase === 'fine') return; S.phase = 'fine'; const b = best(), rec = S.wave > (b.wave || 0); if (rec) try { localStorage.setItem(BEST, JSON.stringify({ wave:S.wave, kills:S.kills, diff:S.diff })); } catch (e) {}
   try { localStorage.removeItem(SAVE); } catch (e) {} sfx.horn(); setTimeout(() => showOver(rec), 1600); }
 
+/* ---------- palazzo ---------- */
+function palUp(viaWaves) { const n = S.pal.lvl + 1, L = PAL[n]; if (!L) return; if (!atBase()) return toast('Torna alla base per migliorare il palazzo');
+  if (viaWaves) { if (S.wave - 1 < L.w) return toast('Servono ' + L.w + ' ondate superate (sei a ' + (S.wave - 1) + ')'); } else if (!pay(L.c)) return toast('Ti mancano materiali');
+  S.pal.lvl = n; S.pal.hp = L.hp; CORE.dirty = true; banner(PALN[n] + '!', 'Palazzo livello ' + n + ' · il territorio si allarga'); burst(0, 8, 0, 0xffc53d, 40, 7); sfx.story(); persist(); }
+
 /* ---------- costruzioni ---------- */
+function bMax(b) { return b.d.hp * TMUL.hp[b.lvl - 1]; }
 function addBld(t, i, j, lvl, hp) { const d = BD[t], b = { t, d, i, j, lvl:lvl || 1, x:i * G, z:j * G, y:0, hp:0, max:0, cd:rnd(), ha:Math.atan2(j, i), tgt:null, think:0, bld:1, hitT:0 };
-  b.max = d.hp * Math.pow(1.5, b.lvl - 1); b.hp = hp != null ? Math.min(hp, b.max) : b.max; b.y = Math.min(hgt(b.x - 1.4, b.z - 1.4), hgt(b.x + 1.4, b.z - 1.4), hgt(b.x - 1.4, b.z + 1.4), hgt(b.x + 1.4, b.z + 1.4), hgt(b.x, b.z));
+  b.max = bMax(b); b.hp = hp != null ? Math.min(hp, b.max) : b.max; b.y = Math.min(hgt(b.x - 1.4, b.z - 1.4), hgt(b.x + 1.4, b.z - 1.4), hgt(b.x - 1.4, b.z + 1.4), hgt(b.x + 1.4, b.z + 1.4), hgt(b.x, b.z));
   B.set(bk(i, j), b); BLIST.push(b); b.dirty = true; return b; }
-function damageB(b, dmg) { if (b.dead) return; if (b.d.core) { S.core.hp -= dmg; CORE.hitT = .25; if (S.core.hp <= 0) { S.core.hp = 0; gameOver(); } return; } b.hp -= dmg; b.hitT = .2; if (b.hp <= 0) destroyB(b, true); }
+function damageB(b, dmg) { if (b.dead) return; if (b.d.core) { S.pal.hp -= dmg; CORE.hitT = .25; if (S.pal.hp <= 0) { S.pal.hp = 0; gameOver(); } return; } b.hp -= dmg; b.hitT = .2; if (b.hp <= 0) destroyB(b, true); }
 function destroyB(b, broken) { if (b.dead) return; b.dead = true; B.delete(bk(b.i, b.j)); const k = BLIST.indexOf(b); if (k >= 0) BLIST.splice(k, 1); BGONE.push(b);
-  burst(b.x, b.y + 1.2, b.z, b.t === 'pietra' || b.t === 'mitra' || b.t === 'cannone' ? 0x9aa3ad : 0xb7793f, 22, 5); if (broken) { if (near(b.x, b.z, 40)) sfx.hit(); if (b.d.tur || b.t === 'caserma') toast(BD[b.t].n + ' distrutta!'); } }
+  burst(b.x, b.y + 1.2, b.z, b.t === 'muro' && b.lvl > 1 || b.d.tur && b.t !== 'balestra' ? 0x9aa3ad : 0xb7793f, 22, 5); if (broken) { if (near(b.x, b.z, 40)) sfx.hit(); if (b.d.tur || b.t === 'caserma') toast(bName(b) + ' distrutta!'); } }
 function buildList() { return BORDER.filter(t => !BD[t].w || S.wave >= BD[t].w).concat(['demolisci']); }
-function toggleBuild() { if (P.dead > 0) return; build.on = !build.on; if (build.on && !buildList().includes(build.sel)) build.sel = 'muro'; buildUI(); sfx.pick(); }
+function toggleBuild() { if (P.dead > 0 || P.veh) return; build.on = !build.on; if (build.on && !buildList().includes(build.sel)) build.sel = 'muro'; buildUI(); sfx.pick(); }
 function buildStep(k) { const l = buildList(); build.sel = l[(l.indexOf(build.sel) + k + l.length) % l.length]; buildUI(); }
 function canBuild(i, j, t) { const x = i * G, z = j * G, ex = B.get(bk(i, j));
   if (t === 'demolisci') return ex && !ex.d.core ? '' : 'Niente da demolire qui';
-  if (ex) return 'Casella occupata'; if (Math.hypot(x, z) > terr()) return 'Fuori dal territorio: allargalo in Officina';
+  if (ex) return 'Casella occupata'; if (Math.hypot(x, z) > terr()) return 'Fuori dal territorio: migliora il palazzo';
   const hs = [hgt(x - 1.4, z - 1.4), hgt(x + 1.4, z - 1.4), hgt(x - 1.4, z + 1.4), hgt(x + 1.4, z + 1.4)]; if (Math.min(...hs) < WL + .2) return 'Qui c\'è acqua'; if (Math.max(...hs) - Math.min(...hs) > 2.4) return 'Terreno troppo ripido';
   let tree = false; natAround(x, z, 3, n => { if (Math.abs(n.x - x) < 1.5 + NT[n.t].r * n.s && Math.abs(n.z - z) < 1.5 + NT[n.t].r * n.s) { tree = true; return false; } }); if (tree) return 'C\'è un albero o una roccia: abbattili prima';
-  const inCell = e => Math.abs(e.x - x) < 1.5 + (e.r || .4) && Math.abs(e.z - z) < 1.5 + (e.r || .4); if (inCell(P) && !BD[t].trap) return 'Ci sei tu in mezzo: spostati'; if (MON.some(m => !m.dead && inCell(m))) return 'Un mostro è in mezzo';
-  return canPay(BD[t].c) ? '' : 'Mancano: ' + costTxt(Object.fromEntries(Object.entries(BD[t].c).filter(([k, v]) => S.res[k] < v).map(([k, v]) => [k, v - S.res[k]]))); }
+  const inCell = e => Math.abs(e.x - x) < 1.5 + (e.r || .4) && Math.abs(e.z - z) < 1.5 + (e.r || .4); if (inCell(P) && !BD[t].trap) return 'Ci sei tu in mezzo: spostati'; if (MON.some(m => !m.dead && inCell(m))) return 'Un mostro è in mezzo'; if (VEH.some(v => inCell(v))) return 'C\'è un veicolo';
+  return canPay(BD[t].c) ? '' : 'Mancano: ' + costTxt(Object.fromEntries(Object.entries(BD[t].c).filter(([k, v]) => have(k) < v).map(([k, v]) => [k, v - have(k)]))); }
 function buildSpot() { const d = clamp(4.6 + (P.p + .3) * 11, 3.2, 11); build.i = cellOf(P.x + Math.cos(P.a) * d); build.j = cellOf(P.z + Math.sin(P.a) * d); build.why = canBuild(build.i, build.j, build.sel); build.ok = !build.why; }
 function placeNow() { buildSpot(); if (!build.ok) { toast(build.why); sfx.hurt(); return; }
-  if (build.sel === 'demolisci') { const b = B.get(bk(build.i, build.j)); const back = scaleC(b.d.c, .5 * b.lvl * (b.hp / b.max)); for (const k in back) give(k, back[k]); destroyB(b, false); toast('Demolito: ti tornano ' + (costTxt(back) || 'pochi spiccioli')); return; }
+  if (build.sel === 'demolisci') { const b = B.get(bk(build.i, build.j)), back = scaleC(b.d.c, .5 * (b.hp / b.max)); for (const k in back) give(k, back[k]); destroyB(b, false); toast('Demolito: ti torna ' + (costTxt(back) || 'poco')); return; }
   pay(BD[build.sel].c); const b = addBld(build.sel, build.i, build.j); burst(b.x, b.y + .3, b.z, 0xe8d7b0, 14, 3); sfx.place(); buzz(15); P.atk = .35; P.atkN++; }
-function repairCost(b) { const miss = b.max - b.hp, k = b.t === 'pietra' || b.t === 'mitra' || b.t === 'cannone' ? 'pietra' : 'legno'; return { [k]:Math.max(1, Math.ceil(miss / 45)) }; }
-const upCost = b => scaleC(b.d.c, .8 * b.lvl);
+function repairCost(b) { const miss = b.max - b.hp, k = b.lvl > 1 || b.t === 'mitra' || b.t === 'cannone' || b.t === 'mortaio' ? 'pietra' : 'legno'; return { [k]:Math.max(1, Math.ceil(miss / 45)) }; }
+const upCost = b => Object.assign({}, BD[b.t].up[b.lvl - 1], { pl:b.lvl + 1 });
 
-/* ---------- natura e casse ---------- */
+/* ---------- natura, casse e saccheggio ---------- */
 function hitNat(n, pow) { if (n.cut || !NT[n.t].res) return 0; n.hp -= pow; n.shake = .25; burst(n.x, n.y + 1.2, n.z, n.t === 'roccia' ? 0xb0b6bd : 0x9b6b3c, 6, 3); let g = 2;
   if (n.hp <= 0) { n.cut = true; S.cut[n.id] = S.wave; g += 6; NATG.push(n); if (near(n.x, n.z)) sfx.pop(); } else if (near(n.x, n.z)) sfx.dig(); return g; }
-function openCrate(n) { if (n.cut) return; n.cut = true; S.open[n.id] = 1; NATG.push(n); const d = Math.hypot(n.x, n.z), o = Math.round((14 + rnd() * 22) * (1 + d / 500)), f = Math.round(2 + rnd() * 4 + d / 180), p = rnd() < .5 ? Math.round(6 + rnd() * 10) : 0;
-  give('oro', o); give('ferro', f); give('pietra', p); floatTxt(n.x, n.y + 1.6, n.z, '+' + o + '🪙 +' + f + '⚙️' + (p ? ' +' + p + '🪨' : ''), '#ffe08a', 1); burst(n.x, n.y + .8, n.z, 0xffd34d, 16, 4); sfx.story(); }
-function regrow() { for (const id in S.cut) if (S.wave - S.cut[id] >= 3) { delete S.cut[id]; const k = id.slice(0, id.indexOf(':')), d = NC.get(k); if (d) { const n = d.find(q => q.id === id); if (n) { n.cut = false; n.hp = NT[n.t].hp; } } if (R3) R3.dirty.add(k); } }
+function weaponDrop(city, shop) { const r = rnd(), ws = [['pistola', .25], ['revolver', .15], ['smg', .18], ['pompa', .15], ['ak', .13], ['cecchino', .08], ['lmg', .06]]; let a = 0, id = 'pistola'; for (const [k, p] of ws) { a += p; if (r < a) { id = k; break; } }
+  const q = rnd(), rr = q < (shop ? .15 : city ? .07 : .03) ? 2 : q < (shop ? .5 : city ? .32 : .2) ? 1 : 0; return [id, rr]; }
+function lootGive(list, x, y, z) { const txt = []; for (const [k, n, r] of list) { if (IT[k] && IT[k].k === 'arma') { addItem(k, 1, r); txt.push(RAR[r].n + ' ' + IT[k].n); } else { give(k, n); txt.push('+' + n + ' ' + nameOf(k).toLowerCase()); } }
+  floatTxt(x, y + 1.8, z, txt.slice(0, 3).join(' · '), '#ffe08a', 1); if (txt.length) toast('Trovato: ' + txt.join(', '), 3.5); burst(x, y + .8, z, 0xffd34d, 14, 4); sfx.story(); }
+function rollLoot(k, city) { const L = [], q = (id, a, b, p) => { if (rnd() < p) L.push([id, a + Math.floor(rnd() * (b - a + 1))]); }, cm = city ? 1.4 : 1;
+  if (k === 'armadio') { q('benda', 1, 2, .5); q('am_leg', 10, 30, .5); q('chiodi', 3, 8, .45); q('oro', 8, 25, .7); q('am_pal', 4, 10, .2); q('medikit', 1, 1, .07 * cm); q('ingranaggi', 1, 2, .15); }
+  else if (k === 'cassa') { q('am_leg', 15, 40, .4); q('am_fuc', 15, 40, .35 * cm); q('am_pal', 6, 14, .3); q('am_cec', 3, 8, .12 * cm); q('polvere', 2, 6, .45); q('ingranaggi', 1, 3, .35); q('oro', 15, 40, .6); if (rnd() < .22 * cm) L.push([...weaponDrop(city)].reduce((a, v, i) => (i ? a.push(1, v) : a.push(v), a), [])); }
+  else if (k === 'auto') { q('ferro', 4, 10, .9); q('ingranaggi', 1, 3, .5); q('circuiti', 1, 1, .18 * cm); q('polvere', 1, 4, .3); q('piastre', 1, 2, .25 * cm); }
+  else if (k === 'negozio') { const [id, r] = weaponDrop(true, true); L.push([id, 1, r]); q('am_leg', 30, 60, .8); q('am_fuc', 30, 60, .6); q('am_cec', 5, 10, .4); q('medikit', 1, 2, .5); }
+  if (!L.length) L.push(['oro', 5 + Math.floor(rnd() * 10)]); return L; }
+function openLoot(l, t) { if (S.open[l.id] != null) return; S.open[l.id] = S.wave; if (R3 && t) R3.tdirty.add(t.id); P.atk = .35; P.atkN++; lootGive(rollLoot(l.k, t && t.city), l.x, l.y, l.z); }
+function openCrate(n) { if (n.cut) return; n.cut = true; S.open[n.id] = 1; NATG.push(n); const d = Math.hypot(n.x, n.z); lootGive([['oro', Math.round((14 + rnd() * 22) * (1 + d / 500))], ['ferro', Math.round(2 + rnd() * 4 + d / 180)], ...(rnd() < .5 ? [['polvere', 2 + Math.floor(rnd() * 3)]] : []), ...(rnd() < .3 ? [weaponDrop(false).reduce((a, v, i) => (i ? a.push(1, v) : a.push(v), a), [])] : [])], n.x, n.y, n.z); }
+function regrow() { for (const id in S.cut) if (S.wave - S.cut[id] >= 3) { delete S.cut[id]; const k = id.slice(0, id.indexOf(':')), d = NC.get(k); if (d) { const n = d.find(q => q.id === id); if (n) { n.cut = false; n.hp = NT[n.t].hp; } } if (R3) R3.dirty.add(k); }
+  for (const id in S.open) if (id[0] === 't' && S.wave - S.open[id] >= 3) { delete S.open[id]; if (R3) R3.tdirty.add(+id.slice(1, id.indexOf(':'))); } }
 
-/* ---------- eroe ---------- */
-function jump() { if (P.dead > 0 || !P.ground || P.dash > 0) return; P.vy = 7.6; P.ground = false; sfx.pop(); }
-function dodge() { if (P.dead > 0 || P.dcd > 0) return; const [mx, mz] = moveVec(); P.dd = Math.hypot(mx, mz) > .2 ? Math.atan2(mz, mx) : P.ma; P.dash = .32; P.inv = .45; P.dcd = 1.1; P.ma = P.dd; sfx.pick(); }
-function selGun(i) { const g = S.guns[i]; if (!g || g === P.gun) return; P.gun = g; P.rl = 0; P.cd = .2; toast(GUNS[g].n); sfx.pick(); }
-function swapGun() { selGun((S.guns.indexOf(P.gun) + 1) % S.guns.length); }
-function reload() { const g = GUNS[P.gun]; if (g.melee || P.rl > 0 || P.mag[P.gun] >= g.mag) return; P.rl = g.rl; tone(300, .1, 'square', .04); tone(500, .1, 'square', .04, g.rl * .8); }
-function attack(press) { if (mode !== 'play' || P.dead > 0) return; if (build.on) { if (press) placeNow(); return; } const g = GUNS[P.gun]; if (P.cd > 0 || P.rl > 0) return; if (!press && !g.auto && !g.melee) return; if (g.melee) melee(); else fire(); }
-function melee() { const g = GUNS.mazza, fx = Math.cos(P.a), fz = Math.sin(P.a), dmg = g.dmg * (1 + .25 * up('mazza')); P.cd = g.cd; P.atk = .4; P.atkN++; P.ma = P.a; P.shootT = .5; tone(240, .08, 'triangle', .04, 0, 120); let hit = 0;
+/* ---------- armi dell'eroe ---------- */
+function curW() { if (S.cur === 0 || !S.hot[S.cur - 1]) return { g:MAZZA, it:null, k:1 }; const it = S.hot[S.cur - 1]; return { g:IT[it.id].g, it, k:RAR[it.r || 0].k }; }
+const gunOn = () => !curW().g.melee;
+function selGun(i) { if (i > 0 && !S.hot[i - 1]) return; if (i === S.cur) return; S.cur = i; P.rl = 0; P.cd = .2; const w = curW(); toast(w.it ? RAR[w.it.r].n + ' ' + IT[w.it.id].n : 'Mazza'); sfx.pick(); invDirty = true; }
+function swapGun() { for (let k = 1; k <= 4; k++) { const i = (S.cur + k) % 4; if (i === 0 || S.hot[i - 1]) return selGun(i); } }
+function reload() { const w = curW(); if (w.g.melee || P.rl > 0 || w.it.m >= w.g.mag) return; if (!countItem(w.g.am)) { toast('Niente ' + IT[w.g.am].n.toLowerCase() + ': trovale in città o comprale all\'armeria'); return; } P.rl = w.g.rl; tone(300, .1, 'square', .04); tone(500, .1, 'square', .04, w.g.rl * .8); }
+function jump() { if (P.veh || P.dead > 0 || !P.ground || P.dash > 0) return; P.vy = 7.6; P.ground = false; sfx.pop(); }
+function dodge() { if (P.veh || P.dead > 0 || P.dcd > 0) return; const [mx, mz] = moveVec(); P.dd = Math.hypot(mx, mz) > .2 ? Math.atan2(mz, mx) : P.ma; P.dash = .32; P.inv = .45; P.dcd = 1.1; P.ma = P.dd; sfx.pick(); }
+function useHeal(id) { if (P.dead > 0) return; if (P.hp >= P.max) { toast('Sei già in forma'); return; } id = id || (P.max - P.hp > 60 && countItem('medikit') ? 'medikit' : countItem('benda') ? 'benda' : countItem('medikit') ? 'medikit' : null); if (!id || !takeItem(id, 1)) { toast('Non hai bende né medikit'); return; } P.hp = Math.min(P.max, P.hp + IT[id].hp); floatTxt(P.x, P.y + 2.2, P.z, '+' + IT[id].hp + ' vita', '#7af0a3'); sfx.story(); }
+function attack(press) { if (mode !== 'play' || P.dead > 0 || P.veh) return; if (build.on) { if (press) placeNow(); return; } const w = curW(); if (P.cd > 0 || P.rl > 0) return; if (!press && !w.g.auto && !w.g.melee) return; if (w.g.melee) melee(); else fire(w); }
+function melee() { const g = MAZZA, fx = Math.cos(P.a), fz = Math.sin(P.a), dmg = g.dmg * (1 + .25 * up('mazza')); P.cd = g.cd; P.atk = .4; P.atkN++; P.ma = P.a; P.shootT = .5; tone(240, .08, 'triangle', .04, 0, 120); let hit = 0;
   for (const m of MON) { if (m.dead) continue; const dx = m.x - P.x, dz = m.z - P.z, d = Math.hypot(dx, dz); if (d > g.rng + m.r || Math.abs(m.y - P.y) > 2.5) continue; if ((dx * fx + dz * fz) / (d || 1) < .3 && d > m.r + .7) continue; hurtM(m, dmg, 'p', fx, fz); hit++; }
   for (const k in nests) { const n = nests[k]; if (!n.dead && Math.hypot(n.x - P.x, n.z - P.z) < g.rng + 1.5) { hurtNest(n, dmg); hit++; } }
   if (hit) { sfx.hit(); buzz(20); return; }
   let bn = null, bd = 9; natAround(P.x + fx, P.z + fz, 3, n => { if (!NT[n.t].res) return; const d = Math.hypot(n.x - P.x - fx * 1.1, n.z - P.z - fz * 1.1) - NT[n.t].r * n.s; if (d < bd) { bd = d; bn = n; } });
-  if (bn && bd < 1.5) { const gg = hitNat(bn, 1 + up('mazza') * .25); if (gg) { const k = NT[bn.t].res, q = gg + (up('mazza') >> 1); give(k, q); floatTxt(bn.x, bn.y + 2.4, bn.z, '+' + q + ' ' + RES[k], '#ffe08a'); } } }
-function fire() { const g = GUNS[P.gun]; if (P.mag[P.gun] <= 0) return reload(); P.mag[P.gun]--; P.cd = g.cd; P.shootT = .7; P.ma = P.a; P.atkN++;
-  const sp = g.spr * (aim ? .35 : 1) * (P.spd > 3 ? 1.6 : 1); let dx = CAM.dx + (rnd() - .5) * sp * 2, dy = CAM.dy + (rnd() - .5) * sp * 2, dz = CAM.dz + (rnd() - .5) * sp * 2; const l = Math.hypot(dx, dy, dz); dx /= l; dy /= l; dz /= l;
-  const ox_ = CAM.x, oy = CAM.y, oz = CAM.z; let best = null, bt = 90, head = false;
+  if (bn && bd < 1.5) { const gg = hitNat(bn, 1 + up('mazza') * .25); if (gg) { const k = NT[bn.t].res, q = gg + (up('mazza') >> 1); give(k, q); floatTxt(bn.x, bn.y + 2.4, bn.z, '+' + q + ' ' + nameOf(k).toLowerCase(), '#ffe08a'); } } }
+function rayHit(dx, dy, dz, ox_, oy, oz) { let best = null, bt = 140, head = false, bn = null;
   const test = (cx, cy, cz, r) => { const vx = cx - ox_, vy = cy - oy, vz = cz - oz, t = vx * dx + vy * dy + vz * dz; if (t < 0 || t > bt) return false; const d2 = vx * vx + vy * vy + vz * vz - t * t; if (d2 < r * r) { bt = t; return true; } return false; };
-  for (const m of MON) { if (m.dead || Math.abs(m.x - P.x) > 90 || Math.abs(m.z - P.z) > 90) continue; if (test(m.x, m.y + m.h * .45, m.z, m.r + .22)) { best = m; head = false; } if (test(m.x, m.y + m.h * .86, m.z, m.r * .75 + .1)) { best = m; head = true; } }
-  let bn = null; for (const k in nests) { const n = nests[k]; if (!n.dead && test(n.x, n.y + 1.3, n.z, 1.6)) { bn = n; best = null; } }
-  if (!best && !bn && dev !== 'kb') { let ba = .1; for (const m of MON) { if (m.dead) continue; const vx = m.x - P.x, vz = m.z - P.z, d = Math.hypot(vx, vz); if (d > 38) continue; const a = Math.abs(angD(P.a, Math.atan2(vz, vx))); if (a < ba) { ba = a; best = m; bt = Math.hypot(m.x - ox_, m.y + 1 - oy, m.z - oz); } } }
-  const hx = ox_ + dx * bt, hy = oy + dy * bt, hz = oz + dz * bt, fa = P.a + .25; tracer(P.x + Math.cos(fa) * .5, P.y + 1.35, P.z + Math.sin(fa) * .5, best ? best.x : hx, best ? best.y + best.h * (head ? .86 : .5) : hy, best ? best.z : hz);
-  tone(P.gun === 'fucile' ? 700 : 520, .09, 'square', .05, 0, 80); tone(90, .15, 'sawtooth', .05);
-  const dmg = g.dmg * (1 + .2 * up('armi')) * (head ? 1.6 : 1); if (best) { hurtM(best, dmg, 'p', dx, dz); if (head) floatTxt(best.x, best.y + best.h + .6, best.z, 'TESTA!', '#ff6464'); } if (bn) hurtNest(bn, dmg);
-  if (P.mag[P.gun] <= 0) reload(); }
-function hurtP(dmg) { if (P.inv > 0 || P.dead > 0) return; P.hp -= dmg; P.hurtT = 5; hurtFlash(); sfx.hurt(); buzz(40); if (P.hp <= 0) { P.hp = 0; P.dead = 6; const lost = Math.floor(S.res.oro * .1); S.res.oro -= lost; resDirty = true; build.on = false; buildUI(); banner('Sei a terra!', 'Torni al falò tra poco' + (lost ? ' · perdi ' + lost + '🪙' : '')); } }
-function respawn() { P.x = 0; P.z = 7.5; P.y = standY(0, 7.5); P.vx = P.vz = 0; P.hp = P.max; P.inv = 2; P.a = Math.PI / 2; }
+  for (const m of MON) { if (m.dead || Math.abs(m.x - P.x) > 140 || Math.abs(m.z - P.z) > 140) continue; if (test(m.x, m.y + m.h * .45, m.z, m.r + .22)) { best = m; head = false; bn = null; } if (test(m.x, m.y + m.h * .86, m.z, m.r * .75 + .1)) { best = m; head = true; bn = null; } }
+  for (const k in nests) { const n = nests[k]; if (!n.dead && test(n.x, n.y + 1.3, n.z, 1.6)) { bn = n; best = null; } }
+  for (let s = 2; s < bt; s += 2) { const x = ox_ + dx * s, z = oz + dz * s, y = oy + dy * s; if (y < hgt(x, z) || staticAt(x, z, 0, y)) { if (s < bt) { bt = s; best = null; bn = null; } break; } }
+  return { m:best, head, n:bn, t:bt }; }
+function fire(w) { const g = w.g, it = w.it; if (it.m <= 0) return reload(); it.m--; P.cd = g.cd; P.shootT = .7; P.ma = P.a; P.atkN++; invDirty = true;
+  const pel = g.pel || 1, sp = g.spr * (aim ? .35 : 1) * (P.spd > 3 ? 1.6 : 1), dmg = g.dmg * w.k * (1 + .15 * up('armi')); let any = null;
+  for (let q = 0; q < pel; q++) { let dx = CAM.dx + (rnd() - .5) * sp * 2, dy = CAM.dy + (rnd() - .5) * sp * 2, dz = CAM.dz + (rnd() - .5) * sp * 2; const l = Math.hypot(dx, dy, dz); dx /= l; dy /= l; dz /= l;
+    let h = rayHit(dx, dy, dz, CAM.x, CAM.y, CAM.z);
+    if (!h.m && !h.n && dev !== 'kb' && q === 0) { let ba = .1; for (const m of MON) { if (m.dead) continue; const vx = m.x - P.x, vz = m.z - P.z, d = Math.hypot(vx, vz); if (d > 40) continue; const a = Math.abs(angD(P.a, Math.atan2(vz, vx))); if (a < ba) { ba = a; h = { m, head:false, t:Math.hypot(m.x - CAM.x, m.y + 1 - CAM.y, m.z - CAM.z) }; } } }
+    const fa = P.a + .25, tx = h.m ? h.m.x : CAM.x + dx * h.t, ty = h.m ? h.m.y + h.m.h * (h.head ? .86 : .5) : CAM.y + dy * h.t, tz = h.m ? h.m.z : CAM.z + dz * h.t;
+    if (q < 3) tracer(P.x + Math.cos(fa) * .5, P.y + 1.35, P.z + Math.sin(fa) * .5, tx, ty, tz, g.zoom ? 0xffffff : 0xfff2a0);
+    if (h.m) { hurtM(h.m, dmg * (h.head ? (g.zoom ? 2.5 : 1.6) : 1), 'p', dx * (pel > 1 ? .3 : 1), dz * (pel > 1 ? .3 : 1)); if (h.head) any = h.m; } else if (h.n) hurtNest(h.n, dmg); else if (q === 0) burst(tx, ty, tz, 0xd8cdb5, 3, 1.5); }
+  if (any) floatTxt(any.x, any.y + any.h + .6, any.z, 'TESTA!', '#ff6464');
+  tone(g.zoom ? 260 : g.pel ? 180 : g.auto ? 700 : 520, g.zoom ? .3 : .09, 'square', .05, 0, 60); tone(90, .15, 'sawtooth', g.pel || g.zoom ? .09 : .05); if (g.zoom || g.pel) R3 && (R3.shake = .12);
+  if (it.m <= 0) reload(); }
+function hurtP(dmg) { if (P.inv > 0 || P.dead > 0) return; if (P.veh) dmg *= .5; P.hp -= dmg; P.hurtT = 5; if (P.tele > 0) { P.tele = 0; toast('Teletrasporto interrotto!'); } hurtFlash(); sfx.hurt(); buzz(40);
+  if (P.hp <= 0) { P.hp = 0; if (P.veh) leaveVeh(true); P.dead = 6; const lost = Math.floor(S.res.oro * .1); S.res.oro -= lost; resDirty = true; build.on = false; buildUI(); banner('Sei a terra!', 'Torni al palazzo tra poco' + (lost ? ' · perdi ' + lost + ' oro' : '')); } }
+function respawn() { P.x = 0; P.z = 8; P.y = standY(0, 8); P.vx = P.vz = 0; P.hp = P.max; P.inv = 2; P.a = Math.PI / 2; }
+function goHome() { if (P.dead > 0 || P.tele > 0 || mode !== 'play') return; if (P.veh) return toast('Scendi dal mezzo per teletrasportarti'); if (Math.hypot(P.x, P.z) < 12) return toast('Sei già alla base'); P.tele = 2.2; toast('Teletrasporto alla base… resta fermo'); tone(300, 2, 'sine', .04, 0, 900); }
 function updPlayer(dt) {
   P.cd -= dt; P.dcd -= dt; P.inv -= dt; P.atk = Math.max(0, P.atk - dt); P.shootT -= dt;
   if (P.dead > 0) { P.dead -= dt; P.vx = P.vz = 0; if (P.dead <= 0) respawn(); return; }
-  if (P.rl > 0) { P.rl -= dt; if (P.rl <= 0) P.mag[P.gun] = GUNS[P.gun].mag; }
-  if (P.hurtT > 0) P.hurtT -= dt; else P.hp = Math.min(P.max, P.hp + 3 * dt);
+  const w = curW(); if (P.rl > 0) { P.rl -= dt; if (P.rl <= 0 && w.it) { const k = Math.min(w.g.mag - w.it.m, countItem(w.g.am)); takeItem(w.g.am, k); w.it.m += k; invDirty = true; } }
+  if (P.hurtT > 0) P.hurtT -= dt; else P.hp = Math.min(P.max, P.hp + 2 * dt);
   if (pad.ax || pad.ay) { P.a += pad.ax * 2.7 * opt.sens * dt * (aim ? .5 : 1); P.p = clamp(P.p - pad.ay * 1.9 * opt.sens * dt * (opt.inv ? -1 : 1), -1.2, .6); }
-  const [mx, mz] = moveVec(), m = Math.hypot(mx, mz), w = wet(P.x, P.z);
+  if (P.veh) return updVeh(dt);
+  if (P.tele > 0) { P.tele -= dt; if (P.spd > 2.5) { P.tele = 0; toast('Teletrasporto annullato: ti sei mosso'); } else { if (rnd() < .5) burst(P.x, P.y + rnd() * 2, P.z, 0x9fd8ff, 1, 1); if (P.tele <= 0) { burst(P.x, P.y + 1, P.z, 0x9fd8ff, 20, 4); respawn(); P.hp = Math.max(P.hp, 1); burst(P.x, P.y + 1, P.z, 0x9fd8ff, 20, 4); sfx.story(); } } }
+  const [mx, mz] = moveVec(), m = Math.hypot(mx, mz), wt = wet(P.x, P.z);
   P.run = !!(keys[opt.kb.sprint] || pad.sprint || (joy.on && m > .97)) && m > .3 && !aim;
-  let top = (P.run ? 6.7 : 4.2) * (w ? .55 : 1) * (aim ? .6 : 1) * (build.on ? .85 : 1), tx = mx * top, tz = mz * top;
+  let top = (P.run ? 6.7 : 4.2) * (wt ? .55 : 1) * (aim ? .6 : 1) * (build.on ? .85 : 1), tx = mx * top, tz = mz * top;
   if (P.dash > 0) { P.dash -= dt; tx = Math.cos(P.dd) * 11; tz = Math.sin(P.dd) * 11; }
   const acc = P.dash > 0 ? 30 : P.ground ? (m > .05 ? 11 : 14) : 3.5, k = 1 - Math.exp(-acc * dt);
   P.vx += (tx - P.vx) * k; P.vz += (tz - P.vz) * k; P.spd = Math.hypot(P.vx, P.vz);
@@ -99,34 +133,53 @@ function updPlayer(dt) {
   const want = P.shootT > 0 || aim || build.on ? P.a : P.spd > .6 ? Math.atan2(P.vz, P.vx) : P.ma; P.ma += angD(P.ma, want) * Math.min(1, (P.dash > 0 ? 20 : 11) * dt);
   if ((hold.a || hold.p || hold.atk) && !build.on) attack(false); }
 
+/* ---------- veicoli: auto ed elicottero ---------- */
+function addVeh(k, x, z, a) { const v = { k, x, z, a:a || 0, y:standY(x, z), spd:0, vx:0, vz:0, alt:0, rot:0, r:k === 'auto' ? 1.4 : 2.2 }; VEH.push(v); return v; }
+function enterVeh(v) { if (P.veh || P.dead > 0) return; build.on = false; buildUI(); P.veh = v; v.spd = 0; P.inv = 0; toast(v.k === 'auto' ? 'In auto! ' + (dev === 'kb' ? 'WASD per guidare, ' + keyName(opt.kb.use) + ' per scendere' : 'Levetta per guidare') : 'In elicottero! ' + (dev === 'kb' ? keyName(opt.kb.jump) + ' sali, ' + keyName(opt.kb.dodge) + ' scendi' : 'Su e Giù per l\'altezza'), 4); sfx.pick(); }
+function leaveVeh(force) { const v = P.veh; if (!v) return; if (v.k === 'elicottero' && v.alt > 1.2 && !force) { toast('Atterra prima di scendere'); return; } P.veh = null; const a = v.a + Math.PI / 2; let x = v.x + Math.cos(a) * 2.6, z = v.z + Math.sin(a) * 2.6; if (blocked(x, z, .4, 'p')) { x = v.x - Math.cos(a) * 2.6; z = v.z - Math.sin(a) * 2.6; } P.x = x; P.z = z; P.y = standY(x, z); P.vx = P.vz = 0; v.spd = 0; v.vx = v.vz = 0; sfx.pick(); }
+function updVeh(dt) { const v = P.veh, [mx, mz] = moveVec(), m = Math.hypot(mx, mz);
+  if (v.k === 'auto') { let target = 0; const da = Math.atan2(mz, mx), turn = 2.4 * clamp(Math.abs(v.spd) / 6, .2, 1) * dt;
+    if (m > .15) { const diff = angD(v.a, da); if (Math.abs(diff) < 2.1 || v.spd > 3) { target = m * (P.run || keys[opt.kb.sprint] ? 30 : 22) * (Math.abs(diff) > 1.4 ? .35 : 1); v.a += clamp(diff, -turn, turn); } else { target = -7; v.a += clamp(angD(v.a, da + Math.PI), -turn, turn); } }
+    v.spd += clamp(target - v.spd, -26 * dt, (target > v.spd && v.spd >= 0 ? 12 : 26) * dt);
+    const nx = v.x + Math.cos(v.a) * v.spd * dt, nz = v.z + Math.sin(v.a) * v.spd * dt;
+    if (wet(nx, nz) || blocked(nx, nz, v.r, 'p')) { if (Math.abs(v.spd) > 8) { burst(nx, v.y + 1, nz, 0xcccccc, 8, 3); tone(120, .2, 'square', .06); R3 && (R3.shake = .2); } v.spd *= -.25; } else { v.x = nx; v.z = nz; }
+    if (Math.abs(v.spd) > 5) for (const q of MON) { if (q.dead || q.carT > 0) continue; if (Math.hypot(q.x - v.x, q.z - v.z) < q.r + 1.6) { q.carT = .4; hurtM(q, Math.abs(v.spd) * 3.2, 'p', Math.cos(v.a) * 2, Math.sin(v.a) * 2); v.spd *= .85; } }
+    for (const q of MON) if (q.carT > 0) q.carT -= dt;
+    v.y = standY(v.x, v.z); v.rot += v.spd * dt; P.spd = Math.abs(v.spd); }
+  else { const upk = keys[opt.kb.jump] || hold.up || pad.jump, dn = keys[opt.kb.dodge] || hold.down || pad.dodge; v.alt = clamp(v.alt + ((upk ? 9 : 0) - (dn ? 9 : 0)) * dt, 0, 70);
+    const air = v.alt > 1.2, sp = P.run || keys[opt.kb.sprint] ? 36 : 26, k = 1 - Math.exp(-2.2 * dt); v.vx += ((air ? mx * sp : 0) - v.vx) * k; v.vz += ((air ? mz * sp : 0) - v.vz) * k;
+    v.x = clamp(v.x + v.vx * dt, -HALF + 30, HALF - 30); v.z = clamp(v.z + v.vz * dt, -HALF + 30, HALF - 30); const gy = Math.max(hgt(v.x, v.z), WL); if (!air && staticAt(v.x, v.z, 1.5)) v.alt = 1.3;
+    v.y += (gy + v.alt - v.y) * Math.min(1, 6 * dt); if (v.y < gy) v.y = gy; v.a += angD(v.a, P.a) * Math.min(1, 2.5 * dt); v.rot += dt * (air ? 28 : v.alt > .05 ? 18 : 4); P.spd = Math.hypot(v.vx, v.vz); }
+  P.x = v.x; P.z = v.z; P.y = v.y; P.ma = v.a; }
+
 /* ---------- mostri ---------- */
-function addMon(t, x, z, o) { o = o || {}; const d = MD[t], df = DIFF[S.diff], pw = o.out != null ? 1 + .32 * (o.lvl - 1) : 1 + .2 * (S.wave - 1), dw = o.out != null ? 1 + .12 * (o.lvl - 1) : 1 + .08 * (S.wave - 1);
-  const m = { t, d, x, z, y:standY(x, z), a:rnd() * TAU, hp:d.hp * pw * df.hp, max:d.hp * pw * df.hp, dmg:d.dmg * dw * df.dm, spd:d.spd * (.9 + rnd() * .2) * (1 + Math.min(.25, S.wave * .01)), r:d.r, h:d.h, cd:rnd(), think:0, tgt:null, out:o.out != null ? o.out : -1, hx:x, hz:z, dead:0, atk:0, atkN:0, kx:0, kz:0, steer:0, sd:0, mv:0, aggro:0, trapT:0, wt:0, hitT:0, elite:!!o.elite };
+function addMon(t, x, z, o) { o = o || {}; const d = MD[t], df = DIFF[S.diff], w = S.wave, lv = o.lvl || 1, home = o.out != null;
+  const pw = home ? 1 + .3 * (lv - 1) : w === 1 ? .55 : w === 2 ? .8 : 1 + .2 * (w - 1), dw = home ? 1 + .12 * (lv - 1) : w === 1 ? .6 : 1 + .08 * (w - 1);
+  const m = { t, d, x, z, y:standY(x, z), a:rnd() * TAU, hp:d.hp * pw * df.hp, max:d.hp * pw * df.hp, dmg:d.dmg * dw * df.dm, spd:d.spd * (.9 + rnd() * .2) * (1 + Math.min(.25, w * .01)), r:d.r, h:d.h, cd:rnd(), think:0, tgt:null, out:home ? o.out : -1, hx:x, hz:z, dead:0, atk:0, atkN:0, kx:0, kz:0, steer:0, sd:0, mv:0, aggro:0, trapT:0, wt:0, hitT:0, elite:!!o.elite, burn:0 };
   if (m.elite) { m.hp *= 1.8; m.max = m.hp; m.h *= 1.15; m.r *= 1.1; m.dmg *= 1.3; } MON.push(m); return m; }
-function hurtM(m, dmg, src, kx, kz) { if (m.dead) return; m.hp -= dmg; m.hitT = .15; if (!m.d.boss) { m.kx += (kx || 0) * 3; m.kz += (kz || 0) * 3; } if (src === 'p') m.aggro = 5;
-  if (near(m.x, m.z, 60)) floatTxt(m.x + (rnd() - .5) * .6, m.y + m.h + .2, m.z, Math.round(dmg), src === 'p' ? '#fff' : '#cfe8ff');
-  if (m.hp <= 0) killM(m, src); }
-function killM(m, src) { m.dead = .001; m.hp = 0; const df = DIFF[S.diff], g = Math.round(m.d.oro * df.gold * (m.elite ? 2 : 1)); give('oro', g); S.kills++;
-  if (near(m.x, m.z, 70)) floatTxt(m.x, m.y + m.h + .7, m.z, '+' + g + '🪙', '#ffd34d'); if (m.out >= 0 && rnd() < .35) { const f = 1 + Math.floor(rnd() * 3); give('ferro', f); }
-  burst(m.x, m.y + 1, m.z, 0x7fbf5a, 10, 3); if (m.d.boss) { banner('Gigante abbattuto!', '+' + g + '🪙'); buzz(120); } }
+function hurtM(m, dmg, src, kx, kz, quiet) { if (m.dead) return; m.hp -= dmg; m.hitT = .15; if (!m.d.boss) { m.kx += (kx || 0) * 3; m.kz += (kz || 0) * 3; } if (src === 'p') m.aggro = 5;
+  if (!quiet && near(m.x, m.z, 60)) floatTxt(m.x + (rnd() - .5) * .6, m.y + m.h + .2, m.z, Math.round(dmg), src === 'p' ? '#fff' : '#cfe8ff'); if (m.hp <= 0) killM(m, src); }
+function killM(m) { m.dead = .001; m.hp = 0; const df = DIFF[S.diff], g = Math.max(1, Math.round(m.d.oro * df.gold * (m.elite ? 2 : 1) * (m.out >= 100 ? .6 : 1))); give('oro', g); S.kills++;
+  if (near(m.x, m.z, 70)) floatTxt(m.x, m.y + m.h + .7, m.z, '+' + g + ' oro', '#ffd34d'); if (m.out >= 0 && m.out < 100 && rnd() < .35) give('ferro', 1 + Math.floor(rnd() * 3)); if (rnd() < (m.out >= 0 ? .12 : .06)) addItem(rnd() < .7 ? 'am_leg' : 'am_fuc', 5 + Math.floor(rnd() * 8));
+  burst(m.x, m.y + 1, m.z, 0x7fbf5a, 10, 3); if (m.d.boss) { banner('Gigante abbattuto!', '+' + g + ' oro'); buzz(120); } }
 function monTarget(m) { const ag = m.out >= 0 ? 21 : m.d.rng ? 14 : m.t === 'corridore' ? 10 : 7.5; let best = null, bd = ag + (m.aggro > 0 ? 14 : 0);
-  if (P.dead <= 0) { const d = Math.hypot(P.x - m.x, P.z - m.z); if (d < bd) { bd = d; best = P; } }
+  if (P.dead <= 0 && !(P.veh && P.veh.alt > 2.5)) { const d = Math.hypot(P.x - m.x, P.z - m.z); if (d < bd) { bd = d; best = P; } }
   for (const u of TRP) { if (u.dead) continue; const d = Math.hypot(u.x - m.x, u.z - m.z); if (d < bd) { bd = d; best = u; } }
-  if (m.out >= 0) return best && Math.hypot(best.x - m.hx, best.z - m.hz) < 48 ? best : null;
+  if (m.out >= 0) return best && Math.hypot(best.x - m.hx, best.z - m.hz) < 50 ? best : null;
   if (best) return best; if (m.blk && !m.blk.dead) return m.blk; m.blk = null; return CORE; }
 function updMon(m, dt) {
   if (m.dead) { m.dead += dt; return; }
-  m.cd -= dt; m.think -= dt; m.atk = Math.max(0, m.atk - dt); m.aggro -= dt; m.hitT -= dt;
+  m.cd -= dt; m.think -= dt; m.atk = Math.max(0, m.atk - dt); m.aggro -= dt; m.hitT -= dt; if (m.burn > 0) { m.burn -= dt; m.hp -= 6 * dt; if (m.hp <= 0) return killM(m); if (rnd() < .2) burst(m.x, m.y + 1.2, m.z, 0xff8a3d, 1, 1.5); }
   if (m.think <= 0) { m.think = .28 + rnd() * .2; m.tgt = monTarget(m); }
   const t = m.tgt; let tx, tz, d = 0, reach = 0, sp = m.spd;
-  if (t && (t.dead > 0 || t.dead === true)) { m.tgt = null; m.think = 0; return; }
+  if (t && isDead(t)) { m.tgt = null; m.think = 0; return; }
   if (!t) { m.wt -= dt; if (m.wt <= 0 || Math.hypot(m.wx - m.x, m.wz - m.z) < 1) { const a = rnd() * TAU, r = 3 + rnd() * 12; m.wx = m.hx + Math.cos(a) * r; m.wz = m.hz + Math.sin(a) * r; m.wt = 3 + rnd() * 5; } tx = m.wx; tz = m.wz; d = Math.hypot(tx - m.x, tz - m.z); reach = .8; sp *= .3; }
   else if (t.bld) { tx = t.x; tz = t.z; d = bDist(t, m.x, m.z); reach = m.r + .5; }
-  else { tx = t.x; tz = t.z; d = Math.hypot(tx - m.x, tz - m.z); reach = m.d.rng ? m.d.rng * .8 : m.r + (t.r || .4) + .6; }
+  else { tx = t.x; tz = t.z; d = Math.hypot(tx - m.x, tz - m.z); reach = m.d.rng ? m.d.rng * .8 : m.r + (t.r || .4) + (t.veh ? 1.2 : .6); }
   if (t && d <= reach) { m.a += angD(m.a, Math.atan2(tz - m.z, tx - m.x)) * Math.min(1, 10 * dt); m.mv = 0;
     if (m.cd <= 0) { m.cd = m.d.boss ? 1.9 : m.t === 'bruto' ? 1.5 : m.d.rng ? 2.3 : 1.05; m.atk = .55; m.atkN++;
       if (m.d.rng && !t.bld) { const tt = Math.max(.5, d / 15), ty = (t.y || 0) + 1; PROJ.push({ k:'sputo', x:m.x, y:m.y + 1.5, z:m.z, vx:(tx - m.x) / tt, vz:(tz - m.z) / tt, vy:(ty - m.y - 1.5) / tt + 6 * tt, dmg:m.dmg, life:4 }); if (near(m.x, m.z, 30)) tone(160, .2, 'sine', .04, 0, 420); }
-      else if (t.bld) damageB(t, m.dmg * (m.d.bld || 1)); else if (t === P) hurtP(m.dmg); else hurtU(t, m.dmg);
+      else if (t.bld) { damageB(t, m.dmg * (m.d.bld || 1)); if (t.d.thorn) hurtM(m, t.d.thorn * TMUL.dmg[t.lvl - 1], 'b', 0, 0, true); } else if (t === P) hurtP(m.dmg); else hurtU(t, m.dmg);
       if (m.d.boss && near(m.x, m.z, 30)) { R3 && (R3.shake = .5); tone(60, .4, 'sawtooth', .08); } } }
   else { let a = Math.atan2(tz - m.z, tx - m.x); if (m.steer > 0) { m.steer -= dt; a += m.sd; }
     const s = sp * (wet(m.x, m.z) ? .5 : 1) * (m.atk > 0 ? .25 : 1) * (m.slow > 0 ? .5 : 1); m.slow -= dt;
@@ -134,26 +187,31 @@ function updMon(m, dt) {
     if (hb && m.out < 0 && !hb.d.trap) { m.blk = hb; m.tgt = hb; } else if (moveBlk && !hb && m.steer <= 0) { m.steer = .6 + rnd() * .4; m.sd = (rnd() < .5 ? 1 : -1) * 1.25; }
     m.a += angD(m.a, a) * Math.min(1, 7 * dt); m.mv = s; }
   const kd = Math.exp(-8 * dt); m.kx *= kd; m.kz *= kd; m.y = standY(m.x, m.z);
-  const tb = B.get(bk(cellOf(m.x), cellOf(m.z))); if (tb && tb.d.trap) { m.trapT -= dt; if (m.trapT <= 0) { m.trapT = .55; m.slow = .6; hurtM(m, tb.d.dmg * (1 + .45 * (tb.lvl - 1)), 'b'); damageB(tb, 7); } } }
+  const tb = B.get(bk(cellOf(m.x), cellOf(m.z))); if (tb && tb.d.trap) { m.trapT -= dt; if (m.trapT <= 0) { m.trapT = .55; m.slow = .6; hurtM(m, tb.d.dmg * TMUL.dmg[tb.lvl - 1], 'b'); damageB(tb, 7 / tb.lvl); } } }
 function hurtNest(n, dmg) { if (n.dead) return; n.hp -= dmg; n.hitT = .2; floatTxt(n.x, n.y + 3, n.z, Math.round(dmg), '#e0b3ff'); if (n.hp <= 0) clearOutpost(n.o); }
 
-/* ---------- truppe ---------- */
-function addTroop(t, x, z, hp) { const d = TD[t], k = 1 + .2 * up('truppe'); const u = { t, d, x, z, y:standY(x, z), a:rnd() * TAU, vx:0, vz:0, hp:hp != null ? hp : d.hp * k, max:d.hp * k, dmg:(d.dmg || 0) * k, cd:rnd(), r:t === 'cane' ? .45 : .4, h:d.h || 1.75, think:0, foe:null, dead:0, atk:0, atkN:0, pal:t === 'compagno', job:'cerca', carry:0, ck:'legno', chop:0, roam:null, rt:0, spd:0 };
-  TRP.push(u); reindex(); return u; }
+/* ---------- mercenari ---------- */
+function tStats(t) { if (t === 'compagno') return PALD; const L = LINES[t]; if (t === 'tiro' && S.mt.tiro >= 3) return L.br[S.mt.br]; return L.tiers[Math.min(S.mt[t] || 0, L.tiers.length - 1)]; }
+function applyStats(u) { const d = tStats(u.t), k = 1 + .15 * up('truppe'), f = u.max ? u.hp / u.max : 1; u.d = d; u.max = d.hp * k; u.hp = u.max * f; u.dmg = (d.dmg || 0) * k; }
+function addTroop(t, x, z, hp) { const u = { t, x, z, y:standY(x, z), a:rnd() * TAU, vx:0, vz:0, hp:0, max:0, cd:rnd(), r:t === 'cane' ? .45 : .4, h:t === 'cane' ? .95 : 1.75, think:0, foe:null, dead:0, atk:0, atkN:0, pal:t === 'compagno', job:'cerca', carry:0, ck:'legno', chop:0, roam:null, rt:0, spd:0 };
+  applyStats(u); if (hp != null) u.hp = Math.min(hp, u.max); TRP.push(u); reindex(); return u; }
 function reindex() { let i = 0; for (const u of TRP) if (!u.d.job && !u.pal) u.idx = i++; }
-function hurtU(u, dmg) { if (u.dead) return; u.hp -= dmg; u.hitT = .2; if (u.hp <= 0) { u.hp = 0; u.dead = .001; if (u.n) u.n.rsv = null; if (u.pal) toast(palName() + ' è a terra: torna al falò tra poco'); else if (near(u.x, u.z, 60)) toast(TD[u.t].n + ' caduto'); } }
-function troopFoe(u) { let ax = u.x, az = u.z, R = 16;
-  if (u.pal) { ax = P.dead > 0 ? 0 : P.x; az = P.dead > 0 ? 0 : P.z; R = 17; } else if (S.order === 'difendi') { ax = u.post.x; az = u.post.z; R = 17; } else if (S.order === 'seguimi') { ax = P.x; az = P.z; R = 14; }
+function promote(line) { const L = LINES[line], c = L.up[S.mt[line]]; if (!c) return; if (!atBase()) return toast('Torna alla base per addestrare'); if (S.pal.lvl < c.pl) return toast('Serve il palazzo al livello ' + c.pl); if (!pay(c)) return toast('Ti mancano materiali'); S.mt[line]++; for (const u of TRP) if (u.t === line) { applyStats(u); u.hp = u.max; } banner('Promossi!', 'Ora sono: ' + tStats(line).n); sfx.story(); persist(); }
+function branch(br) { const L = LINES.tiro; if (S.mt.tiro !== 2 || !atBase()) return; if (S.pal.lvl < L.brc.pl) return toast('Serve il palazzo al livello ' + L.brc.pl); if (!pay(L.brc)) return toast('Ti mancano materiali'); S.mt.tiro = 3; S.mt.br = br; for (const u of TRP) if (u.t === 'tiro') { applyStats(u); u.hp = u.max; } banner(BRN[br] + '!', 'I tuoi tiratori hanno scelto la loro strada'); sfx.story(); persist(); }
+function hire(line) { const L = LINES[line], n = TRP.filter(u => !u.pal && !u.dead).length; if (!atBase()) return toast('Torna alla base per ingaggiare'); if (n >= troopCap()) return toast('Posti finiti: costruisci una caserma o migliora il palazzo'); if (!pay(L.c)) return toast('Non hai abbastanza oro'); const a = rnd() * TAU; addTroop(line, Math.cos(a) * 6, Math.sin(a) * 6); sfx.pick(); toast(tStats(line).n + ' ingaggiato!'); }
+function hurtU(u, dmg) { if (u.dead) return; u.hp -= dmg; u.hitT = .2; if (u.hp <= 0) { u.hp = 0; u.dead = .001; if (u.n) u.n.rsv = null; if (u.pal) toast(palName() + ' è a terra: torna al palazzo tra poco'); else if (near(u.x, u.z, 60)) toast(u.d.n + ' caduto'); } }
+function troopFoe(u) { let ax = u.x, az = u.z, R = 16; const reach = u.d.rng > 20 ? u.d.rng : 0;
+  if (u.pal) { ax = P.dead > 0 ? 0 : P.x; az = P.dead > 0 ? 0 : P.z; R = 17; } else if (S.order === 'difendi') { ax = u.post.x; az = u.post.z; R = 17 + reach * .6; } else if (S.order === 'seguimi') { ax = P.x; az = P.z; R = 14 + reach * .5; }
   let best = null, bd = 1e9; for (const m of MON) { if (m.dead) continue; const da = Math.hypot(m.x - ax, m.z - az); if (da > R) continue; const d = Math.hypot(m.x - u.x, m.z - u.z); if (d < bd && d < R + 14) { bd = d; best = m; } }
   if (!best && S.order === 'attacca' && !u.pal) { const o = OUT[S.target], n = o && nests[o.id]; if (n && !n.dead && Math.hypot(n.x - u.x, n.z - u.z) < 34) best = n; }
   return best; }
 function troopPost(u) {
-  if (u.pal) { const px = P.dead > 0 ? 0 : P.x, pz = P.dead > 0 ? 6 : P.z; u.rt -= .4; if (!u.roam || u.rt <= 0 || (P.spd > 5 && Math.hypot(u.x - px, u.z - pz) > 5)) { const a = P.ma + Math.PI + (rnd() - .5) * 2.6, r = P.spd > 3 ? 2.2 + rnd() * 1.5 : 3 + rnd() * 4.5; u.roam = { x:Math.cos(a) * r, z:Math.sin(a) * r }; u.rt = 2.5 + rnd() * 4; } return { x:px + u.roam.x, z:pz + u.roam.z }; }
+  if (u.pal) { const px = P.dead > 0 ? 0 : P.x, pz = P.dead > 0 ? 7 : P.z; u.rt -= .4; if (!u.roam || u.rt <= 0 || (P.spd > 5 && Math.hypot(u.x - px, u.z - pz) > 5)) { const a = P.ma + Math.PI + (rnd() - .5) * 2.6, r = P.spd > 3 ? 2.2 + rnd() * 1.5 : 3 + rnd() * 4.5; u.roam = { x:Math.cos(a) * r, z:Math.sin(a) * r }; u.rt = 2.5 + rnd() * 4; } return { x:px + u.roam.x, z:pz + u.roam.z }; }
   if (S.order === 'seguimi') { const row = Math.floor(u.idx / 3), col = u.idx % 3 - 1, b = 2.6 + row * 1.7, f = P.ma; return { x:P.x - Math.cos(f) * b - Math.sin(f) * col * 1.7, z:P.z - Math.sin(f) * b + Math.cos(f) * col * 1.7 }; }
   if (S.order === 'attacca') { const o = OUT[S.target]; if (o && outSt(o).st === 'inf') { const a = u.idx * 2.399; return { x:o.x + Math.cos(a) * 7, z:o.z + Math.sin(a) * 7 }; } }
-  const a = u.idx * 2.399 + .4, r = clamp(terr() * .6, 8, 34) - (u.idx % 2) * 3; return { x:Math.cos(a) * r, z:Math.sin(a) * r }; }
+  const a = u.idx * 2.399 + .4, r = clamp(terr() * .6, 8, 40) - (u.idx % 2) * 3; return { x:Math.cos(a) * r, z:Math.sin(a) * r }; }
 function steerTo(u, tx, tz, sp, dt) { const dx = tx - u.x, dz = tz - u.z, d = Math.hypot(dx, dz) || 1; let vx = dx / d * sp, vz = dz / d * sp; if (u.av > 0) { u.av -= dt; const c = Math.cos(u.avs), s = Math.sin(u.avs); [vx, vz] = [vx * c - vz * s, vx * s + vz * c]; }
-  const k = 1 - Math.exp(-9 * dt); u.vx += (vx - u.vx) * k; u.vz += (vz - u.vz) * k; moveXZ(u, u.vx * dt, u.vz * dt, u.r, 't'); if (moveBlk && u.av <= 0 || moveBlk && u.av == null) { u.av = .5; u.avs = (rnd() < .5 ? 1 : -1) * 1.2; } }
+  const k = 1 - Math.exp(-9 * dt); u.vx += (vx - u.vx) * k; u.vz += (vz - u.vz) * k; moveXZ(u, u.vx * dt, u.vz * dt, u.r, 't'); if (moveBlk && !(u.av > 0)) { u.av = .5; u.avs = (rnd() < .5 ? 1 : -1) * 1.2; } }
 function brake(u, dt) { const k = Math.exp(-10 * dt); u.vx *= k; u.vz *= k; if (Math.abs(u.vx) + Math.abs(u.vz) > .05) moveXZ(u, u.vx * dt, u.vz * dt, u.r, 't'); }
 function gatherAI(u, dt) { const danger = MON.some(m => !m.dead && Math.abs(m.x - u.x) < 10 && Math.abs(m.z - u.z) < 10 && Math.hypot(m.x - u.x, m.z - u.z) < 9);
   if (danger && u.job !== 'scappa') { if (u.n) u.n.rsv = null; u.n = null; u.job = 'scappa'; }
@@ -163,36 +221,39 @@ function gatherAI(u, dt) { const danger = MON.some(m => !m.dead && Math.abs(m.x 
   const n = u.n; if ((u.job === 'va' || u.job === 'taglia') && (!n || n.cut)) { if (n) n.rsv = null; u.n = null; u.job = u.carry ? 'torna' : 'cerca'; return; }
   if (u.job === 'va') { if (Math.hypot(n.x - u.x, n.z - u.z) < NT[n.t].r * n.s + u.r + .7) { u.job = 'taglia'; u.chop = 0; } else steerTo(u, n.x, n.z, sp, dt); return; }
   if (u.job === 'taglia') { brake(u, dt); u.face = Math.atan2(n.z - u.z, n.x - u.x); u.chop += dt; if (u.chop >= 1.25 / (1 + .3 * up('raccolta'))) { u.chop = 0; u.atk = .4; u.atkN++; u.carry += hitNat(n, 1); u.ck = NT[n.t].res; if (n.cut || u.carry >= 8 + 4 * up('raccolta')) { n.rsv = null; u.n = null; u.job = 'torna'; } } return; }
-  if (u.job === 'torna') { if (Math.hypot(u.x, u.z) < 6.4) { give(u.ck, u.carry); if (near(u.x, u.z, 40)) floatTxt(u.x, u.y + 2.2, u.z, '+' + u.carry + ' ' + RES[u.ck], '#ffe08a'); u.carry = 0; u.job = 'cerca'; u.think = 0; } else steerTo(u, 0, 0, sp, dt); } }
+  if (u.job === 'torna') { if (Math.hypot(u.x, u.z) < 6.4) { give(u.ck, u.carry); if (near(u.x, u.z, 40)) floatTxt(u.x, u.y + 2.2, u.z, '+' + u.carry + ' ' + nameOf(u.ck).toLowerCase(), '#ffe08a'); u.carry = 0; u.job = 'cerca'; u.think = 0; } else steerTo(u, 0, 0, sp, dt); } }
 function updTroop(u, dt) {
-  if (u.dead) { u.dead += dt; if (u.pal && u.dead > 22) { u.dead = 0; u.hp = u.max; u.x = 2; u.z = 7; u.vx = u.vz = 0; toast(palName() + ' è di nuovo in piedi'); } return; }
+  if (u.dead) { u.dead += dt; if (u.pal && u.dead > 22) { u.dead = 0; u.hp = u.max; u.x = 2; u.z = 8; u.vx = u.vz = 0; toast(palName() + ' è di nuovo in piedi'); } return; }
   u.cd -= dt; u.atk = Math.max(0, u.atk - dt); u.face = null; u.hp = Math.min(u.max, u.hp + (Math.hypot(u.x, u.z) < terr() ? 2 : .5) * dt);
   if (u.d.job) gatherAI(u, dt);
   else { u.think -= dt; if (u.think <= 0) { u.think = .35 + rnd() * .2; u.post = troopPost(u); u.foe = troopFoe(u); }
-    const f = u.foe && !(u.foe.dead > 0 || u.foe.dead === true) ? u.foe : null;
-    if (f) { const d = Math.hypot(f.x - u.x, f.z - u.z), rr = u.d.gun ? u.d.rng : u.d.rng + (f.r || 1.4) + u.r; u.face = Math.atan2(f.z - u.z, f.x - u.x);
+    const f = u.foe && !isDead(u.foe) ? u.foe : null;
+    if (f) { const d = Math.hypot(f.x - u.x, f.z - u.z), ranged = u.d.gun || u.d.proj, rr = ranged ? u.d.rng : u.d.rng + (f.r || 1.4) + u.r; u.face = Math.atan2(f.z - u.z, f.x - u.x);
       if (d > rr) steerTo(u, f.x, f.z, u.d.spd * (d > 6 ? 1.15 : 1), dt); else brake(u, dt);
-      if (d <= rr + .4 && u.cd <= 0) { u.cd = 1 / u.d.rate; u.atk = .45; u.atkN++; const nest = !!f.o;
-        if (u.d.gun) { const hit = rnd() < .88; tracer(u.x + Math.cos(u.face) * .4, u.y + 1.35, u.z + Math.sin(u.face) * .4, f.x + (hit ? 0 : rnd() - .5), (f.y || 0) + (nest ? 1.3 : (f.h || 1.6) * .55), f.z + (hit ? 0 : rnd() - .5), 0xbfe3ff); if (near(u.x, u.z, 30)) tone(560, .07, 'square', .025, 0, 90); if (hit) nest ? hurtNest(f, u.dmg) : hurtM(f, u.dmg, 't', Math.cos(u.face) * .4, Math.sin(u.face) * .4); }
+      if (d <= rr + .4 && u.cd <= 0) { u.cd = 1 / u.d.rate; u.atk = .45; u.atkN++; const nest = !!f.o, fy = (f.y || 0) + (nest ? 1.3 : (f.h || 1.6) * .55);
+        if (u.d.proj) PROJ.push({ k:'freccia', x:u.x + Math.cos(u.face) * .4, y:u.y + 1.5, z:u.z + Math.sin(u.face) * .4, tgt:f, spd:30, dmg:u.dmg, life:2, vx:0, vy:0, vz:0 });
+        else if (u.d.gun) { const hit = rnd() < .88; tracer(u.x + Math.cos(u.face) * .4, u.y + 1.35, u.z + Math.sin(u.face) * .4, f.x + (hit ? 0 : rnd() - .5), fy, f.z + (hit ? 0 : rnd() - .5), 0xbfe3ff); if (near(u.x, u.z, 30)) tone(u.d.rng > 30 ? 260 : 560, .07, 'square', .025, 0, 90); if (hit) nest ? hurtNest(f, u.dmg) : hurtM(f, u.dmg, 't', Math.cos(u.face) * .4, Math.sin(u.face) * .4); }
         else { nest ? hurtNest(f, u.dmg) : hurtM(f, u.dmg, 't', Math.cos(u.face), Math.sin(u.face)); if (near(u.x, u.z, 25)) tone(200, .06, 'square', .03, 0, 90); } } }
-    else { const p = u.post, d = Math.hypot(p.x - u.x, p.z - u.z); if (d > 1.1) steerTo(u, p.x, p.z, u.d.spd * (d > 9 ? 1.25 : clamp(d / 3, .45, 1)), dt); else brake(u, dt); if (u.pal && d > 70) { u.x = p.x; u.z = p.z; } } }
+    else { const p = u.post, d = Math.hypot(p.x - u.x, p.z - u.z); if (d > 1.1) steerTo(u, p.x, p.z, u.d.spd * (d > 9 ? 1.25 : clamp(d / 3, .45, 1)) * (u.pal && P.veh ? 1.6 : 1), dt); else brake(u, dt); if (u.pal && d > 60) { u.x = p.x; u.z = p.z; } } }
   u.spd = Math.hypot(u.vx, u.vz); u.y = standY(u.x, u.z); const want = u.face != null ? u.face : u.spd > .5 ? Math.atan2(u.vz, u.vx) : u.a; u.a += angD(u.a, want) * Math.min(1, 9 * dt); }
 const palName = () => HEROES[S.hero].pal;
 
 /* ---------- torri e proiettili ---------- */
-function updB(dt) { for (const b of BLIST) { b.hitT -= dt; const tu = b.d.tur; if (!tu) continue; b.cd -= dt; b.think -= dt; const rng = tu.rng * (1 + .1 * (b.lvl - 1));
-    if (b.think <= 0) { b.think = .25; b.tgt = null; let bd = rng; for (const m of MON) { if (m.dead) continue; const d = Math.hypot(m.x - b.x, m.z - b.z); if (d < bd) { bd = d; b.tgt = m; } } for (const k in nests) { const n = nests[k]; if (!n.dead && !b.tgt && Math.hypot(n.x - b.x, n.z - b.z) < rng) b.tgt = n; } }
-    const t = b.tgt; if (!t || t.dead > 0 || t.dead === true) continue; const a = Math.atan2(t.z - b.z, t.x - b.x), da = angD(b.ha, a); b.ha += da * Math.min(1, 9 * dt);
-    if (b.cd > 0 || Math.abs(da) > .35) continue; b.cd = 1 / tu.rate; const dmg = tu.dmg * (1 + .4 * (b.lvl - 1)) * (1 + .15 * up('torri')), hy = b.t === 'balestra' ? 4.1 : b.t === 'mitra' ? 1.9 : 1.6, nest = !!t.o, ty = (t.y || 0) + (nest ? 1.3 : (t.h || 1.6) * .55);
-    const mx = b.x + Math.cos(b.ha) * 1.2, mz = b.z + Math.sin(b.ha) * 1.2;
-    if (tu.k === 'freccia') { PROJ.push({ k:'freccia', x:mx, y:b.y + hy, z:mz, tgt:t, spd:36, dmg, life:2, vx:0, vy:0, vz:0 }); if (near(b.x, b.z, 30)) tone(700, .08, 'triangle', .03, 0, 300); }
-    else if (tu.k === 'colpo') { const hit = rnd() < .9; tracer(mx, b.y + hy, mz, t.x, ty, t.z, 0xffe08a); if (hit) nest ? hurtNest(t, dmg) : hurtM(t, dmg, 'b', Math.cos(a) * .2, Math.sin(a) * .2); if (near(b.x, b.z, 30)) tone(800, .05, 'square', .025, 0, 120); }
-    else { const d = Math.hypot(t.x - mx, t.z - mz), tt = Math.max(.4, d / 21), lx = t.x + (t.mv ? Math.cos(t.a) * t.mv * tt : 0), lz = t.z + (t.mv ? Math.sin(t.a) * t.mv * tt : 0), ly = hgt(lx, lz);
-      PROJ.push({ k:'palla', x:mx, y:b.y + hy, z:mz, vx:(lx - mx) / tt, vz:(lz - mz) / tt, vy:(ly - b.y - hy) / tt + 7 * tt, dmg, splash:tu.splash, life:tt + .6 }); burst(mx, b.y + hy, mz, 0xdddddd, 6, 2); if (near(b.x, b.z, 40)) { tone(80, .35, 'sawtooth', .08); tone(140, .2, 'square', .05); } } } }
+function updB(dt) { for (const b of BLIST) { b.hitT -= dt; const tu = b.d.tur; if (!tu) continue; b.cd -= dt; b.think -= dt; const L = b.lvl - 1, rng = tu.rng + TMUL.rng[L];
+    if (b.think <= 0) { b.think = .25; b.tgt = null; let bd = rng; for (const m of MON) { if (m.dead) continue; const d = Math.hypot(m.x - b.x, m.z - b.z); if (d < bd && (!tu.min || d > tu.min)) { bd = d; b.tgt = m; } } for (const k in nests) { const n = nests[k]; if (!n.dead && !b.tgt && Math.hypot(n.x - b.x, n.z - b.z) < rng) b.tgt = n; } }
+    const t = b.tgt; if (!t || isDead(t)) continue; const a = Math.atan2(t.z - b.z, t.x - b.x), da = angD(b.ha, a); b.ha += da * Math.min(1, 9 * dt);
+    if (b.cd > 0 || Math.abs(da) > .35) continue; b.cd = 1 / (tu.rate * TMUL.rate[L]); const dmg = tu.dmg * TMUL.dmg[L] * (1 + .12 * up('torri')), hy = b.t === 'balestra' ? 4.1 : b.t === 'mitra' ? 1.9 : b.t === 'mortaio' ? 1.4 : 1.6, nest = !!t.o, ty = (t.y || 0) + (nest ? 1.3 : (t.h || 1.6) * .55);
+    const mx = b.x + Math.cos(b.ha) * 1.2, mz = b.z + Math.sin(b.ha) * 1.2, snd = near(b.x, b.z, 30);
+    if (tu.k === 'freccia') { PROJ.push({ k:'freccia', x:mx, y:b.y + hy, z:mz, tgt:t, spd:36, dmg, life:2, vx:0, vy:0, vz:0 }); if (snd) tone(700, .08, 'triangle', .03, 0, 300); }
+    else if (tu.k === 'colpo') { const hit = rnd() < .9; tracer(mx, b.y + hy, mz, t.x, ty, t.z, 0xffe08a); if (hit) nest ? hurtNest(t, dmg) : hurtM(t, dmg, 'b', Math.cos(a) * .2, Math.sin(a) * .2); if (snd) tone(800, .05, 'square', .025, 0, 120); }
+    else if (tu.k === 'fuoco') { for (const m of MON) { if (m.dead) continue; const d = Math.hypot(m.x - b.x, m.z - b.z); if (d < rng && Math.abs(angD(b.ha, Math.atan2(m.z - b.z, m.x - b.x))) < .45) { hurtM(m, dmg, 'b', 0, 0, rnd() > .25); m.burn = 2; } } if (nest) hurtNest(t, dmg);
+      for (let i = 0; i < 4; i++) { const s = 8 + rnd() * 8, aa = b.ha + (rnd() - .5) * .5; PARTS.push({ x:mx, y:b.y + hy, z:mz, vx:Math.cos(aa) * s, vy:1 + rnd() * 2, vz:Math.sin(aa) * s, life:.35 + rnd() * .25, c:rnd() < .5 ? 0xff8a3d : 0xffe066 }); } if (snd && rnd() < .3) tone(90, .15, 'sawtooth', .03); }
+    else { const d = Math.hypot(t.x - mx, t.z - mz), mort = tu.k === 'mortaio', tt = mort ? Math.max(1.4, d / 13) : Math.max(.4, d / 21), lx = t.x + (t.mv ? Math.cos(t.a) * t.mv * tt : 0), lz = t.z + (t.mv ? Math.sin(t.a) * t.mv * tt : 0), ly = hgt(lx, lz);
+      PROJ.push({ k:'palla', x:mx, y:b.y + hy, z:mz, vx:(lx - mx) / tt, vz:(lz - mz) / tt, vy:(ly - b.y - hy) / tt + 7 * tt, dmg, splash:tu.splash + L * .5, life:tt + .6 }); burst(mx, b.y + hy, mz, 0xdddddd, 6, 2); if (near(b.x, b.z, 40)) { tone(mort ? 110 : 80, .35, 'sawtooth', .08); tone(140, .2, 'square', .05); } } } }
 function boom(x, y, z, dmg, r) { burst(x, y + .3, z, 0xff8a3d, 22, 6); burst(x, y + .3, z, 0x555555, 12, 4); FLOAT.push({ x, y, z, boom:1, life:.45, r }); for (const m of MON) { if (m.dead) continue; const d = Math.hypot(m.x - x, m.z - z); if (d < r + m.r) hurtM(m, dmg * (1 - .5 * d / (r + m.r)), 'b', (m.x - x) / (d || 1), (m.z - z) / (d || 1)); }
   for (const k in nests) { const n = nests[k]; if (!n.dead && Math.hypot(n.x - x, n.z - z) < r + 1.5) hurtNest(n, dmg * .6); } if (near(x, z, 35)) { tone(55, .5, 'sawtooth', .1); if (R3) R3.shake = Math.max(R3.shake, .25); } }
 function updProj(dt) { for (let i = PROJ.length - 1; i >= 0; i--) { const p = PROJ[i]; p.life -= dt; let done = p.life <= 0;
-    if (p.k === 'freccia') { const t = p.tgt, alive = t && !(t.dead > 0 || t.dead === true); if (alive) { const tx = t.x, ty = (t.y || 0) + (t.o ? 1.3 : (t.h || 1.6) * .55), tz = t.z, dx = tx - p.x, dy = ty - p.y, dz = tz - p.z, d = Math.hypot(dx, dy, dz);
+    if (p.k === 'freccia') { const t = p.tgt, alive = t && !isDead(t); if (alive) { const tx = t.x, ty = (t.y || 0) + (t.o ? 1.3 : (t.h || 1.6) * .55), tz = t.z, dx = tx - p.x, dy = ty - p.y, dz = tz - p.z, d = Math.hypot(dx, dy, dz);
         if (d < .7) { t.o ? hurtNest(t, p.dmg) : hurtM(t, p.dmg, 'b', dx / d * .3, dz / d * .3); done = true; } else { p.vx = dx / d * p.spd; p.vy = dy / d * p.spd; p.vz = dz / d * p.spd; } } else p.vy -= 12 * dt;
       p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; if (p.y < hgt(p.x, p.z)) done = true; }
     else { p.vy -= (p.k === 'palla' ? 14 : 12) * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; const gy = hgt(p.x, p.z);
@@ -203,45 +264,54 @@ function updProj(dt) { for (let i = PROJ.length - 1; i >= 0; i--) { const p = PR
     if (done) PROJ.splice(i, 1); } }
 
 /* ---------- ondate ---------- */
-const prepTime = () => Math.round((S.wave === 1 ? 240 : 120 + Math.min(60, S.wave * 3)) * DIFF[S.diff].prep);
-function waveList(w) { const df = DIFF[S.diff], inf = OUT.filter(o => outSt(o).st === 'inf').length, n = Math.round((3 + w * 2.4 + Math.min(10, inf) * .3) * df.k), q = [];
+function waveList(w) { const df = DIFF[S.diff], inf = OUT.filter(o => outSt(o).st === 'inf').length, n = Math.round((3 + w * 2.6 + Math.min(10, inf) * .3) * df.k), q = [];
   for (let i = 0; i < n; i++) { const r = rnd(); let t = 'base'; if (w >= 2 && r < .28) t = 'corridore'; else if (w >= 3 && r > .8) t = 'bruto'; else if (w >= 5 && r > .64) t = 'sputo'; q.push({ t, elite:w >= 7 && rnd() < Math.min(.35, (w - 6) * .04) }); }
   for (let i = 0; i < Math.floor(w / 5); i++) q.splice(Math.floor(q.length * (.5 + i * .1)), 0, { t:'gigante' }); return q; }
-function callWave() { if (S.phase !== 'prep') return; const bonus = Math.floor(S.timer / 4 * DIFF[S.diff].gold); if (bonus > 0) { give('oro', bonus); toast('Coraggio! +' + bonus + '🪙 per averla chiamata prima'); } startWave(); }
+function callWave() { if (S.phase !== 'prep') return; const bonus = Math.min(150, Math.floor(S.timer / 8 * DIFF[S.diff].gold)); if (bonus > 0) { give('oro', bonus); toast('Coraggio! +' + bonus + ' oro per averla chiamata prima'); } startWave(); }
 function startWave() { S.phase = 'ondata'; WV.q = waveList(S.wave); WV.n = WV.q.length; WV.gap = clamp(26 / WV.n, .25, 2); WV.t = 1; const nd = Math.min(4, 1 + Math.floor(S.wave / 4)), a0 = rnd() * TAU; WV.dirs = [];
-  for (let i = 0; i < nd; i++) { let a = a0 + i * TAU / nd + (rnd() - .5) * .6; for (let k = 0; k < 12 && hgt(Math.cos(a) * 110, Math.sin(a) * 110) < WL + .5; k++) a += .3; WV.dirs.push(a); }
-  build.on = false; buildUI(); banner('Ondata ' + S.wave + '!', WV.n + ' mostri' + (S.wave % 5 === 0 ? ' · arriva un GIGANTE' : '') + ' · da ' + nd + (nd > 1 ? ' direzioni' : ' direzione')); sfx.horn(); buzz(200); }
-function spawnOne(e) { const a0 = WV.dirs[Math.floor(rnd() * WV.dirs.length)]; for (let k = 0; k < 10; k++) { const a = a0 + (rnd() - .5) * .5, r = 104 + rnd() * 20, x = Math.cos(a) * r, z = Math.sin(a) * r; if (hgt(x, z) > WL + .3 && !blocked(x, z, .8, 'm')) { addMon(e.t, x, z, { elite:e.elite }); return; } } }
-function endWave() { const df = DIFF[S.diff], g = Math.round((25 + 12 * S.wave) * df.gold); give('oro', g); S.core.hp = Math.min(S.core.max, S.core.hp + S.core.max * .25);
-  banner('Ondata ' + S.wave + ' respinta!', '+' + g + '🪙 · il falò si riprende un po\''); sfx.story(); S.wave++; S.phase = 'prep'; S.timer = prepTime();
+  for (let i = 0; i < nd; i++) { let a = a0 + i * TAU / nd + (rnd() - .5) * .6; for (let k = 0; k < 12 && hgt(Math.cos(a) * 120, Math.sin(a) * 120) < WL + .5; k++) a += .3; WV.dirs.push(a); }
+  build.on = false; buildUI(); banner('Ondata ' + S.wave + '!', WV.n + ' mostri' + (S.wave % 5 === 0 ? ' · arriva un GIGANTE' : '') + ' · da ' + nd + (nd > 1 ? ' direzioni' : ' direzione') + (atBase() ? '' : ' · torna alla base!')); sfx.horn(); buzz(200); }
+function spawnOne(e) { const a0 = WV.dirs[Math.floor(rnd() * WV.dirs.length)], R0 = terr() + 80; for (let k = 0; k < 10; k++) { const a = a0 + (rnd() - .5) * .5, r = R0 + rnd() * 20, x = Math.cos(a) * r, z = Math.sin(a) * r; if (hgt(x, z) > WL + .3 && !blocked(x, z, .8, 'm')) { addMon(e.t, x, z, { elite:e.elite }); return; } } }
+function endWave() { const df = DIFF[S.diff], g = Math.round((30 + 15 * S.wave) * df.gold); give('oro', g); S.pal.hp = Math.min(palMax(), S.pal.hp + palMax() * .25);
+  banner('Ondata ' + S.wave + ' respinta!', '+' + g + ' oro · prossima tra ' + S.prep + ' minuti'); sfx.story(); S.wave++; S.phase = 'prep'; S.timer = S.prep * 60;
   for (const o of OUT) { const st = outSt(o); if (st.st === 'lib' && S.wave >= st.back) { st.st = 'inf'; st.lvl++; toast('L\'avamposto ' + o.n + ' è stato rioccupato, più forte di prima'); if (R3) dirtyNear(o.x, o.z, 30); } }
+  const nx = PAL[S.pal.lvl + 1]; if (nx && S.wave - 1 >= nx.w) setTimeout(() => toast('Il palazzo può salire al livello ' + (S.pal.lvl + 1) + ' grazie alle ondate superate: apri la Base', 5), 3500);
   const b = best(); if (S.wave - 1 > (b.wave || 0)) try { localStorage.setItem(BEST, JSON.stringify({ wave:S.wave - 1, kills:S.kills, diff:S.diff })); } catch (e) {}
   regrow(); persist(); for (const m of MON) if (m.out < 0 && m.dead) m.dead = 9; }
-function waveTick(dt) { if (S.phase === 'prep') { S.timer -= dt; if (S.timer <= 0) startWave(); }
+function waveTick(dt) { if (S.phase === 'prep') { S.timer -= dt; if (S.timer <= 60 && S.timer + dt > 60) { banner('Un minuto all\'ondata!', atBase() ? 'Preparati' : 'Torna alla base: usa il teletrasporto'); sfx.horn(); } if (S.timer <= 0) startWave(); }
   else if (S.phase === 'ondata') { WV.t -= dt; while (WV.q.length && WV.t <= 0) { spawnOne(WV.q.shift()); WV.t += WV.gap; } if (!WV.q.length && !MON.some(m => m.out < 0 && !m.dead)) endWave(); } }
 
-/* ---------- avamposti ---------- */
+/* ---------- avamposti e città ---------- */
 function outpostTick() { for (const o of OUT) { const st = outSt(o), d = Math.hypot(o.x - P.x, o.z - P.z), dt2 = TRP.some(u => !u.dead && Math.hypot(o.x - u.x, o.z - u.z) < 120);
     if (st.st === 'inf' && !o.act && (d < 125 || dt2)) { o.act = true; const lvl = st.lvl, n = Math.min(16, 3 + lvl * 2); nests[o.id] = { o, x:o.x, y:o.h, z:o.z, hp:220 + 180 * lvl, max:220 + 180 * lvl, spawnT:8, dead:false, hitT:0 };
       for (let i = 0; i < n; i++) { const a = rnd() * TAU, r = 5 + rnd() * 12, r2 = rnd(); const t = lvl >= 3 && r2 > .82 ? 'sputo' : lvl >= 2 && r2 > .66 ? 'bruto' : r2 > .45 ? 'corridore' : 'base'; addMon(t, o.x + Math.cos(a) * r, o.z + Math.sin(a) * r, { out:o.id, lvl, elite:lvl >= 4 && rnd() < .25 }); } }
-    else if (o.act && d > 175 && !dt2) { o.act = false; delete nests[o.id]; for (const m of MON) if (m.out === o.id) m.dead = 9; } } }
+    else if (o.act && d > 175 && !dt2) { o.act = false; delete nests[o.id]; for (const m of MON) if (m.out === o.id) m.dead = 9; } }
+  for (const t of TOWNS) { const d = Math.hypot(t.x - P.x, t.z - P.z), id = 100 + t.id;
+    if (!t.act && d < t.r + 70) { t.act = true; const lvl = 1 + Math.floor(Math.hypot(t.x, t.z) / 350) + Math.floor(S.wave / 5), n = t.city ? 20 : 8;
+      for (let i = 0; i < n; i++) for (let k = 0; k < 8; k++) { const a = rnd() * TAU, r = rnd() * t.r * .85, x = t.x + Math.cos(a) * r, z = t.z + Math.sin(a) * r; if (staticAt(x, z, .8)) continue; const r2 = rnd(); addMon(lvl >= 3 && r2 > .85 ? 'bruto' : r2 > .6 ? 'corridore' : 'base', x, z, { out:id, lvl }); break; } }
+    else if (t.act && d > t.r + 150) { t.act = false; for (const m of MON) if (m.out === id) m.dead = 9; } } }
 function nestTick(dt) { for (const k in nests) { const n = nests[k]; if (n.dead) continue; n.hitT -= dt; n.spawnT -= dt; if (n.spawnT <= 0) { n.spawnT = 9; const st = outSt(n.o), alive = MON.filter(m => m.out === n.o.id && !m.dead).length; if (alive < 4 + st.lvl * 2 && (Math.hypot(P.x - n.x, P.z - n.z) < 60 || TRP.some(u => !u.dead && Math.hypot(u.x - n.x, u.z - n.z) < 40))) { const a = rnd() * TAU; addMon(rnd() < .5 ? 'base' : 'corridore', n.x + Math.cos(a) * 2.5, n.z + Math.sin(a) * 2.5, { out:n.o.id, lvl:st.lvl }); burst(n.x, n.y + 1.5, n.z, 0xb26bff, 10, 3); } } } }
 function clearOutpost(o) { const st = outSt(o), n = nests[o.id]; if (n) n.dead = true; st.st = 'lib'; st.back = S.wave + 4; const L = st.lvl, df = DIFF[S.diff];
-  const loot = { ferro:Math.round(12 * L * df.gold), oro:Math.round(45 * L * df.gold), pietra:Math.round(18 * L), legno:Math.round(12 * L) }; for (const k in loot) give(k, loot[k]);
-  burst(o.x, o.h + 1.5, o.z, 0xb26bff, 40, 7); banner('Avamposto ' + o.n + ' liberato!', costTxt(loot)); sfx.story(); buzz(150); if (S.target === o.id && S.order === 'attacca') { S.order = 'difendi'; toast('Le truppe tornano a difendere il fortino'); } if (S.target === o.id) S.target = -1; if (R3) dirtyNear(o.x, o.z, 30); persist(); }
+  const loot = [['ferro', Math.round(12 * L * df.gold)], ['oro', Math.round(45 * L * df.gold)], ['pietra', Math.round(18 * L)], ['legno', Math.round(12 * L)], ['piastre', L], ['ingranaggi', 1 + L], ['polvere', 2 * L]]; if (L >= 3) loot.push(['circuiti', L - 2]);
+  lootGive(loot, o.x, o.h, o.z); burst(o.x, o.h + 1.5, o.z, 0xb26bff, 40, 7); banner('Avamposto ' + o.n + ' liberato!', 'Bottino nello zaino'); buzz(150); if (S.target === o.id && S.order === 'attacca') { S.order = 'difendi'; toast('I mercenari tornano a difendere la base'); } if (S.target === o.id) S.target = -1; if (R3) dirtyNear(o.x, o.z, 30); persist(); }
 
 /* ---------- comandi vari ---------- */
 function cycleOrder() { const l = ['difendi', 'seguimi', 'attacca']; setOrder(l[(l.indexOf(S.order) + 1) % 3]); }
-function setOrder(o) { if (o === 'attacca') { let tg = OUT[S.target]; if (!tg || outSt(tg).st !== 'inf') { tg = OUT.filter(q => outSt(q).st === 'inf').sort((a, b) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(b.x - P.x, b.z - P.z))[0]; S.target = tg ? tg.id : -1; } if (!tg) { toast('Nessun avamposto da attaccare'); return; } toast('Truppe all\'attacco: ' + tg.n + ' (' + Math.round(Math.hypot(tg.x - P.x, tg.z - P.z)) + ' m)'); }
-  else toast(o === 'difendi' ? 'Truppe: difendete il fortino!' : 'Truppe: seguitemi!'); S.order = o; for (const u of TRP) u.think = 0; sfx.pick(); }
-function context() { if (P.dead > 0 || build.on) return null; if (Math.hypot(P.x, P.z) < 7.8) return { k:'base', t:'Apri la base: truppe e Officina' };
+function setOrder(o) { if (o === 'attacca') { let tg = OUT[S.target]; if (!tg || outSt(tg).st !== 'inf') { tg = OUT.filter(q => outSt(q).st === 'inf').sort((a, b) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(b.x - P.x, b.z - P.z))[0]; S.target = tg ? tg.id : -1; } if (!tg) { toast('Nessun avamposto da attaccare'); return; } toast('Mercenari all\'attacco: ' + tg.n + ' (' + Math.round(Math.hypot(tg.x - P.x, tg.z - P.z)) + ' m)'); }
+  else toast(o === 'difendi' ? 'Mercenari: difendete la base!' : 'Mercenari: seguitemi!'); S.order = o; for (const u of TRP) u.think = 0; sfx.pick(); }
+function townAt(x, z) { for (const t of TOWNS) if (Math.hypot(t.x - x, t.z - z) < t.r + 8) return t; return null; }
+function context() { if (P.dead > 0 || build.on) return null; if (P.veh) return { k:'scendi', t:P.veh.k === 'auto' ? 'Scendi dall\'auto' : 'Scendi dall\'elicottero' };
+  if (Math.hypot(P.x + 9, P.z) < 3.6) return { k:'armeria', t:'Armeria: compra armi e munizioni' };
+  if (Math.hypot(P.x, P.z) < 7.8) return { k:'base', t:'Entra nel palazzo: mercenari, officina, livelli' };
+  for (const v of VEH) if (Math.hypot(v.x - P.x, v.z - P.z) < (v.k === 'auto' ? 3 : 3.6)) return { k:'sali', v, t:v.k === 'auto' ? 'Sali in auto' : 'Sali sull\'elicottero' };
+  const t = townAt(P.x, P.z); if (t) { let bl = null, bd = 2.4; for (const l of t.loot) { if (S.open[l.id] != null) continue; const d = Math.hypot(l.x - P.x, l.z - P.z) - (l.k === 'auto' ? 1.4 : 0); if (d < bd) { bd = d; bl = l; } } if (bl) return { k:'loot', l:bl, tw:t, t:({ armadio:'Fruga nell\'armadio', cassa:'Apri la cassa', auto:'Smonta l\'auto', negozio:'Fruga nell\'armeria abbandonata' })[bl.k] }; }
   let cr = null; natAround(P.x, P.z, 3, n => { if (n.t === 'cassa' && Math.hypot(n.x - P.x, n.z - P.z) < 2.6) { cr = n; return false; } }); if (cr) return { k:'cassa', n:cr, t:'Apri la cassa' };
   let bb = null, bd = 3.2; const ci = cellOf(P.x), cj = cellOf(P.z); for (let i = ci - 2; i <= ci + 2; i++) for (let j = cj - 2; j <= cj + 2; j++) { const b = B.get(bk(i, j)); if (!b || b.d.core) continue; const d = bDist(b, P.x, P.z) + Math.abs(angD(P.a, Math.atan2(b.z - P.z, b.x - P.x))) * .4; if (d < bd) { bd = d; bb = b; } }
-  if (bb) { if (bb.hp < bb.max - 1) return { k:'ripara', b:bb, c:repairCost(bb), t:'Ripara ' + bb.d.n }; if (bb.lvl < 3) return { k:'migliora', b:bb, c:upCost(bb), t:'Migliora ' + bb.d.n + ' al livello ' + (bb.lvl + 1) }; return { k:'max', b:bb, t:bb.d.n + ' al massimo livello' }; }
+  if (bb) { if (bb.hp < bb.max - 1) return { k:'ripara', b:bb, c:repairCost(bb), t:'Ripara ' + bName(bb) }; if (bb.lvl < 3) return { k:'migliora', b:bb, c:upCost(bb), t:'Migliora in ' + BD[bb.t].n[bb.lvl] }; return { k:'max', b:bb, t:bName(bb) + ': grado massimo' }; }
   return null; }
 function useAct() { if (mode !== 'play') return; const c = context(); if (!c) return;
-  if (c.k === 'base') return openPanel(); if (c.k === 'cassa') return openCrate(c.n);
-  if (c.k === 'ripara' || c.k === 'migliora') { if (!pay(c.c)) { toast('Ti servono ' + costTxt(c.c)); sfx.hurt(); return; } const b = c.b; if (c.k === 'migliora') { b.lvl++; b.max = b.d.hp * Math.pow(1.5, b.lvl - 1); b.dirty = true; toast(b.d.n + ' livello ' + b.lvl + '!'); } b.hp = b.max; burst(b.x, b.y + 1.5, b.z, 0xffe08a, 14, 3); sfx.place(); P.atk = .35; P.atkN++; } }
+  if (c.k === 'scendi') return leaveVeh(); if (c.k === 'sali') return enterVeh(c.v); if (c.k === 'base') return openPanel('palazzo'); if (c.k === 'armeria') return openPanel('armeria'); if (c.k === 'cassa') return openCrate(c.n); if (c.k === 'loot') return openLoot(c.l, c.tw);
+  if (c.k === 'ripara' || c.k === 'migliora') { if (c.k === 'migliora' && S.pal.lvl < c.c.pl) { toast('Serve il palazzo al livello ' + c.c.pl); sfx.hurt(); return; } if (!pay(c.c)) { toast('Ti servono ' + costTxt(c.c)); sfx.hurt(); return; } const b = c.b; if (c.k === 'migliora') { b.lvl++; b.max = bMax(b); b.dirty = true; toast(bName(b) + '!'); } b.hp = b.max; burst(b.x, b.y + 1.5, b.z, 0xffe08a, 14, 3); sfx.place(); P.atk = .35; P.atkN++; } }
 
 /* ---------- passo di simulazione ---------- */
 function separate(list, wall) { for (let i = 0; i < list.length; i++) { const a = list[i]; if (a.dead) continue; for (let j = i + 1; j < list.length; j++) { const b = list[j]; if (b.dead) continue; const dx = b.x - a.x, dz = b.z - a.z, rr = a.r + b.r; if (dx > rr || dx < -rr || dz > rr || dz < -rr) continue; const d = Math.hypot(dx, dz); if (d >= rr || d < 1e-4) continue; const p = (rr - d) * .5, ux = dx / d * p, uz = dz / d * p;
@@ -249,6 +319,7 @@ function separate(list, wall) { for (let i = 0; i < list.length; i++) { const a 
 let sepT = 0, outT = 0;
 function update(dt) { if (S.phase === 'fine') { for (const m of MON) if (!m.dead) { m.mv = 0; m.atk = Math.max(0, m.atk - dt); } return; }
   S.time += dt; updPlayer(dt); for (const m of MON) updMon(m, dt); for (const u of TRP) updTroop(u, dt); updB(dt); updProj(dt); waveTick(dt); nestTick(dt); outT -= dt; if (outT <= 0) { outT = .5; outpostTick(); }
+  for (const v of VEH) if (v !== P.veh && v.k === 'elicottero' && v.alt > 0) { v.alt = Math.max(0, v.alt - 6 * dt); v.y = Math.max(hgt(v.x, v.z), WL) + v.alt; v.rot += dt * 8; }
   sepT -= dt; if (sepT <= 0) { sepT = .05; separate(MON, true); separate(TRP, false); }
   for (let i = MON.length - 1; i >= 0; i--) if (MON[i].dead > 2.6) MON.splice(i, 1);
   for (let i = TRP.length - 1; i >= 0; i--) { const u = TRP[i]; if (u.dead > 3 && !u.pal) { TRP.splice(i, 1); reindex(); } }
@@ -257,6 +328,6 @@ function update(dt) { if (S.phase === 'fine') { for (const m of MON) if (!m.dead
   for (let i = TRACE.length - 1; i >= 0; i--) if ((TRACE[i].t -= dt) <= 0) TRACE.splice(i, 1);
   if (CORE.hitT > 0) CORE.hitT -= dt;
   saveT += dt; if (saveT > 20 && S.phase === 'prep') { saveT = 0; persist(); }
-  tipT -= dt; if (tipT <= 0) { tipT = 9; tips(); } }
-const TIPS = [() => 'Colpisci gli alberi con la mazza per avere 🪵 legno, le rocce per 🪨 pietra', () => 'Premi ' + (dev === 'touch' ? '🔨 Costruisci' : keyName(opt.kb.build)) + ' e piazza muri e una torre balestra vicino al falò', () => 'Nella 🏰 Base arruola un ⛏️ Raccoglitore: porta materiali da solo', () => 'Gli avamposti 🔴 sulla mappa sono pieni di ⚙️ ferro e oro. Ci vai tu o mandi le truppe con Attacca', () => 'Quando sei pronto chiama l\'ondata: più tempo avanza, più oro ricevi'];
+  tipT -= dt; if (tipT <= 0) { tipT = 10; tips(); } }
+const TIPS = [() => 'Colpisci alberi e rocce con la mazza per legno e pietra', () => 'Premi ' + (dev === 'touch' ? '🔨 Costruisci' : keyName(opt.kb.build)) + ' e piazza staccionate, muri e una torre arciere intorno al palazzo', () => 'Nel palazzo ingaggi mercenari con l\'oro; all\'armeria (a sinistra del palazzo) compri armi', () => 'L\'auto è parcheggiata accanto alla base: con quella raggiungi città e villaggi da saccheggiare', () => 'Gli avamposti rossi sulla mappa nascondono ferro e pezzi rari. Quando vuoi torni a casa col teletrasporto 🏠'];
 function tips() { if (S.wave > 1 || S.tips >= TIPS.length || S.phase !== 'prep') return; toast(TIPS[S.tips++](), 6); }

@@ -1,71 +1,106 @@
-/* ================= DATI: costruzioni, truppe, mostri, potenziamenti, salvataggio ================= */
-const RES = { legno:'🪵', pietra:'🪨', ferro:'⚙️', oro:'🪙' }, RESN = { legno:'legno', pietra:'pietra', ferro:'ferro', oro:'oro' };
-/* costruzioni: c = costo, hp = vita, w = ondata da cui si sblocca */
+/* ================= DATI: materiali, oggetti, armi, costruzioni, mercenari, palazzo, salvataggio ================= */
+const RES = { legno:1, pietra:1, ferro:1, oro:1 }, RESN = { legno:'Legno', pietra:'Pietra', ferro:'Ferro', oro:'Oro' };
+/* oggetti dello zaino: k = tipo; st = quanti per casella; v = valore in oro */
+const IT = {
+  chiodi:{ n:'Chiodi', k:'pezzo', st:99, v:2, d:'Servono per le costruzioni migliorate.' }, ingranaggi:{ n:'Ingranaggi', k:'pezzo', st:99, v:4, d:'Meccanismi per torrette e mortai.' },
+  polvere:{ n:'Polvere da sparo', k:'pezzo', st:99, v:4, d:'Per cannoni, mortai e munizioni.' }, circuiti:{ n:'Circuiti', k:'pezzo', st:99, v:10, d:'Elettronica: torrette élite ed elicottero.' }, piastre:{ n:'Piastre d\'acciaio', k:'pezzo', st:99, v:8, d:'Corazze per muri, torri e soldati.' },
+  am_leg:{ n:'Munizioni leggere', k:'ammo', st:300, v:.3, d:'Pistola, revolver, mitraglietta.' }, am_pal:{ n:'Cartucce', k:'ammo', st:100, v:.8, d:'Fucile a pompa.' }, am_fuc:{ n:'Munizioni da fucile', k:'ammo', st:300, v:.5, d:'Fucile d\'assalto e mitragliatrice.' }, am_cec:{ n:'Munizioni da cecchino', k:'ammo', st:60, v:2, d:'Fucile di precisione.' },
+  benda:{ n:'Benda', k:'cura', st:10, hp:35, v:8, d:'Cura 35 vita.' }, medikit:{ n:'Medikit', k:'cura', st:5, hp:100, v:25, d:'Cura tutta la vita.' },
+  pistola:{ n:'Pistola', k:'arma', v:60, g:{ dmg:15, cd:.24, mag:12, rl:1.1, spr:.012, am:'am_leg' } }, revolver:{ n:'Revolver', k:'arma', v:140, g:{ dmg:40, cd:.55, mag:6, rl:1.7, spr:.006, am:'am_leg' } },
+  smg:{ n:'Mitraglietta', k:'arma', v:190, g:{ dmg:9, cd:.075, mag:32, rl:1.4, spr:.034, am:'am_leg', auto:1 } }, pompa:{ n:'Fucile a pompa', k:'arma', v:230, g:{ dmg:12, cd:.8, mag:6, rl:2.2, spr:.075, am:'am_pal', pel:8 } },
+  ak:{ n:'Fucile d\'assalto', k:'arma', v:330, g:{ dmg:16, cd:.11, mag:30, rl:1.8, spr:.02, am:'am_fuc', auto:1 } }, lmg:{ n:'Mitragliatrice', k:'arma', v:520, g:{ dmg:14, cd:.08, mag:80, rl:3.2, spr:.04, am:'am_fuc', auto:1 } },
+  cecchino:{ n:'Fucile di precisione', k:'arma', v:460, g:{ dmg:125, cd:1.1, mag:5, rl:2.4, spr:.001, am:'am_cec', zoom:1 } }
+};
+const RAR = [{ n:'Comune', c:'#cfd6e2', k:1 }, { n:'Raro', c:'#4fb3ff', k:1.2 }, { n:'Epico', c:'#b26bff', k:1.45 }];
+const MAZZA = { n:'Mazza', melee:1, dmg:20, cd:.48, rng:2.6 };
+/* costruzioni: 3 gradi (semplice, corazzato, élite). c = costo per piazzare, up = costo per salire di grado, pl = livello del palazzo che serve */
+const TIER = ['semplice', 'corazzato', 'élite'], TMUL = { hp:[1, 2.1, 3.6], dmg:[1, 1.6, 2.5], rate:[1, 1.15, 1.35], rng:[0, 2, 4] };
 const BD = {
-  muro:{ n:'Muro di legno', e:'🪵', c:{ legno:12 }, hp:260, d:'Blocca i mostri. Economico.' },
-  pietra:{ n:'Muro di pietra', e:'🧱', c:{ pietra:16, legno:4 }, hp:720, d:'Molto più resistente.', w:2 },
-  cancello:{ n:'Cancello', e:'🚪', c:{ legno:18, ferro:3 }, hp:420, gate:1, d:'Tu passi, i mostri no.' },
-  punte:{ n:'Trappola a punte', e:'📌', c:{ legno:10, ferro:1 }, hp:160, trap:1, dmg:9, d:'Ferisce chi ci cammina sopra.' },
-  balestra:{ n:'Torre balestra', e:'🏹', c:{ legno:26, pietra:8 }, hp:300, tur:{ dmg:15, rng:23, rate:1.1, k:'freccia' }, d:'Tira frecce a chi si avvicina.' },
-  mitra:{ n:'Mitragliatrice', e:'🔫', c:{ pietra:20, ferro:16, oro:40 }, hp:380, tur:{ dmg:6, rng:21, rate:6.5, k:'colpo' }, d:'Raffiche velocissime.', w:3 },
-  cannone:{ n:'Cannone', e:'💣', c:{ pietra:36, ferro:30, oro:80 }, hp:520, tur:{ dmg:46, rng:30, rate:.45, k:'palla', splash:3.6 }, d:'Esplode e colpisce i gruppi.', w:5 },
-  caserma:{ n:'Caserma', e:'⛺', c:{ legno:50, pietra:25 }, hp:600, troops:4, d:'+4 posti per le truppe.' },
-  falo:{ n:'Falò', hp:1, core:1 }
+  staccionata:{ n:['Staccionata con spuntoni', 'Staccionata corazzata', 'Staccionata élite'], c:{ legno:8 }, up:[{ legno:12, chiodi:4 }, { ferro:8, chiodi:8, piastre:1 }], hp:170, thorn:7, low:1, d:'Bassa e con le punte: chi la colpisce si ferisce.' },
+  muro:{ n:['Muro di legno', 'Muro di pietra', 'Muro d\'acciaio'], c:{ legno:12 }, up:[{ pietra:20, legno:5 }, { ferro:14, pietra:10, piastre:2 }], hp:280, d:'Blocca i mostri.' },
+  cancello:{ n:['Cancello', 'Cancello rinforzato', 'Cancello blindato'], c:{ legno:18, ferro:3 }, up:[{ pietra:16, ferro:6, chiodi:4 }, { ferro:16, piastre:2 }], hp:420, gate:1, d:'Tu e le truppe passate, i mostri no.' },
+  punte:{ n:['Trappola a punte', 'Trappola corazzata', 'Trappola élite'], c:{ legno:10, ferro:1 }, up:[{ ferro:6, chiodi:6 }, { ferro:12, piastre:1, ingranaggi:2 }], hp:160, trap:1, dmg:9, d:'Ferisce e rallenta chi ci passa sopra.' },
+  balestra:{ n:['Torre arciere', 'Torre balestra', 'Torre balestra élite'], c:{ legno:26, pietra:8 }, up:[{ legno:30, ferro:8, chiodi:6 }, { ferro:20, ingranaggi:4, piastre:2 }], hp:300, tur:{ dmg:15, rng:23, rate:1.1, k:'freccia' }, d:'Tira frecce lontano.' },
+  mitra:{ n:['Mitragliatrice semplice', 'Mitragliatrice corazzata', 'Mitragliatrice élite'], c:{ pietra:20, ferro:16, oro:40 }, up:[{ ferro:20, ingranaggi:4, piastre:2 }, { ferro:30, circuiti:3, piastre:3 }], hp:380, tur:{ dmg:6, rng:21, rate:6.5, k:'colpo' }, d:'Torretta automatica a raffica.', w:2 },
+  fiamme:{ n:['Lanciafiamme semplice', 'Lanciafiamme corazzato', 'Lanciafiamme élite'], c:{ ferro:20, polvere:6, oro:60 }, up:[{ ferro:20, polvere:8, piastre:2 }, { ferro:30, circuiti:2, polvere:12 }], hp:420, tur:{ dmg:5, rng:9, rate:7, k:'fuoco' }, d:'Brucia i gruppi da vicino.', w:3 },
+  mortaio:{ n:['Mortaio semplice', 'Mortaio corazzato', 'Mortaio élite'], c:{ pietra:30, ferro:24, polvere:6, oro:70 }, up:[{ ferro:24, polvere:10, ingranaggi:4 }, { ferro:36, circuiti:3, polvere:16 }], hp:400, tur:{ dmg:38, rng:48, min:9, rate:.33, k:'mortaio', splash:4.6 }, d:'Colpi a parabola da molto lontano.', w:4 },
+  cannone:{ n:['Cannone semplice', 'Cannone corazzato', 'Cannone élite'], c:{ pietra:36, ferro:30, polvere:4, oro:80 }, up:[{ ferro:30, polvere:8, piastre:2 }, { ferro:40, circuiti:2, piastre:4 }], hp:520, tur:{ dmg:46, rng:30, rate:.45, k:'palla', splash:3.6 }, d:'Esplode e colpisce i gruppi.', w:5 },
+  caserma:{ n:['Caserma', 'Caserma grande', 'Fortezza dei mercenari'], c:{ legno:50, pietra:25 }, up:[{ pietra:40, ferro:10 }, { pietra:60, ferro:30, piastre:2 }], hp:600, troops:4, d:'+4 posti per i mercenari (+2 a ogni grado).' },
+  palazzo:{ n:['Palazzo'], hp:1, core:1 }, armeria:{ n:['Armeria'], hp:1, core:1 }
 };
-const BORDER = ['muro', 'pietra', 'cancello', 'punte', 'balestra', 'mitra', 'cannone', 'caserma'];
-/* truppe: m = modello */
-const TD = {
-  raccoglitore:{ n:'Raccoglitore', e:'⛏️', c:{ oro:35 }, hp:60, spd:4.3, m:'shaun', job:1, d:'Porta legno e pietra al falò da solo.' },
-  guardia:{ n:'Guardia', e:'🛡️', c:{ oro:55 }, hp:150, spd:4.6, dmg:13, rng:1.6, rate:1.05, m:'sam', d:'Combatte corpo a corpo, regge tanti colpi.' },
-  tiratore:{ n:'Tiratore', e:'🎯', c:{ oro:80, ferro:6 }, hp:90, spd:4.4, dmg:10, rng:17, rate:1.5, gun:1, m:'alt', d:'Spara da lontano.', w:2 },
-  cane:{ n:'Cane da guardia', e:'🐕', c:{ oro:60 }, hp:85, spd:7.2, dmg:10, rng:1.4, rate:1.3, m:'dog', h:.95, d:'Velocissimo, morde i corridori.', w:3 },
-  compagno:{ n:'Compagno', e:'⭐', c:{}, hp:170, spd:5.2, dmg:12, rng:18, rate:1.9, gun:1, m:'alt', d:'' }
+const BORDER = ['staccionata', 'muro', 'cancello', 'punte', 'balestra', 'mitra', 'fiamme', 'mortaio', 'cannone', 'caserma'];
+const bName = b => BD[b.t].n[Math.min(b.lvl, BD[b.t].n.length) - 1];
+/* mercenari: linee con promozioni (come in Stick War) */
+const LINES = {
+  spada:{ e:'spada', tiers:[{ n:'Spadaccino', hp:140, dmg:13, rng:1.6, rate:1.05, spd:4.6 }, { n:'Spadaccino corazzato', hp:270, dmg:19, rng:1.7, rate:1.1, spd:4.4, sh:0xc9d1dc }, { n:'Soldato romano', hp:440, dmg:29, rng:1.8, rate:1.2, spd:4.6, sh:0xd23a3a }], c:{ oro:45 }, up:[{ oro:220, ferro:20, piastre:2, pl:2 }, { oro:520, ferro:40, piastre:5, pl:3 }], m:'sam', d:'Corpo a corpo, regge tanti colpi.' },
+  tiro:{ e:'arco', tiers:[{ n:'Arciere', hp:80, dmg:9, rng:16, rate:1.15, spd:4.4, proj:1 }, { n:'Balestriere', hp:105, dmg:17, rng:19, rate:1, spd:4.4, proj:1 }, { n:'Soldato con pistola', hp:130, dmg:14, rng:18, rate:1.9, spd:4.6, gun:1 }], c:{ oro:55 }, up:[{ oro:200, legno:30, chiodi:6, pl:2 }, { oro:450, ferro:30, polvere:8, pl:3 }],
+    br:{ cecchino:{ n:'Cecchino', hp:130, dmg:75, rng:36, rate:.5, spd:4.3, gun:1 }, mitragliere:{ n:'Mitragliere', hp:180, dmg:8, rng:18, rate:7, spd:4, gun:1 }, assalto:{ n:'Soldato d\'assalto', hp:210, dmg:16, rng:16, rate:3.6, spd:4.8, gun:1 } }, brc:{ oro:800, ferro:50, circuiti:3, pl:4 }, m:'alt', d:'Colpisce da lontano.' },
+  raccoglitore:{ e:'piccone', tiers:[{ n:'Raccoglitore', hp:60, spd:4.3, job:1 }], c:{ oro:35 }, up:[], m:'shaun', d:'Porta legno e pietra al palazzo da solo.' },
+  cane:{ e:'cane', tiers:[{ n:'Cane da guardia', hp:85, dmg:10, rng:1.4, rate:1.3, spd:7.2 }], c:{ oro:60 }, up:[], m:'dog', h:.95, d:'Velocissimo, morde i corridori.', w:3 }
 };
-const TORDER = ['raccoglitore', 'guardia', 'tiratore', 'cane'];
-/* mostri: bld = quanto fanno male alle costruzioni */
+const PALD = { n:'Compagno', hp:170, dmg:12, rng:18, rate:1.9, spd:5.2, gun:1 };
+const BRN = { cecchino:'Cecchino', mitragliere:'Mitragliere', assalto:'Soldato d\'assalto' };
+/* mostri */
 const MD = {
-  base:{ n:'Errante', m:'zb', hp:42, dmg:8, spd:2.4, r:.42, h:1.8, oro:3 },
-  corridore:{ n:'Corridore', m:'za', hp:28, dmg:6, spd:4.8, r:.4, h:1.72, oro:3 },
-  bruto:{ n:'Bruto', m:'zc', hp:140, dmg:17, spd:1.8, r:.65, h:2.05, oro:8, bld:2 },
-  sputo:{ n:'Sputatore', m:'zr', hp:46, dmg:9, spd:2.1, r:.42, h:1.8, oro:5, rng:13 },
-  gigante:{ n:'Gigante', m:'zc', hp:1500, dmg:42, spd:1.55, r:1.4, h:4.8, oro:90, bld:3, boss:1 }
+  base:{ n:'Errante', m:'zb', hp:42, dmg:8, spd:2.4, r:.42, h:1.8, oro:4 },
+  corridore:{ n:'Corridore', m:'za', hp:28, dmg:6, spd:4.8, r:.4, h:1.72, oro:4 },
+  bruto:{ n:'Bruto', m:'zc', hp:140, dmg:17, spd:1.8, r:.65, h:2.05, oro:10, bld:2 },
+  sputo:{ n:'Sputatore', m:'zr', hp:46, dmg:9, spd:2.1, r:.42, h:1.8, oro:7, rng:13 },
+  gigante:{ n:'Gigante', m:'zc', hp:1500, dmg:42, spd:1.55, r:1.4, h:4.8, oro:120, bld:3, boss:1 }
 };
-const GUNS = { mazza:{ n:'Mazza', melee:1, dmg:20, cd:.48, rng:2.6 }, pistola:{ n:'Pistola', dmg:15, cd:.24, mag:12, rl:1.1, spr:.012 }, fucile:{ n:'Fucile', dmg:10, cd:.095, mag:30, rl:1.7, spr:.028, auto:1 } };
 const UPG = {
-  vita:{ n:'Vita dell\'eroe', e:'❤️', d:'+25 vita massima', max:6, c:l => ({ oro:50 + 40 * l }) },
-  mazza:{ n:'Braccia forti', e:'💪', d:'+25% danno in mischia, più materiale a colpo', max:5, c:l => ({ oro:45 + 35 * l, ferro:l * 3 }) },
-  armi:{ n:'Proiettili migliori', e:'🔫', d:'+20% danno delle armi da fuoco', max:5, c:l => ({ oro:60 + 45 * l, ferro:4 + l * 5 }) },
-  fucile:{ n:'Fucile automatico', e:'🔥', d:'Sblocca il fucile a raffica (tasto Arma)', max:1, c:() => ({ oro:160, ferro:24 }) },
-  torri:{ n:'Torri affilate', e:'🏹', d:'+15% danno di tutte le torri', max:6, c:l => ({ oro:70 + 50 * l, ferro:5 + l * 6 }) },
-  truppe:{ n:'Addestramento', e:'🪖', d:'+20% vita e danno delle truppe', max:5, c:l => ({ oro:70 + 50 * l }) },
-  raccolta:{ n:'Attrezzi da lavoro', e:'⛏️', d:'Raccoglitori più veloci e carichi più grandi', max:4, c:l => ({ oro:50 + 40 * l, ferro:l * 4 }) },
-  terra:{ n:'Territorio più ampio', e:'🗺️', d:'Puoi costruire più lontano dal falò', max:5, c:l => ({ oro:80 + 60 * l, pietra:30 + 20 * l }) },
-  cuore:{ n:'Falò rinforzato', e:'🔥', d:'+400 vita al falò e lo ripara', max:6, c:l => ({ oro:90 + 60 * l, pietra:40 + 20 * l }) }
+  vita:{ n:'Vita dell\'eroe', e:'cuore', d:'+25 vita massima', max:6, c:l => ({ oro:50 + 40 * l }) },
+  mazza:{ n:'Braccia forti', e:'mazza', d:'+25% danno in mischia, più materiale a colpo', max:5, c:l => ({ oro:45 + 35 * l, ferro:l * 3 }) },
+  armi:{ n:'Mira da tiratore', e:'ak', d:'+15% danno di tutte le tue armi da fuoco', max:5, c:l => ({ oro:60 + 45 * l, polvere:2 + l * 2 }) },
+  zaino:{ n:'Zaino più grande', e:'zaino', d:'+6 caselle nello zaino', max:3, c:l => ({ oro:80 + 70 * l, legno:20 }) },
+  torri:{ n:'Torri affilate', e:'balestra', d:'+12% danno di tutte le torri', max:6, c:l => ({ oro:70 + 50 * l, ingranaggi:1 + l }) },
+  truppe:{ n:'Addestramento', e:'spada', d:'+15% vita e danno dei mercenari', max:5, c:l => ({ oro:70 + 50 * l }) },
+  raccolta:{ n:'Attrezzi da lavoro', e:'piccone', d:'Raccoglitori più veloci e carichi più grandi', max:4, c:l => ({ oro:50 + 40 * l, ferro:l * 4 }) }
 };
+/* palazzo: si migliora con materiali oppure superando ondate. hp = vita, terr = raggio del territorio, cap = posti mercenari in più */
+const PAL = [null, { hp:1500, terr:32, cap:0 }, { hp:2600, terr:42, cap:2, c:{ legno:160, pietra:110, ferro:20, chiodi:10 }, w:3 }, { hp:4200, terr:53, cap:4, c:{ legno:280, pietra:240, ferro:60, piastre:4, ingranaggi:6 }, w:7 }, { hp:6400, terr:65, cap:6, c:{ pietra:420, ferro:120, piastre:10, circuiti:4 }, w:12 }, { hp:9500, terr:78, cap:8, c:{ pietra:600, ferro:220, piastre:18, circuiti:10 }, w:18 }];
+const PALN = ['', 'Casa di guardia', 'Palazzo', 'Palazzo fortificato', 'Castello', 'Cittadella'];
 const DIFF = {
-  facile:{ n:'Facile', d:'Mostri deboli, più tempo e più oro.', hp:.7, dm:.6, k:.75, prep:1.3, gold:1.3 },
-  normale:{ n:'Normale', d:'L\'esperienza giusta.', hp:1, dm:1, k:1, prep:1, gold:1 },
-  difficile:{ n:'Difficile', d:'Orde grosse, poco respiro.', hp:1.3, dm:1.25, k:1.2, prep:.85, gold:.9 },
-  incubo:{ n:'Incubo', d:'Solo per chi non dorme.', hp:1.7, dm:1.5, k:1.45, prep:.7, gold:.8 }
+  facile:{ n:'Facile', d:'Mostri deboli e più oro.', hp:.7, dm:.6, k:.75, gold:1.3 },
+  normale:{ n:'Normale', d:'L\'esperienza giusta.', hp:1, dm:1, k:1, gold:1 },
+  difficile:{ n:'Difficile', d:'Orde grosse e cattive.', hp:1.3, dm:1.25, k:1.2, gold:.9 },
+  incubo:{ n:'Incubo', d:'Solo per chi non dorme.', hp:1.7, dm:1.5, k:1.45, gold:.8 }
 };
 const HEROES = { lisa:{ n:'Lisa', m:'lis', alt:'matt', pal:'Antonio' }, antonio:{ n:'Antonio', m:'matt', alt:'lis', pal:'Lisa' } };
+/* armeria: cosa si compra */
+const SHOP = [['pistola', 1, { oro:60 }], ['revolver', 1, { oro:140 }], ['smg', 1, { oro:190, ferro:6 }], ['pompa', 1, { oro:230, ferro:8 }], ['ak', 1, { oro:330, ferro:14 }], ['cecchino', 1, { oro:460, ferro:12 }], ['lmg', 1, { oro:520, ferro:24 }],
+  ['am_leg', 60, { oro:18 }], ['am_pal', 20, { oro:16 }], ['am_fuc', 60, { oro:28 }], ['am_cec', 10, { oro:22 }], ['benda', 3, { oro:24 }], ['medikit', 1, { oro:30 }],
+  ['chiodi', 10, { oro:30, ferro:2 }], ['polvere', 5, { oro:30 }], ['ingranaggi', 3, { oro:28, ferro:3 }], ['piastre', 2, { oro:40, ferro:6 }], ['circuiti', 1, { oro:60 }]];
 
-const SAVE = 'terra-muta-orde1', BEST = 'terra-muta-orde-best';
+const SAVE = 'terra-muta-orde2', BEST = 'terra-muta-orde-best';
 let S = null;
-function fresh(diff, hero) { return { v:1, seed:(Math.random() * 1e9) | 0, diff, hero, wave:1, phase:'prep', timer:Math.round(240 * DIFF[diff].prep), res:{ legno:50, pietra:20, ferro:0, oro:90 },
-  core:{ hp:1500, max:1500 }, blds:[], troops:[], up:{}, out:{}, cut:{}, open:{}, order:'difendi', target:-1, kills:0, px:0, pz:9, time:0, guns:['mazza', 'pistola'], tips:0 }; }
-function loadSave() { try { const s = JSON.parse(localStorage.getItem(SAVE) || 'null'); return s && s.v === 1 ? s : null; } catch (e) { return null; } }
+function fresh(diff, hero, prep) { const inv = Array(24).fill(null); inv[0] = { id:'am_leg', n:48 }; inv[1] = { id:'benda', n:2 };
+  return { v:2, seed:(Math.random() * 1e9) | 0, diff, hero, prep, wave:1, phase:'prep', timer:prep * 60, res:{ legno:60, pietra:30, ferro:5, oro:120 }, pal:{ lvl:1, hp:PAL[1].hp }, blds:[], troops:[], up:{}, out:{}, cut:{}, open:{}, order:'difendi', target:-1, kills:0, px:0, pz:10, time:0,
+    inv, hot:[{ id:'pistola', r:0, m:12 }, null, null], cur:0, mt:{ spada:0, tiro:0, br:null }, veh:[{ k:'auto', x:12, z:-12, a:0 }], tips:0 }; }
+function loadSave() { try { const s = JSON.parse(localStorage.getItem(SAVE) || 'null'); return s && s.v === 2 ? s : null; } catch (e) { return null; } }
 const best = () => { try { return JSON.parse(localStorage.getItem(BEST) || '{"wave":0}'); } catch (e) { return { wave:0 }; } };
-function persist() { if (!S || S.phase === 'fine') return; S.blds = [...new Set(B.values())].filter(b => !b.d.core).map(b => ({ i:b.i, j:b.j, t:b.t, lvl:b.lvl, hp:Math.round(b.hp) }));
-  S.troops = TRP.filter(u => !u.pal && !u.dead).map(u => ({ t:u.t, hp:Math.round(u.hp) })); S.px = P.x; S.pz = P.z;
+function persist() { if (!S || S.phase === 'fine') return; S.blds = BLIST.map(b => ({ i:b.i, j:b.j, t:b.t, lvl:b.lvl, hp:Math.round(b.hp) }));
+  S.troops = TRP.filter(u => !u.pal && !u.dead).map(u => ({ t:u.t, hp:Math.round(u.hp) })); S.px = P.x; S.pz = P.z; S.veh = VEH.map(v => ({ k:v.k, x:v.x, z:v.z, a:v.a }));
   try { localStorage.setItem(SAVE, JSON.stringify(S)); } catch (e) {} }
 const up = k => S.up[k] || 0;
-const terr = () => 30 + 9 * up('terra');
+const terr = () => PAL[S.pal.lvl].terr;
+const palMax = () => PAL[S.pal.lvl].hp;
 const outSt = o => S.out[o.id] || (S.out[o.id] = { st:'inf', lvl:o.lvl0, back:0 });
-const canPay = c => Object.keys(c).every(k => S.res[k] >= c[k]);
-function pay(c) { if (!canPay(c)) return false; for (const k in c) S.res[k] -= c[k]; resDirty = true; return true; }
-function give(k, n) { if (!n) return; S.res[k] = (S.res[k] || 0) + n; resDirty = true; bumpRes(k); }
-const costHTML = c => Object.keys(c).filter(k => c[k]).map(k => '<span class="cost' + (S.res[k] < c[k] ? ' no' : '') + '">' + RES[k] + c[k] + '</span>').join(' ') || 'gratis';
-const costTxt = c => Object.keys(c).filter(k => c[k]).map(k => RES[k] + c[k]).join(' ');
-const troopCap = () => 3 + [...new Set(B.values())].filter(b => b.t === 'caserma').length * 4;
-const scaleC = (c, k) => { const o = {}; for (const r in c) o[r] = Math.ceil(c[r] * k); return o; };
+/* zaino */
+const invSize = () => 24 + 6 * up('zaino');
+function invFix() { while (S.inv.length < invSize()) S.inv.push(null); }
+const countItem = id => S.inv.reduce((s, it) => s + (it && it.id === id && it.n ? it.n : 0), 0);
+function addItem(id, n, r) { invFix(); const d = IT[id]; if (d.k === 'arma') { for (let q = 0; q < (n || 1); q++) { const i = S.inv.indexOf(null); if (i < 0) { toast('Zaino pieno!'); return false; } S.inv[i] = { id, r:r || 0, m:d.g.mag }; } invDirty = true; return true; }
+  let left = n; for (const it of S.inv) if (it && it.id === id && it.n < d.st) { const k = Math.min(left, d.st - it.n); it.n += k; left -= k; if (!left) break; }
+  while (left > 0) { const i = S.inv.indexOf(null); if (i < 0) { toast('Zaino pieno: ' + left + ' ' + d.n + ' lasciati a terra'); invDirty = true; return false; } const k = Math.min(left, d.st); S.inv[i] = { id, n:k }; left -= k; } invDirty = true; return true; }
+function takeItem(id, n) { if (countItem(id) < n) return false; for (let i = S.inv.length - 1; i >= 0 && n > 0; i--) { const it = S.inv[i]; if (it && it.id === id && it.n) { const k = Math.min(n, it.n); it.n -= k; n -= k; if (!it.n) S.inv[i] = null; } } invDirty = true; return true; }
+/* costi misti: materiali e pezzi dello zaino */
+const have = k => RES[k] ? S.res[k] : countItem(k);
+const canPay = c => Object.keys(c).every(k => k === 'pl' || have(k) >= c[k]);
+function pay(c) { if (!canPay(c)) return false; for (const k in c) { if (k === 'pl') continue; if (RES[k]) S.res[k] -= c[k]; else takeItem(k, c[k]); } resDirty = true; return true; }
+function give(k, n) { if (!n) return; if (!RES[k]) { addItem(k, n); return; } S.res[k] = (S.res[k] || 0) + n; resDirty = true; bumpRes(k); }
+const nameOf = k => RES[k] ? RESN[k] : IT[k] ? IT[k].n : k;
+const costHTML = c => Object.keys(c).filter(k => c[k] && k !== 'pl').map(k => '<span class="cost' + (have(k) < c[k] ? ' no' : '') + '"><img class="ic" src="' + ICON(k) + '" alt="' + nameOf(k) + '">' + c[k] + '</span>').join(' ') + (c.pl ? ' <span class="cost' + (S.pal.lvl < c.pl ? ' no' : '') + '">🏰' + c.pl + '</span>' : '') || 'gratis';
+const costTxt = c => Object.keys(c).filter(k => c[k] && k !== 'pl').map(k => c[k] + ' ' + nameOf(k).toLowerCase()).join(', ');
+const scaleC = (c, k) => { const o = {}; for (const r in c) if (r !== 'pl') o[r] = Math.ceil(c[r] * k); return o; };
+const troopCap = () => 3 + PAL[S.pal.lvl].cap + BLIST.filter(b => b.t === 'caserma').reduce((s, b) => s + 4 + 2 * (b.lvl - 1), 0);

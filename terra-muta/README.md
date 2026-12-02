@@ -2,12 +2,13 @@
 
 Gioco single player di sopravvivenza a ondate in 3D, stile cartone, visuale in terza persona.
 
-- **Obiettivo**: difendere il falò al centro del fortino da orde di mostri sempre più forti (ogni 5 ondate un gigante).
-- **Mondo**: 3 km per lato, generato a pezzi (chunk) che si caricano intorno all'eroe. Distanza di visuale e distanza della telecamera si regolano nelle Opzioni.
-- **Costruzione**: muri di legno e pietra, cancelli, trappole, torre balestra, mitragliatrice, cannone, caserma. Si riparano e si migliorano fino al livello 3.
-- **Truppe**: raccoglitori, guardie, tiratori, cani, più il compagno (Lisa o Antonio). Ordini: Difendi, Seguimi, Attacca.
-- **Avamposti**: 14 campi di mostri con un nido da distruggere per ferro, oro e materiali. Dopo qualche ondata vengono rioccupati più forti.
-- **Officina**: potenziamenti per l'eroe, le torri, le truppe, il territorio e il falò.
+- **Palazzo**: al centro della base, 5 livelli (Casa di guardia → Cittadella). Sale con i materiali oppure superando ondate; ogni livello allarga il territorio, aggiunge posti per i mercenari e sblocca gradi nuovi.
+- **Ondate**: ogni 15 o 20 minuti (scelta a inizio partita). La prima è più debole; ogni 5 arriva un gigante.
+- **Mondo**: 3 km per lato caricato a pezzi intorno all'eroe; 2 città grandi e 9 villaggi con case in cui entrare, armadi, casse e auto da saccheggiare (si riempiono di nuovo dopo 3 ondate); 14 avamposti di mostri.
+- **Costruzioni a 3 gradi** (semplice, corazzato, élite): staccionata con spuntoni, muro (legno, pietra, acciaio), cancello, trappola, torre arciere, mitragliatrice, lanciafiamme, mortaio, cannone, caserma.
+- **Mercenari**: spadaccino → corazzato → soldato romano; arciere → balestriere → soldato con pistola → cecchino, mitragliere o assalto; raccoglitori e cani.
+- **Zaino** con armi (pistola, revolver, mitraglietta, pompa, fucile d'assalto, mitragliatrice, fucile di precisione; rarità comune, rara, epica), munizioni, cure e pezzi (chiodi, ingranaggi, polvere, piastre, circuiti).
+- **Armeria** nella base, **teletrasporto** alla base, **auto** e **elicottero**.
 - **Comandi**: tocco, tastiera e mouse, controller; tutti i tasti si possono cambiare.
 
 ## Struttura

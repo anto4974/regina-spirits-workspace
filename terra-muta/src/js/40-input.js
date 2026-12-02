@@ -1,9 +1,9 @@
 /* ================= COMANDI: tocco, tastiera e mouse, controller (tutti personalizzabili) ================= */
 let dev = 'touch', aim = false; const joy = { on:false, id:null, ox:0, oy:0, x:0, y:0 }, keys = {}, pad = { prev:[], mx:0, my:0, ax:0, ay:0 }, look = { id:null, x:0, y:0 }, hold = { a:false };
-const OPT_KEY = 'terra-muta-orde-opts';
-const KB0 = { fwd:'w', back:'s', left:'a', right:'d', jump:' ', sprint:'shift', dodge:'x', use:'e', build:'b', gun:'q', reload:'r', order:'g', base:'t', wave:'n', map:'m' };
-const PB0 = { jump:0, dodge:1, reload:2, gun:3, order:4, build:5, aim:6, hit:7, map:8, pause:9, sprint:10, zoom:11, use:12, wave:13, prev:14, next:15 };
-const ACTN = { fwd:'Avanti', back:'Indietro', left:'A sinistra', right:'A destra', jump:'Salta', sprint:'Corri (tieni premuto)', dodge:'Schiva', use:'Usa, ripara, migliora, apri', build:'Costruisci', gun:'Cambia arma', reload:'Ricarica', order:'Cambia ordine alle truppe', base:'Apri la base', wave:'Chiama l\'ondata', map:'Mappa', hit:'Colpisci, spara, piazza', aim:'Mira', pause:'Pausa', zoom:'Avvicina/allontana telecamera', prev:'Costruzione precedente', next:'Costruzione successiva' };
+const OPT_KEY = 'terra-muta-orde-opts2';
+const KB0 = { fwd:'w', back:'s', left:'a', right:'d', jump:' ', sprint:'shift', dodge:'x', use:'e', build:'b', gun:'q', reload:'r', heal:'c', inv:'i', home:'h', order:'g', base:'t', wave:'n', map:'m' };
+const PB0 = { jump:0, dodge:1, reload:2, gun:3, order:4, build:5, aim:6, hit:7, inv:8, pause:9, sprint:10, zoom:11, use:12, heal:13, prev:14, next:15 };
+const ACTN = { fwd:'Avanti', back:'Indietro', left:'A sinistra', right:'A destra', jump:'Salta', sprint:'Corri (tieni premuto)', dodge:'Schiva', use:'Usa, apri, sali e scendi dai mezzi', build:'Costruisci', gun:'Cambia arma', reload:'Ricarica', heal:'Curati (benda o medikit)', inv:'Zaino', home:'Teletrasporto alla base', order:'Cambia ordine alle truppe', base:'Apri il palazzo', wave:'Chiama l\'ondata', map:'Mappa', hit:'Colpisci, spara, piazza', aim:'Mira', pause:'Pausa', zoom:'Avvicina/allontana telecamera', prev:'Costruzione precedente', next:'Costruzione successiva' };
 const PADN = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'Select', 'Start', 'L3', 'R3', 'Su', 'Giù', 'Sinistra', 'Destra'];
 const opt = { kb:Object.assign({}, KB0), pb:Object.assign({}, PB0), sens:1, inv:false, view:4, cam:6.5, fov:66, gfx:'media' };
 try { const o = JSON.parse(localStorage.getItem(OPT_KEY) || 'null'); if (o) { Object.assign(opt.kb, o.kb); Object.assign(opt.pb, o.pb); for (const k of ['sens', 'inv', 'view', 'cam', 'fov', 'gfx']) if (o[k] != null) opt[k] = o[k]; } else if (/Android|iPhone|iPad/i.test(navigator.userAgent)) { opt.view = 3; opt.gfx = 'bassa'; } } catch (e) {}
@@ -13,7 +13,7 @@ let capture = null;
 function refreshHints() { document.body.className = dev; for (const k of document.querySelectorAll('kbd[data-h]')) { const a = k.dataset.h; k.textContent = dev === 'kb' ? (a === 'back' ? 'Esc' : keyName(opt.kb[a])) : dev === 'pad' ? (a === 'back' ? 'B' : PADN[opt.pb[a]] || '') : ''; } }
 function setDev(d) { if (dev === d) return; dev = d; refreshHints(); }
 const locked = () => document.pointerLockElement === cv;
-const turn = (dx, dy, k) => { k *= opt.sens * (aim ? .55 : 1); P.a += dx * k; P.p = clamp(P.p - dy * k * (opt.inv ? -1 : 1), -1.2, .6); };
+const turn = (dx, dy, k) => { k *= opt.sens * (aim ? (gunOn() && curW().g.zoom ? .25 : .55) : 1); P.a += dx * k; P.p = clamp(P.p - dy * k * (opt.inv ? -1 : 1), -1.2, .6); };
 cv.addEventListener('pointerdown', e => { const r = cv.getBoundingClientRect();
   if (e.pointerType === 'mouse') { setDev('kb'); if (mode !== 'play') return; if (!locked()) { try { const q = cv.requestPointerLock(); if (q && q.catch) q.catch(() => {}); } catch (_) {} }
     if (e.button === 2) { if (build.on) build.on = false, buildUI(); else aim = true; } else if (e.button === 0) { hold.a = true; attack(true); } return; }
@@ -30,19 +30,19 @@ window.addEventListener('keydown', e => { const k = e.key.toLowerCase();
   if (k === 'tab' || (k === ' ' && mode === 'play')) e.preventDefault(); if (!keys[k]) keyPress(k); keys[k] = true; setDev('kb'); });
 window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
 window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; hold.a = false; aim = false; });
-const ACT = { use:() => useAct(), build:() => toggleBuild(), gun:() => swapGun(), reload:() => reload(), dodge:() => dodge(), order:() => cycleOrder(), base:() => openPanel(), wave:() => callWave(), map:() => openMap(), jump:() => jump(), hit:() => attack(true), pause:() => openPause(), zoom:() => { opt.cam = opt.cam > 9 ? 4 : opt.cam + 3; saveOpt(); }, prev:() => build.on && buildStep(-1), next:() => build.on && buildStep(1) };
+const ACT = { use:() => useAct(), build:() => toggleBuild(), gun:() => swapGun(), reload:() => reload(), dodge:() => dodge(), order:() => cycleOrder(), base:() => openPanel(), wave:() => callWave(), map:() => openMap(), heal:() => useHeal(), inv:() => openInv(), home:() => goHome(), jump:() => jump(), hit:() => attack(true), pause:() => openPause(), zoom:() => { opt.cam = opt.cam > 9 ? 4 : opt.cam + 3; saveOpt(); }, prev:() => build.on && buildStep(-1), next:() => build.on && buildStep(1) };
 function keyPress(k) {
-  if (mode !== 'play') { if (k === 'escape') closeTop(); else if (mode === 'panel' && k === opt.kb.base) closeTop(); else if (mode === 'map' && k === opt.kb.map) closeTop(); return; }
+  if (mode !== 'play') { if (k === 'escape') closeTop(); else if (mode === 'panel' && k === opt.kb.base) closeTop(); else if (mode === 'map' && k === opt.kb.map) closeTop(); else if (mode === 'inv' && (k === opt.kb.inv || k === 'tab')) closeTop(); return; }
   if (k === 'escape') { if (build.on) { build.on = false; buildUI(); return; } return openPause(); }
   if (build.on && k >= '1' && k <= '9') { const l = buildList(); if (l[+k - 1]) { build.sel = l[+k - 1]; buildUI(); } return; }
-  if (k >= '1' && k <= '3') return selGun(+k - 1);
+  if (k >= '1' && k <= '4') return selGun(+k - 1); if (k === 'tab') return openInv();
   for (const a in ACT) if (opt.kb[a] === k) return ACT[a](); }
 function focusables() { const top = [...document.querySelectorAll('.screen')].find(s => !s.hidden); return top ? [...top.querySelectorAll('button:not([disabled]),input')].filter(b => b.offsetParent) : []; }
 function padPoll() { let gp = null; try { gp = [...navigator.getGamepads()].find(g => g && g.connected); } catch (e) {} if (!gp) { pad.mx = pad.my = pad.ax = pad.ay = 0; pad.sprint = false; return; }
   const dz = v => Math.abs(v) < .2 ? 0 : v; pad.mx = dz(gp.axes[0] || 0); pad.my = dz(gp.axes[1] || 0); pad.ax = dz(gp.axes[2] || 0); pad.ay = dz(gp.axes[3] || 0);
   const b = gp.buttons.map(x => x.pressed || x.value > .5), hit = i => b[i] && !pad.prev[i], pb = opt.pb; if (b.some(x => x) || pad.mx || pad.my || pad.ax || pad.ay) setDev('pad');
   if (capture && capture.t === 'pad') { const i = b.findIndex((x, n) => x && !pad.prev[n]); if (i >= 0) { for (const a in pb) if (pb[a] === i) pb[a] = pb[capture.a]; pb[capture.a] = i; saveOpt(); capture = null; refreshHints(); optKeys(); } pad.prev = b; return; }
-  pad.sprint = b[pb.sprint];
+  pad.sprint = b[pb.sprint]; pad.jump = b[pb.jump]; pad.dodge = b[pb.dodge];
   if (mode === 'play') { hold.p = b[pb.hit]; aim = !!b[pb.aim] && !build.on; for (const a in ACT) if (a !== 'hit' && pb[a] != null && hit(pb[a])) ACT[a](); if (hit(pb.hit)) attack(true); if (build.on && hit(1)) { build.on = false; buildUI(); } }
   else { const f = focusables(), cur = f.indexOf(document.activeElement), step = hit(13) || hit(15) ? 1 : hit(12) || hit(14) ? -1 : 0; if (step && f.length) f[(cur + step + f.length) % f.length].focus(); if (hit(0)) { if (cur >= 0) document.activeElement.click(); else if (f.length) f[0].focus(); } if (hit(1) || hit(9)) closeTop(); }
   pad.prev = b; }
