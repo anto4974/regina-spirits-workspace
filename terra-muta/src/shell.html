@@ -79,6 +79,14 @@ body.touch .kbonly{display:none}
 #toast{position:absolute;left:50%;top:30%;transform:translateX(-50%);max-width:min(90vw,520px);text-align:center;font-size:15px;background:rgba(14,18,32,.85);border:3px solid var(--line);border-radius:14px;padding:6px 14px;pointer-events:none;transition:opacity .3s}
 #banner{position:absolute;left:0;right:0;top:20%;text-align:center;pointer-events:none;font-family:var(--display);font-size:clamp(30px,8vw,64px);line-height:1;color:var(--sun);text-shadow:0 4px 0 var(--line),0 0 18px rgba(0,0,0,.5);transition:opacity .4s}
 #banner small{display:block;font-family:var(--body);font-weight:900;font-size:16px;color:#fff;margin-top:8px;text-shadow:0 2px 0 var(--line)}
+#obj{font-family:var(--display);font-size:15px;color:#ffb3b3;text-align:center}
+#obj:empty{display:none}
+#palMenu{position:absolute;left:50%;top:22%;transform:translateX(-50%);background:var(--paper);color:var(--ink);border:4px solid var(--line);border-radius:18px;padding:10px;box-shadow:0 5px 0 var(--line);z-index:5;width:min(440px,94vw)}
+#palMenu b{font-family:var(--display);font-weight:400;font-size:18px;display:block;text-align:center;margin-bottom:6px}
+#palMenu .pm{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+#palMenu button{border:3px solid var(--line);border-radius:12px;background:#fff;padding:5px 2px;font-family:var(--display);font-size:11px;display:flex;flex-direction:column;align-items:center;gap:2px}
+#palMenu button img{width:30px;height:30px}
+#palMenu button.on{background:var(--sun)}
 #hurt{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 90px rgba(255,40,40,.75);opacity:0;transition:opacity .25s}
 
 .screen{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(16,22,40,.62);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);overflow:auto;padding:16px}
@@ -148,7 +156,10 @@ body.touch .kbonly{display:none}
   #waveT{font-size:16px}
   #waveS{display:none}
   #callBtn{font-size:12px;padding:2px 8px}
-  .ib{min-width:36px;height:36px;padding:0 6px;font-size:13px}
+  .ib{min-width:32px;height:32px;padding:0 4px;font-size:12px}
+  .tb{flex-wrap:wrap;justify-content:flex-end;max-width:150px;gap:4px}
+  .mid{min-width:96px}
+  #waveT{font-size:14px}
   #ord button{font-size:10px;padding:4px 5px}
   #mm{width:104px;height:104px}
   .ab{width:52px;height:52px}
@@ -176,10 +187,12 @@ body.touch .kbonly{display:none}
       <div class="mid out">
         <div id="waveT">Ondata 1</div>
         <div id="waveS"></div>
+        <div id="obj"></div>
         <button id="callBtn">Chiama l'ondata ▶ <kbd data-h="wave"></kbd></button>
       </div>
       <div class="right">
         <div class="tb">
+          <button class="ib" id="palBtn" aria-label="Comandi al compagno"><img class="ic2" id="palIc" alt=""><kbd data-h="pal"></kbd></button>
           <button class="ib" id="homeBtn" aria-label="Teletrasporto alla base"><img class="ic2" id="homeIc" alt=""><kbd data-h="home"></kbd></button>
           <button class="ib" id="invBtn" aria-label="Zaino"><img class="ic2" id="invIc" alt=""><kbd data-h="inv"></kbd></button>
           <button class="ib" id="mapBtn" aria-label="Mappa">🗺️<kbd data-h="map"></kbd></button>
@@ -200,7 +213,7 @@ body.touch .kbonly{display:none}
       <div>
         <div id="weap" class="out"></div>
         <div id="acts">
-          <button class="ab" id="bGun"><span class="e">🔁</span>Arma</button>
+          <button class="ab" id="bGun"><span class="e">🏹</span>Tira</button>
           <button class="ab" id="bRel"><span class="e">🔄</span>Ricarica</button>
           <button class="ab" id="bBuild"><span class="e">🔨</span>Costruisci</button>
           <button class="ab" id="bUse"><span class="e">✋</span>Usa</button>
@@ -211,6 +224,10 @@ body.touch .kbonly{display:none}
         </div>
       </div>
     </div>
+  </div>
+  <div id="palMenu" hidden>
+    <b id="palTit"></b>
+    <div class="pm"></div>
   </div>
   <div id="toast" style="opacity:0"></div>
   <div id="banner" style="opacity:0"></div>
@@ -280,6 +297,7 @@ body.touch .kbonly{display:none}
   <div class="screen" id="sOpt" hidden>
     <div class="box">
       <h1>Opzioni</h1>
+      <div class="set"><label>Visuale</label><span class="tabs" id="oCamM" style="margin:0"></span></div>
       <div class="set"><label for="oView">Visuale (quanto lontano vedi)</label><input type="range" id="oView" min="2" max="8" step="1"><b id="oViewV"></b></div>
       <div class="set"><label for="oCam">Distanza telecamera</label><input type="range" id="oCam" min="3" max="16" step=".5"><b id="oCamV"></b></div>
       <div class="set"><label for="oFov">Ampiezza visuale</label><input type="range" id="oFov" min="50" max="90" step="1"><b id="oFovV"></b></div>

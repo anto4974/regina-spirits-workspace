@@ -53,6 +53,20 @@ function ICON(k) { if (ICC[k]) return ICC[k]; const c = document.createElement('
     case 'casa': Pl([8, 32, 32, 10, 56, 32], '#e84d4d'); R(14, 30, 36, 24, 2, '#f6e3c2'); R(28, 38, 9, 16, 1, '#8a5a2b'); break;
     case 'palazzo': R(10, 24, 44, 32, 2, '#f6e3c2'); for (const x of [10, 26, 42]) R(x, 14, 12, 12, 1, '#e3e8f0'); R(27, 40, 10, 16, 1, '#8a5a2b'); R(16, 32, 6, 6, 1, '#4fb3ff'); R(42, 32, 6, 6, 1, '#4fb3ff'); break;
     case 'base': Pl([6, 30, 32, 8, 58, 30], '#ffc53d'); R(12, 28, 40, 26, 2, '#f6e3c2'); R(27, 38, 10, 16, 1, '#8a5a2b'); break;
+    case 'coltello': L(14, 50, 26, 38, 6, '#6b4a2b'); Pl([24, 40, 50, 12, 54, 16, 30, 44], '#e3e8f0'); break;
+    case 'spada': case 'katana': L(12, 52, 22, 42, 5, k === 'katana' ? '#1d2433' : '#6b4a2b'); L(14, 36, 28, 50, 4, k === 'katana' ? '#ffc53d' : '#9aa7b8'); Pl(k === 'katana' ? [22, 44, 52, 10, 56, 12, 28, 48] : [22, 42, 48, 14, 54, 10, 50, 18, 26, 46], '#e3e8f0'); break;
+    case 'ascia': L(16, 54, 44, 14, 5, '#9b6b3c'); F('#cfd8e3', () => { g.moveTo(36, 12); g.quadraticCurveTo(60, 14, 54, 36); g.lineTo(42, 26); g.closePath(); }); break;
+    case 'martello': L(18, 54, 38, 24, 5, '#9b6b3c'); g.save(); g.translate(40, 20); g.rotate(.6); R(-14, -9, 28, 18, 4, '#9aa7b8'); g.restore(); break;
+    case 'lancia': L(10, 56, 46, 18, 4, '#9b6b3c'); Pl([44, 20, 56, 6, 50, 22], '#e3e8f0'); break;
+    case 'sega': L(14, 52, 36, 26, 6, '#9b6b3c'); g.save(); g.translate(44, 18); g.rotate(-.75); R(-10, -8, 22, 14, 2, '#cfd8e3'); g.restore(); break;
+    case 'xbow': R(28, 14, 7, 40, 2, '#9b6b3c'); F('#6b4a2b', () => { g.moveTo(10, 24); g.quadraticCurveTo(32, 12, 54, 24); g.lineTo(54, 28); g.quadraticCurveTo(32, 18, 10, 28); g.closePath(); }); L(10, 26, 54, 26, 1, '#fff3e0'); break;
+    case 'frecce': for (const x of [20, 32, 44]) { L(x - 6, 54, x + 4, 14, 2, '#9b6b3c'); Pl([x + 4, 10, x + 8, 18, x, 18], '#9aa7b8'); Pl([x - 6, 54, x - 10, 46, x - 2, 48], '#ff5d5d'); } break;
+    case 'raid': Pl([32, 6, 56, 30, 32, 58, 8, 30], '#ff5d5d'); L(24, 38, 40, 22, 3, '#fff3e0'); L(24, 22, 40, 38, 3, '#fff3e0'); break;
+    case 'retro': F('#4fb3ff', () => g.arc(32, 32, 24, 0, TAU)); R(28, 14, 8, 28, 2, '#fff'); Pl([22, 20, 32, 8, 42, 20], '#fff'); break;
+    case 'fronte': F('#ff5d5d', () => g.arc(32, 32, 24, 0, TAU)); L(20, 46, 44, 18, 4, '#fff'); L(20, 18, 44, 46, 4, '#fff'); break;
+    case 'segui': F('#4cd27a', () => g.arc(32, 32, 24, 0, TAU)); Pl([20, 40, 32, 18, 44, 40, 32, 34], '#fff'); break;
+    case 'fermo': F('#ffc53d', () => g.arc(32, 32, 24, 0, TAU)); R(22, 22, 20, 20, 3, '#fff'); break;
+    case 'vai': F('#a77bff', () => { g.moveTo(32, 58); g.bezierCurveTo(10, 30, 14, 8, 32, 8); g.bezierCurveTo(50, 8, 54, 30, 32, 58); }); C(32, 26, 8, '#fff'); break;
     default: C(32, 32, 20, '#cfd6e2'); }
   return ICC[k] = c.toDataURL(); }
 const ICK = { raccoglitore:'piccone', tiro:'arco', compagno:'cuore' };
