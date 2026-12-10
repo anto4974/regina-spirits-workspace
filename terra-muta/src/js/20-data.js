@@ -38,10 +38,10 @@ const BORDER = ['staccionata', 'muro', 'cancello', 'punte', 'balestra', 'mitra',
 const bName = b => BD[b.t].n[Math.min(b.lvl, BD[b.t].n.length) - 1];
 /* mercenari: linee con promozioni (come in Stick War) */
 const LINES = {
-  spada:{ e:'spada', tiers:[{ n:'Spadaccino', hp:140, dmg:13, rng:1.6, rate:1.05, spd:4.6 }, { n:'Spadaccino corazzato', hp:270, dmg:19, rng:1.7, rate:1.1, spd:4.4, sh:0xc9d1dc }, { n:'Soldato romano', hp:440, dmg:29, rng:1.8, rate:1.2, spd:4.6, sh:0xd23a3a }], c:{ oro:45 }, up:[{ oro:220, ferro:20, piastre:2, pl:2 }, { oro:520, ferro:40, piastre:5, pl:3 }], m:'sam', d:'Corpo a corpo, regge tanti colpi.' },
+  spada:{ e:'spada', tiers:[{ n:'Spadaccino', hp:140, dmg:13, rng:1.6, rate:1.05, spd:4.6 }, { n:'Spadaccino corazzato', hp:270, dmg:19, rng:1.7, rate:1.1, spd:4.4, sh:0xc9d1dc }, { n:'Soldato romano', hp:440, dmg:29, rng:1.8, rate:1.2, spd:4.6, sh:0xd23a3a }], c:{ oro:45 }, up:[{ oro:220, ferro:20, piastre:2, pl:2 }, { oro:520, ferro:40, piastre:5, pl:3 }], m:'ba', d:'Corpo a corpo, regge tanti colpi.' },
   tiro:{ e:'arco', tiers:[{ n:'Arciere', hp:80, dmg:9, rng:16, rate:1.15, spd:4.4, proj:1 }, { n:'Balestriere', hp:105, dmg:17, rng:19, rate:1, spd:4.4, proj:1 }, { n:'Soldato con pistola', hp:130, dmg:14, rng:18, rate:1.9, spd:4.6, gun:1 }], c:{ oro:55 }, up:[{ oro:200, legno:30, chiodi:6, pl:2 }, { oro:450, ferro:30, polvere:8, pl:3 }],
-    br:{ cecchino:{ n:'Cecchino', hp:130, dmg:75, rng:36, rate:.5, spd:4.3, gun:1 }, mitragliere:{ n:'Mitragliere', hp:180, dmg:8, rng:18, rate:7, spd:4, gun:1 }, assalto:{ n:'Soldato d\'assalto', hp:210, dmg:16, rng:16, rate:3.6, spd:4.8, gun:1 } }, brc:{ oro:800, ferro:50, circuiti:3, pl:4 }, m:'alt', d:'Colpisce da lontano.' },
-  raccoglitore:{ e:'piccone', tiers:[{ n:'Raccoglitore', hp:60, spd:4.3, job:1 }], c:{ oro:35 }, up:[], m:'shaun', d:'Porta legno e pietra al palazzo da solo.' },
+    br:{ cecchino:{ n:'Cecchino', hp:130, dmg:75, rng:36, rate:.5, spd:4.3, gun:1 }, mitragliere:{ n:'Mitragliere', hp:180, dmg:8, rng:18, rate:7, spd:4, gun:1 }, assalto:{ n:'Soldato d\'assalto', hp:210, dmg:16, rng:16, rate:3.6, spd:4.8, gun:1 } }, brc:{ oro:800, ferro:50, circuiti:3, pl:4 }, m:'ra', d:'Colpisce da lontano.' },
+  raccoglitore:{ e:'piccone', tiers:[{ n:'Raccoglitore', hp:60, spd:4.3, job:1 }], c:{ oro:35 }, up:[], m:'roh', d:'Porta legno e pietra al palazzo da solo.' },
   cane:{ e:'cane', tiers:[{ n:'Cane da guardia', hp:85, dmg:10, rng:1.4, rate:1.3, spd:7.2 }], c:{ oro:60 }, up:[], m:'dog', h:.95, d:'Velocissimo, morde i corridori.', w:3 }
 };
 const PALD = { n:'Compagno', hp:170, dmg:12, rng:18, rate:1.9, spd:5.2, gun:1 }, PALF = { n:'Compagno', hp:280, dmg:20, rng:1.9, rate:1.4, spd:5.6 };
@@ -73,7 +73,7 @@ const DIFF = {
   difficile:{ n:'Difficile', d:'Orde grosse e cattive.', hp:1.3, dm:1.25, k:1.2, gold:.9 },
   incubo:{ n:'Incubo', d:'Solo per chi non dorme.', hp:1.7, dm:1.5, k:1.45, gold:.8 }
 };
-const HEROES = { lisa:{ n:'Lisa', m:'lis', alt:'matt', pal:'Antonio' }, antonio:{ n:'Antonio', m:'matt', alt:'lis', pal:'Lisa' } };
+const HEROES = { lisa:{ n:'Lisa', m:'ro', alt:'kn', pal:'Antonio' }, antonio:{ n:'Antonio', m:'kn', alt:'ro', pal:'Lisa' } };
 /* armeria: cosa si compra */
 const SHOP = [['coltello', 1, { oro:40 }], ['spada', 1, { oro:120, ferro:6 }], ['ascia', 1, { oro:90 }], ['lancia', 1, { oro:150, ferro:8 }], ['martello', 1, { oro:200, ferro:15 }], ['katana', 1, { oro:260, ferro:10, piastre:1 }], ['arco', 1, { oro:50 }], ['xbow', 1, { oro:160, ferro:6 }], ['frecce', 30, { oro:12 }], ['pistola', 1, { oro:60 }], ['revolver', 1, { oro:140 }], ['smg', 1, { oro:190, ferro:6 }], ['pompa', 1, { oro:230, ferro:8 }], ['ak', 1, { oro:330, ferro:14 }], ['cecchino', 1, { oro:460, ferro:12 }], ['lmg', 1, { oro:520, ferro:24 }],
   ['am_leg', 60, { oro:18 }], ['am_pal', 20, { oro:16 }], ['am_fuc', 60, { oro:28 }], ['am_cec', 10, { oro:22 }], ['benda', 3, { oro:24 }], ['medikit', 1, { oro:30 }],
@@ -91,11 +91,11 @@ const SAVE = 'terra-muta-orde3', BEST = 'terra-muta-orde-best';
 let S = null;
 function fresh(diff, hero, prep) { const inv = Array(24).fill(null); inv[0] = { id:'frecce', n:48 }; inv[1] = { id:'benda', n:2 }; inv[2] = { id:'pistola', r:0, m:12 }; inv[3] = { id:'am_leg', n:36 };
   return { v:3, seed:(Math.random() * 1e9) | 0, diff, hero, prep, wave:1, phase:'prep', timer:prep * 60, res:{ legno:60, pietra:30, ferro:5, oro:120 }, pal:{ lvl:1, hp:PAL[1].hp }, blds:[], troops:[], up:{}, out:{}, cut:{}, open:{}, order:'difendi', target:-1, kills:0, px:0, pz:10, time:0,
-    inv, eq:{ m:{ id:'mazza', r:0 }, r:{ id:'arco', r:0, m:0 } }, pr:'retro', pm:'segui', pp:null, raid:{}, mt:{ spada:0, tiro:0, br:null }, veh:[{ k:'auto', x:12, z:-12, a:0 }], tips:0 }; }
+    inv, eq:{ m:{ id:'mazza', r:0 }, r:{ id:'arco', r:0, m:0 } }, pr:'retro', pm:'segui', pp:null, raid:{}, mis:{}, mt:{ spada:0, tiro:0, br:null }, veh:[{ k:'auto', x:12, z:-12, a:0 }], tips:0 }; }
 function loadSave() { try { const s = JSON.parse(localStorage.getItem(SAVE) || 'null'); return s && s.v === 3 ? s : null; } catch (e) { return null; } }
 const best = () => { try { return JSON.parse(localStorage.getItem(BEST) || '{"wave":0}'); } catch (e) { return { wave:0 }; } };
 function persist() { if (!S || S.phase === 'fine') return; S.blds = BLIST.map(b => ({ i:b.i, j:b.j, t:b.t, lvl:b.lvl, hp:Math.round(b.hp) }));
-  S.troops = TRP.filter(u => !u.pal && !u.dead).map(u => ({ t:u.t, hp:Math.round(u.hp) })); S.px = P.x; S.pz = P.z; S.veh = VEH.map(v => ({ k:v.k, x:v.x, z:v.z, a:v.a }));
+  S.troops = TRP.filter(u => !u.pal && !u.dead).map(u => ({ t:u.t, hp:Math.round(u.hp) })); S.px = MIS ? MIS.m.dx : P.x; S.pz = MIS ? MIS.m.dz : P.z; S.veh = VEH.map(v => ({ k:v.k, x:v.x, z:v.z, a:v.a }));
   try { localStorage.setItem(SAVE, JSON.stringify(S)); } catch (e) {} }
 const up = k => S.up[k] || 0;
 const terr = () => PAL[S.pal.lvl].terr;

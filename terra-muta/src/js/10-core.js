@@ -55,9 +55,10 @@ const RAIDS = [];
 function genRaids() { RAIDS.length = 0; const R = mulberry(SEED * 17 + 11); let n = 0;
   while (RAIDS.length < 5 && n++ < 6000) { const i = RAIDS.length, a = R() * TAU, d = 220 + i * 150 + R() * 140, x = Math.cos(a) * d, z = Math.sin(a) * d, h = baseH(x, z);
     if (h < WL + 1.4 || h > 14) continue; if (RAIDS.some(o => Math.hypot(o.x - x, o.z - z) < 150) || OUT.some(o => Math.hypot(o.x - x, o.z - z) < 90) || TOWNS.some(t => Math.hypot(t.x - x, t.z - z) < t.r + 60)) continue; RAIDS.push({ id:i, x, z, h }); } }
-function genWorld() { genTowns(); genOutposts(); genRaids(); }
-function hgt(x, z) { let h = baseH(x, z); const d = Math.hypot(x, z); if (d < 100) h = lerp(3, h, smooth((d - 62) / 38));
+function genWorld() { genTowns(); genOutposts(); genRaids(); genMissions(); }
+function hgt(x, z) { if (x > 4000) return 0; let h = baseH(x, z); const d = Math.hypot(x, z); if (d < 100) h = lerp(3, h, smooth((d - 62) / 38));
   for (let i = 0; i < OUT.length; i++) { const o = OUT[i], dx = x - o.x, dz = z - o.z; if (dx * dx + dz * dz < 1600) h = lerp(o.h, h, smooth((Math.sqrt(dx * dx + dz * dz) - 24) / 16)); }
+  for (let i = 0; i < MISS.length; i++) { const o = MISS[i], dx = x - o.x, dz = z - o.z; if (dx * dx + dz * dz < 2500) h = lerp(o.h, h, smooth((Math.sqrt(dx * dx + dz * dz) - 30) / 20)); }
   for (let i = 0; i < RAIDS.length; i++) { const o = RAIDS[i], dx = x - o.x, dz = z - o.z; if (dx * dx + dz * dz < 1156) h = lerp(o.h, h, smooth((Math.sqrt(dx * dx + dz * dz) - 20) / 14)); }
   for (let i = 0; i < TOWNS.length; i++) { const t = TOWNS[i], dx = x - t.x, dz = z - t.z, q = t.r + 24; if (dx * dx + dz * dz < q * q) h = lerp(t.h, h, smooth((Math.sqrt(dx * dx + dz * dz) - t.r) / 24)); } return h; }
 const wet = (x, z) => hgt(x, z) < WL - .5;
@@ -70,7 +71,7 @@ const NT = { albero:{ hp:5, r:.5, res:'legno' }, pino:{ hp:5, r:.45, res:'legno'
 function chunkData(cx, cz) { const k = cx + ',' + cz; let d = NC.get(k); if (d) return d; d = [];
   for (let n = 0; n < 34; n++) { const x = (cx + hash(cx, cz, n * 3 + SEED)) * CH, z = (cz + hash(cx, cz, n * 3 + 1 + SEED)) * CH, r = hash(cx, cz, n * 3 + 2 + SEED);
     if (Math.abs(x) > HALF - 50 || Math.abs(z) > HALF - 50) continue; const y = hgt(x, z); if (y < WL + .4) continue; const db = Math.hypot(x, z); if (db < 40) continue;
-    if (OUT.some(o => Math.hypot(o.x - x, o.z - z) < 27) || RAIDS.some(o => Math.hypot(o.x - x, o.z - z) < 24) || TOWNS.some(t => Math.hypot(t.x - x, t.z - z) < t.r + 6)) continue; const dens = fbm(x / 110, z / 110, SEED + 21); let t = null;
+    if (OUT.some(o => Math.hypot(o.x - x, o.z - z) < 27) || RAIDS.some(o => Math.hypot(o.x - x, o.z - z) < 24) || MISS.some(o => Math.hypot(o.x - x, o.z - z) < 34) || TOWNS.some(t => Math.hypot(t.x - x, t.z - z) < t.r + 6)) continue; const dens = fbm(x / 110, z / 110, SEED + 21); let t = null;
     if (y > 19) t = r < .22 ? 'roccia' : null; else if (r < dens * 1.15 - .2) t = y > 8 || dens > .63 ? 'pino' : 'albero'; else if (r > (db < 140 ? .86 : .945)) t = 'roccia'; else if (r > .78) t = 'cespo';
     if (!t) continue; const id = k + ':' + n; d.push({ id, x, z, y, t, s:.8 + hash(cx, cz, n + 99) * .55, hp:NT[t].hp || 1, cut:!!(S && S.cut[id] != null) }); }
   if (hash(cx, cz, SEED + 555) < .17) { const x = (cx + .2 + hash(cx, cz, SEED + 556) * .6) * CH, z = (cz + .2 + hash(cx, cz, SEED + 557) * .6) * CH, y = hgt(x, z), id = k + ':c';
@@ -84,7 +85,7 @@ const B = new Map(), bk = (i, j) => i + ',' + j, cellOf = v => Math.round(v / G)
 let hitB = null, hitN = null;
 /* kind: 'p' eroe (passa dai cancelli), 't' truppe (scavalcano le costruzioni), 'm' mostri (bloccati da tutto) */
 function blocked(x, z, r, kind) { hitB = null; hitN = null;
-  if (Math.abs(x) > HALF - 20 || Math.abs(z) > HALF - 20) return true;
+  if (x < 4000 && (Math.abs(x) > HALF - 20 || Math.abs(z) > HALF - 20)) return true;
   if (kind !== 't') { const i0 = cellOf(x - r), i1 = cellOf(x + r), j0 = cellOf(z - r), j1 = cellOf(z + r);
     for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const b = B.get(bk(i, j)); if (!b || b.d.trap || (b.d.gate && kind === 'p')) continue; const h = G / 2;
       if (Math.abs(x - i * G) < h + r && Math.abs(z - j * G) < h + r) { hitB = b; return true; } } }
