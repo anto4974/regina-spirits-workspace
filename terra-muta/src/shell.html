@@ -1,4 +1,4 @@
-<title>Terra Muta: Orde</title>
+<title>Terra Muta</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap">
 <style>
@@ -79,6 +79,13 @@ body.touch .kbonly{display:none}
 #toast{position:absolute;left:50%;top:30%;transform:translateX(-50%);max-width:min(90vw,520px);text-align:center;font-size:15px;background:rgba(14,18,32,.85);border:3px solid var(--line);border-radius:14px;padding:6px 14px;pointer-events:none;transition:opacity .3s}
 #banner{position:absolute;left:0;right:0;top:20%;text-align:center;pointer-events:none;font-family:var(--display);font-size:clamp(30px,8vw,64px);line-height:1;color:var(--sun);text-shadow:0 4px 0 var(--line),0 0 18px rgba(0,0,0,.5);transition:opacity .4s}
 #banner small{display:block;font-family:var(--body);font-weight:900;font-size:16px;color:#fff;margin-top:8px;text-shadow:0 2px 0 var(--line)}
+.lvw{font-family:var(--display);font-size:18px;margin:12px 0 4px}
+.lvg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.lvc{border:3px solid var(--line);border-radius:14px;background:#fff;padding:8px 4px;font-family:var(--display);font-size:20px;box-shadow:0 3px 0 var(--line)}
+.lvc small{display:block;font-size:13px;color:#ffb703;letter-spacing:2px}
+.lvc:disabled{background:#e3e6ee;color:#9aa3ad;box-shadow:none}
+.lvc.nx{background:var(--sun)}
+body.lv #callBtn,body.lv #ord,body.lv #troopN,body.lv #baseBtn,body.lv #homeBtn,body.lv #palBtn,body.lv #mapBtn,body.lv .bars .bar:nth-child(2),body.lv #zMap,body.lv #zHome,body.lv #zWave{display:none!important}
 #obj{font-family:var(--display);font-size:15px;color:#ffb3b3;text-align:center}
 #obj:empty{display:none}
 #palMenu{position:absolute;left:50%;top:22%;transform:translateX(-50%);background:var(--paper);color:var(--ink);border:4px solid var(--line);border-radius:18px;padding:10px;box-shadow:0 5px 0 var(--line);z-index:5;width:min(440px,94vw)}
@@ -234,8 +241,8 @@ body.touch .kbonly{display:none}
 
   <div class="screen title" id="sTitle" hidden>
     <div class="box" style="background:rgba(255,248,231,.94)">
-      <p class="logo">TERRA MUTA<small>ORDE</small></p>
-      <p style="text-align:center">Difendi il palazzo, saccheggia le città, ingaggia mercenari. Sopravvivi alle orde che tornano ogni volta più forti.</p>
+      <p class="logo">TERRA MUTA<small>INFILTRATI</small></p>
+      <p style="text-align:center">Infiltrati senza farti vedere: cripte piene di mostri, basi di agenti segreti, caserme militari. Ogni livello più difficile.</p>
       <button class="big" id="tCont" hidden>Continua</button>
       <button class="big" id="tNew">Nuova partita</button>
       <button class="big alt" id="tOpt">Opzioni e tasti</button>
@@ -248,12 +255,31 @@ body.touch .kbonly{display:none}
       <h1>Nuova partita</h1>
       <h2>Chi sei?</h2>
       <div class="opts" id="heroes"></div>
-      <h2>Ogni quanto arriva un'ondata?</h2>
-      <div class="opts" id="preps"></div>
+      <div id="prepBox" hidden><h2>Ogni quanto arriva un'ondata?</h2>
+      <div class="opts" id="preps"></div></div>
       <h2>Difficoltà</h2>
       <div class="opts" id="diffs"></div>
       <button class="big" id="sGo">Si parte!</button>
       <button class="big alt" id="sBack">Indietro</button>
+    </div>
+  </div>
+  <div class="screen" id="sLevels" hidden>
+    <div class="box">
+      <h1>Livelli</h1>
+      <p class="small" id="lvInfo"></p>
+      <div id="lvList"></div>
+      <div class="opts"><button class="opt" id="lvShop"><b>Armeria</b><span>Armi, munizioni, cure</span></button><button class="opt" id="lvUp"><b>Officina</b><span>Diventa più forte</span></button><button class="opt" id="lvInv"><b>Zaino</b><span>Equipaggia le armi</span></button><button class="opt" id="lvOpt"><b>Opzioni</b><span>Tasti e grafica</span></button></div>
+      <button class="big alt" id="lvMenu">Menu</button>
+    </div>
+  </div>
+  <div class="screen" id="sRes" hidden>
+    <div class="box" style="text-align:center">
+      <h1 id="rTitle"></h1>
+      <p id="rStars" style="font-size:42px;margin:4px 0;letter-spacing:6px"></p>
+      <p id="rText"></p>
+      <button class="big" id="rNext">Livello successivo</button>
+      <button class="big alt" id="rRetry">Riprova</button>
+      <button class="big alt" id="rList">Elenco livelli</button>
     </div>
   </div>
   <div class="screen" id="sPanel" hidden>

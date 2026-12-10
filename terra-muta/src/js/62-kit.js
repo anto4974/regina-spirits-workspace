@@ -39,7 +39,7 @@ function poseKK(e, g, st, dt) { const u = g.userData, v = st.wv || '', rk = WRAN
 /* ---------- pacchetti caricati solo quando servono ---------- */
 const KIT = {}, KITP = {};
 const KITDG = ['dg_wall', 'dg_wall_doorway', 'dg_floor_tile_large', 'dg_torch_mounted', 'dg_barrel_large', 'dg_crates_stacked', 'dg_chest_gold', 'dg_trunk_large_A', 'dg_banner_red', 'dg_keyring_hanging', 'dg_pillar', 'dg_table_medium', 'dg_shelf_large', 'dg_rubble_large', 'dg_bed_floor'];
-const KITSF = ['sf_ShortWall_DarkMetal2_Straight', 'sf_Platform_Metal', 'sf_Door_Frame_Square', 'sf_Prop_Computer', 'sf_Prop_Crate4', 'sf_Prop_Barrel_Large', 'sf_Prop_Chest', 'sf_Prop_AccessPoint', 'sf_Prop_Light_Floor', 'sf_Prop_Vent_Big', 'sf_Column_Simple', 'sf_Prop_Crate3'];
+const KITSF = ['sf_ShortWall_DarkMetal2_Straight', 'sf_ShortWall_Simple1_Straight', 'sf_Platform_DarkPlates', 'sf_Platform_Metal', 'sf_Door_Frame_Square', 'sf_Prop_Computer', 'sf_Prop_Crate4', 'sf_Prop_Barrel_Large', 'sf_Prop_Chest', 'sf_Prop_AccessPoint', 'sf_Prop_Light_Floor', 'sf_Prop_Vent_Big', 'sf_Column_Simple', 'sf_Prop_Crate3'];
 const KITMV = ['mv_Wall_UnevenBrick_Straight', 'mv_Wall_UnevenBrick_Door_Round', 'mv_Wall_UnevenBrick_Window_Thin_Round', 'mv_Corner_Exterior_Brick', 'mv_Roof_Tower_RoundTiles', 'mv_Prop_Crate', 'mv_Prop_Wagon'];
 const KITCT = ['ct_Building_Small_1', 'ct_Building_Medium_2_001', 'ct_Building_Large_2'];
 function loadKit(list) { if (!R3 || !THREE.GLTFLoader) return Promise.resolve(); const L = new THREE.GLTFLoader();
@@ -52,14 +52,14 @@ function piece(n, sx, sy, sz) { const k = KIT[n]; if (!k) return null; const s =
   w.add(inner); inner.scale.set(fx, fy, fz); if (inner.rotation.y) inner.scale.set(fz, fy, fx); return w; }
 
 /* ---------- interno della missione ---------- */
-function misMesh() { const g = new THREE.Group(), dg = MIS.def.th === 'dg', caps = [], WH = 2.6, cap = dg ? 0x2a2433 : 0x1d2433, fl = dg ? 0x5b5266 : 0x3b4150;
+function misMesh() { const g = new THREE.Group(), dg = MIS.def.th === 'dg', mil = MIS.def.th === 'mil', caps = [], WH = 2.6, cap = dg ? 0x2a2433 : mil ? 0x2c3324 : 0x1d2433, fl = dg ? 0x5b5266 : 0x3b4150;
   const add = (o, x, z, ry, y) => { if (!o) return null; o.position.set(x, y || 0, z); if (ry) o.rotation.y = ry; g.add(o); return o; };
   for (let r = 0; r < MIS.rows; r++) for (let c = 0; c < MIS.cols; c++) { const ch = MIS.grid[r][c], x = tx(c), z = tz(r);
     if (ch === '#') { caps.push({ x, y:WH / 2, z, sx:MT, sy:WH, sz:MT, c:cap }); continue; }
-    const f = piece(dg ? 'dg_floor_tile_large' : 'sf_Platform_Metal', MT, .2, MT); if (f) add(f, x, z, 0, -.2); else caps.push({ x, y:-.05, z, sx:MT, sy:.1, sz:MT, c:fl });
-    for (const [dc, dr, ry] of [[1, 0, Math.PI / 2], [-1, 0, Math.PI / 2], [0, 1, 0], [0, -1, 0]]) if (tileAt(c + dc, r + dr) === '#') { const w = piece(dg ? 'dg_wall' : 'sf_ShortWall_DarkMetal2_Straight', MT, WH, .5); if (w) add(w, x + dc * (MT / 2 - .25), z + dr * (MT / 2 - .25), ry); }
+    const f = piece(dg ? 'dg_floor_tile_large' : mil ? 'sf_Platform_DarkPlates' : 'sf_Platform_Metal', MT, .2, MT); if (f) add(f, x, z, 0, -.2); else caps.push({ x, y:-.05, z, sx:MT, sy:.1, sz:MT, c:fl });
+    for (const [dc, dr, ry] of [[1, 0, Math.PI / 2], [-1, 0, Math.PI / 2], [0, 1, 0], [0, -1, 0]]) if (tileAt(c + dc, r + dr) === '#') { const w = piece(dg ? 'dg_wall' : mil ? 'sf_ShortWall_Simple1_Straight' : 'sf_ShortWall_DarkMetal2_Straight', MT, WH, .5); if (w) add(w, x + dc * (MT / 2 - .25), z + dr * (MT / 2 - .25), ry); }
     if (ch === 'D') { const hz = tileAt(c - 1, r) === '#' && tileAt(c + 1, r) === '#'; const d = piece(dg ? 'dg_wall_doorway' : 'sf_Door_Frame_Square', MT, WH + .3, .6); if (d) add(d, x, z, hz ? 0 : Math.PI / 2); }
-    else if (ch === 'C') add(piece(dg ? 'dg_crates_stacked' : 'sf_Prop_Crate4', 2.4, 1.5, 2.4), x, z, rnd());
+    else if (ch === 'C') add(piece(dg ? 'dg_crates_stacked' : mil ? 'sf_Prop_Crate3' : 'sf_Prop_Crate4', 2.4, 1.5, 2.4), x, z, rnd());
     else if (ch === 'B') add(piece(dg ? 'dg_barrel_large' : 'sf_Prop_Barrel_Large', 1.6, 1.6, 1.6), x, z);
     else if (ch === 'H') add(piece(dg ? 'dg_trunk_large_A' : 'sf_Prop_Chest', 1.8, 1.3, 1.4), x, z, Math.PI / 2);
     else if (ch === 'T') { const t = piece(dg ? 'dg_torch_mounted' : 'sf_Prop_Light_Floor', null, 2, null); add(t, x, z); }
@@ -74,7 +74,7 @@ function coneMesh(len, half) { const m = new THREE.Mesh(new THREE.CircleGeometry
 function drawMission(dt) { const r = R3; if (r.misDirty) { r.misDirty = false; if (r.mis) { r.scene.remove(r.mis); r.mis = null; } for (const c of r.cones.values()) r.scene.remove(c); r.cones.clear(); if (MIS) { r.mis = misMesh(); r.scene.add(r.mis); } }
   const vis = !MIS; for (const [, g] of r.chunks) g.visible = vis; r.water.visible = vis; for (const k in r.towns) r.towns[k].visible = vis; if (r.core) r.core.visible = vis; if (r.arm) r.arm.visible = vis;
   for (let i = 0; i < r.mlights.length; i++) r.mlights[i].intensity = 0; if (!MIS) { for (const c of r.cones.values()) c.visible = false; return; }
-  const ls = MIS.lights.map(l => [l, (l.x - P.x) ** 2 + (l.z - P.z) ** 2]).sort((a, b) => a[1] - b[1]); for (let i = 0; i < r.mlights.length && i < ls.length; i++) { const L = r.mlights[i], l = ls[i][0]; L.position.set(l.x, 2.4, l.z); L.color.setHex(MIS.def.th === 'dg' ? 0xffa040 : 0x8fd0ff); L.intensity = (MIS.alarm ? 1.4 + Math.sin(MIS.t * 8) * .5 : 1.6) * (.92 + Math.sin(MIS.t * 11 + i) * .08); }
+  const ls = MIS.lights.map(l => [l, (l.x - P.x) ** 2 + (l.z - P.z) ** 2]).sort((a, b) => a[1] - b[1]); for (let i = 0; i < r.mlights.length && i < ls.length; i++) { const L = r.mlights[i], l = ls[i][0]; L.position.set(l.x, 2.4, l.z); L.color.setHex(MIS.def.th === 'dg' ? 0xffa040 : MIS.def.th === 'mil' ? 0xfff0c8 : 0x8fd0ff); L.intensity = (MIS.alarm ? 1.4 + Math.sin(MIS.t * 8) * .5 : 1.6) * (.92 + Math.sin(MIS.t * 11 + i) * .08); }
   const used = new Set(); const cone = (k, x, z, a, len, half, sus) => { let c = r.cones.get(k); if (!c) { c = coneMesh(len, half); r.scene.add(c); r.cones.set(k, c); } c.visible = true; c.position.set(x, .06, z); c.rotation.y = -a; c.material.color.setHex(sus >= 1 ? 0xff3b3b : sus > .35 ? 0xff9a3c : 0xffe066); c.material.opacity = .16 + sus * .2; used.add(k); };
   for (const m of MON) if (m.g && !m.dead) cone(m, m.x, m.z, m.a, m.d.eye * (MIS.alarm ? 1.4 : 1), m.d.cone, m.g.sus);
   for (const k in nests) { const n = nests[k]; if (n.cam && !n.dead) cone(k, n.x, n.z, n.cam.a, 10, .45, n.cam.sus); }

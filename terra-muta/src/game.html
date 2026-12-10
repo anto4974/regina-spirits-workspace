@@ -1,4 +1,4 @@
-<title>Terra Muta: Orde</title>
+<title>Terra Muta</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap">
 <style>
@@ -79,6 +79,13 @@ body.touch .kbonly{display:none}
 #toast{position:absolute;left:50%;top:30%;transform:translateX(-50%);max-width:min(90vw,520px);text-align:center;font-size:15px;background:rgba(14,18,32,.85);border:3px solid var(--line);border-radius:14px;padding:6px 14px;pointer-events:none;transition:opacity .3s}
 #banner{position:absolute;left:0;right:0;top:20%;text-align:center;pointer-events:none;font-family:var(--display);font-size:clamp(30px,8vw,64px);line-height:1;color:var(--sun);text-shadow:0 4px 0 var(--line),0 0 18px rgba(0,0,0,.5);transition:opacity .4s}
 #banner small{display:block;font-family:var(--body);font-weight:900;font-size:16px;color:#fff;margin-top:8px;text-shadow:0 2px 0 var(--line)}
+.lvw{font-family:var(--display);font-size:18px;margin:12px 0 4px}
+.lvg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.lvc{border:3px solid var(--line);border-radius:14px;background:#fff;padding:8px 4px;font-family:var(--display);font-size:20px;box-shadow:0 3px 0 var(--line)}
+.lvc small{display:block;font-size:13px;color:#ffb703;letter-spacing:2px}
+.lvc:disabled{background:#e3e6ee;color:#9aa3ad;box-shadow:none}
+.lvc.nx{background:var(--sun)}
+body.lv #callBtn,body.lv #ord,body.lv #troopN,body.lv #baseBtn,body.lv #homeBtn,body.lv #palBtn,body.lv #mapBtn,body.lv .bars .bar:nth-child(2),body.lv #zMap,body.lv #zHome,body.lv #zWave{display:none!important}
 #obj{font-family:var(--display);font-size:15px;color:#ffb3b3;text-align:center}
 #obj:empty{display:none}
 #palMenu{position:absolute;left:50%;top:22%;transform:translateX(-50%);background:var(--paper);color:var(--ink);border:4px solid var(--line);border-radius:18px;padding:10px;box-shadow:0 5px 0 var(--line);z-index:5;width:min(440px,94vw)}
@@ -234,8 +241,8 @@ body.touch .kbonly{display:none}
 
   <div class="screen title" id="sTitle" hidden>
     <div class="box" style="background:rgba(255,248,231,.94)">
-      <p class="logo">TERRA MUTA<small>ORDE</small></p>
-      <p style="text-align:center">Difendi il palazzo, saccheggia le città, ingaggia mercenari. Sopravvivi alle orde che tornano ogni volta più forti.</p>
+      <p class="logo">TERRA MUTA<small>INFILTRATI</small></p>
+      <p style="text-align:center">Infiltrati senza farti vedere: cripte piene di mostri, basi di agenti segreti, caserme militari. Ogni livello più difficile.</p>
       <button class="big" id="tCont" hidden>Continua</button>
       <button class="big" id="tNew">Nuova partita</button>
       <button class="big alt" id="tOpt">Opzioni e tasti</button>
@@ -248,12 +255,31 @@ body.touch .kbonly{display:none}
       <h1>Nuova partita</h1>
       <h2>Chi sei?</h2>
       <div class="opts" id="heroes"></div>
-      <h2>Ogni quanto arriva un'ondata?</h2>
-      <div class="opts" id="preps"></div>
+      <div id="prepBox" hidden><h2>Ogni quanto arriva un'ondata?</h2>
+      <div class="opts" id="preps"></div></div>
       <h2>Difficoltà</h2>
       <div class="opts" id="diffs"></div>
       <button class="big" id="sGo">Si parte!</button>
       <button class="big alt" id="sBack">Indietro</button>
+    </div>
+  </div>
+  <div class="screen" id="sLevels" hidden>
+    <div class="box">
+      <h1>Livelli</h1>
+      <p class="small" id="lvInfo"></p>
+      <div id="lvList"></div>
+      <div class="opts"><button class="opt" id="lvShop"><b>Armeria</b><span>Armi, munizioni, cure</span></button><button class="opt" id="lvUp"><b>Officina</b><span>Diventa più forte</span></button><button class="opt" id="lvInv"><b>Zaino</b><span>Equipaggia le armi</span></button><button class="opt" id="lvOpt"><b>Opzioni</b><span>Tasti e grafica</span></button></div>
+      <button class="big alt" id="lvMenu">Menu</button>
+    </div>
+  </div>
+  <div class="screen" id="sRes" hidden>
+    <div class="box" style="text-align:center">
+      <h1 id="rTitle"></h1>
+      <p id="rStars" style="font-size:42px;margin:4px 0;letter-spacing:6px"></p>
+      <p id="rText"></p>
+      <button class="big" id="rNext">Livello successivo</button>
+      <button class="big alt" id="rRetry">Riprova</button>
+      <button class="big alt" id="rList">Elenco livelli</button>
     </div>
   </div>
   <div class="screen" id="sPanel" hidden>
@@ -827,7 +853,7 @@ function fire(w) { const g = w.g, it = w.it; if (g.mag) { if (it.m <= 0) return 
   tone(g.zoom ? 260 : g.pel ? 180 : g.auto ? 700 : 520, g.zoom ? .3 : .09, 'square', .05, 0, 60); tone(90, .15, 'sawtooth', g.pel || g.zoom ? .09 : .05); if (g.zoom || g.pel) R3 && (R3.shake = .12);
   if (g.mag && it.m <= 0) reload(); }
 function hurtP(dmg) { if (P.inv > 0 || P.dead > 0) return; if (P.veh) dmg *= .5; P.hp -= dmg; P.hurtT = 5; if (P.tele > 0) { P.tele = 0; toast('Teletrasporto interrotto!'); } hurtFlash(); sfx.hurt(); buzz(40);
-  if (P.hp <= 0) { P.hp = 0; if (P.veh) leaveVeh(true); P.dead = 6; const lost = Math.floor(S.res.oro * .1); S.res.oro -= lost; resDirty = true; build.on = false; buildUI(); banner('Sei a terra!', 'Torni al palazzo tra poco' + (lost ? ' · perdi ' + lost + ' oro' : '')); } }
+  if (P.hp <= 0) { P.hp = 0; if (P.veh) leaveVeh(true); P.dead = MIS ? 2.2 : 6; const lost = MIS ? 0 : Math.floor(S.res.oro * .1); S.res.oro -= lost; resDirty = true; build.on = false; buildUI(); banner('Sei a terra!', 'Torni al palazzo tra poco' + (lost ? ' · perdi ' + lost + ' oro' : '')); } }
 function respawn() { if (MIS) { endMission(false, 'Sei caduto'); P.hp = P.max; P.inv = 2; return; } P.x = 0; P.z = 8; P.y = standY(0, 8); P.vx = P.vz = 0; P.hp = P.max; P.inv = 2; P.a = Math.PI / 2; }
 function goHome() { if (P.dead > 0 || P.tele > 0 || mode !== 'play') return; if (MIS) return toast('Esci prima dalla missione'); if (P.veh) return toast('Scendi dal mezzo per teletrasportarti'); if (Math.hypot(P.x, P.z) < 12) return toast('Sei già alla base'); P.tele = 2.2; toast('Teletrasporto alla base… resta fermo'); tone(300, 2, 'sine', .04, 0, 900); }
 function updPlayer(dt) {
@@ -1090,7 +1116,7 @@ function update(dt) { if (S.phase === 'fine') { for (const m of MON) if (!m.dead
   saveT += dt; if (saveT > 20 && S.phase === 'prep') { saveT = 0; persist(); }
   tipT -= dt; if (tipT <= 0) { tipT = 10; tips(); } }
 const TIPS = [() => (dev === 'kb' ? 'Clic sinistro colpisce, clic destro tira con l\'arco. ' : 'Colpisci per la mischia, Tira per l\'arco. ') + 'Gli alberi e le rocce danno legno e pietra', () => 'Premi ' + (dev === 'touch' ? '🔨 Costruisci' : keyName(opt.kb.build)) + ' e piazza staccionate, muri e una torre arciere intorno al palazzo', () => 'Nel palazzo ingaggi mercenari con l\'oro; all\'armeria (a sinistra del palazzo) compri armi', () => 'L\'auto è parcheggiata accanto alla base: con quella raggiungi città e villaggi da saccheggiare', () => 'Tocca o clicca ' + palName() + ' per darle ordini: retrovie, prima linea, seguimi, resta qui, vai lì'.replace('darle', S.hero === 'lisa' ? 'dargli' : 'darle'), () => 'Sulla mappa ci sono i Raid ⚔: eventi speciali con boss e armi rare. Il primo si sblocca dopo la prima ondata'];
-function tips() { if (S.wave > 1 || S.tips >= TIPS.length || S.phase !== 'prep') return; toast(TIPS[S.tips++](), 6); }
+function tips() { if (S.lv && !S.base) return; if (S.wave > 1 || S.tips >= TIPS.length || S.phase !== 'prep') return; toast(TIPS[S.tips++](), 6); }
 
 /* ================= MISSIONI STEALTH: castello dei non morti e base dei servizi segreti ================= */
 /* legenda mappe: # muro · . pavimento · S ingresso/uscita · D porta · C casse · B barili · H nascondiglio · T luce · O obiettivo · P prigioniero · F documenti · K telecamera */
@@ -1135,7 +1161,7 @@ function bfsNext(x1, z1, x2, z2) { const sc = tc(x1), sr = tr(z1), ec = tc(x2), 
   let cur = k(ec, er); if (!prev.has(cur)) return [x2, z2]; let nx = cur; while (prev.get(cur) !== -1 && prev.get(cur) !== undefined) { nx = cur; cur = prev.get(cur); if (cur === k(sc, sr)) break; } return [tx(nx % W), tz(Math.floor(nx / W))]; }
 function enterMission(m) { if (MIS) return; if (S.phase !== 'prep') return toast('Non durante un\'ondata'); const st = misAvail(m); if (st === 'locked') return toast('Bloccata: ' + m.def.rq); if (st === 'cd') return toast('Di nuovo disponibile all\'ondata ' + misSt(m.id).back); if (P.veh) leaveVeh(true);
   toast('Entro…'); loadKit(m.def.th === 'dg' ? KITDG : KITSF).then(() => startMission(m)); }
-function startMission(m) { const def = m.def, x0 = 6000 + m.id * 500, z0 = 6000, rows = def.map.length, cols = def.map[0].length, lvl = 1 + misSt(m.id).done + Math.floor(S.wave / 5);
+function startMission(m) { const def = m.def, x0 = 6000 + m.id * 500, z0 = 6000, rows = def.map.length, cols = def.map[0].length, lvl = def.lvl || 1 + misSt(m.id).done + Math.floor(S.wave / 5);
   MIS = { m, def, id:m.id, x0, z0, rows, cols, grid:def.map.map(r => r.split('')), lvl, alarm:false, ghost:true, objs:[], spots:[], lights:[], sx:0, sz:0, reinT:0, t:0, thrCd:0 };
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const ch = MIS.grid[r][c], x = tx(c), z = tz(r);
     if (ch === '#') { if (!m.built) addStatic(x - MT / 2, z - MT / 2, x + MT / 2, z + MT / 2, 4); }
@@ -1150,24 +1176,25 @@ function startMission(m) { const def = m.def, x0 = 6000 + m.id * 500, z0 = 6000,
     g.g = { pts, wp:0, st:'patrol', sus:0, wait:1 + rnd() * 2, lx:0, lz:0, lost:0, look:0, nx:0, nz:0, pathT:0 }; g.a = pts.length > 1 ? Math.atan2(pts[1][1] - pts[0][1], pts[1][0] - pts[0][0]) : rnd() * TAU; }
   P.x = MIS.sx; P.z = MIS.sz + MT * .3; P.y = 0; P.vx = P.vz = 0; P.hidden = null; P.work = null; build.on = false; buildUI(); CY = -Math.PI / 2;
   banner(def.n, def.d); sfx.story(); if (R3) R3.misDirty = true; }
-function endMission(ok, why) { if (!MIS) return; const m = MIS.m, st = misSt(m.id), L = MIS.lvl, ghost = MIS.ghost;
+function endMission(ok, why) { if (!MIS) return; if (MIS.def.lv) return levelEnd(ok, why); const m = MIS.m, st = misSt(m.id), L = MIS.lvl, ghost = MIS.ghost;
   for (const g of MON) if (g.out === 300 + m.id) g.dead = 9; for (const k in nests) if (nests[k].cam) delete nests[k];
   for (let i = PROJ.length - 1; i >= 0; i--) if (inMis(PROJ[i].x)) PROJ.splice(i, 1);
   MIS = null; P.hidden = null; P.work = null; P.x = m.dx; P.z = m.dz; P.y = standY(P.x, P.z); P.vx = P.vz = 0; if (R3) R3.misDirty = true;
   if (!ok) { st.back = S.wave + 1; banner('Missione fallita', why || ''); sfx.hurt(); return; }
   st.done++; st.back = S.wave + 2; const k = (1 + .4 * (L - 1)) * (ghost ? 1.5 : 1), loot = Object.entries(m.def.loot).map(([r, n]) => [r, Math.round(n * k)]); const [wid, wr] = weaponDrop(true, true); loot.unshift([wid, 1, Math.max(1, wr)]);
   lootGive(loot, P.x, P.y, P.z); banner(ghost ? 'Missione perfetta: fantasma!' : 'Missione compiuta!', ghost ? 'Nessuno ti ha visto: bottino +50%' : 'Bottino nello zaino'); sfx.story(); persist(); }
-function makeNoise(x, z, r) { if (!MIS) return; for (const g of MON) { if (!g.g || g.dead || g.g.st === 'chase') continue; if (Math.hypot(g.x - x, g.z - z) < r) { g.g.sus = Math.max(g.g.sus, .5); g.g.st = 'invest'; g.g.lx = x; g.g.lz = z; g.g.look = 0; } } }
+function makeNoise(x, z, r) { if (!MIS) return; for (const g of MON) { if (!g.g || g.dead || g.g.st === 'chase') continue; if (Math.hypot(g.x - x, g.z - z) < r * (g.d.ear || 1)) { g.g.sus = Math.max(g.g.sus, .5); g.g.st = 'invest'; g.g.lx = x; g.g.lz = z; g.g.look = 0; } } }
 function triggerAlarm() { if (!MIS || MIS.alarm) return; MIS.alarm = true; MIS.ghost = false; MIS.reinT = 6; for (const g of MON) if (g.g && !g.dead) { g.g.sus = 1; g.g.st = 'chase'; } banner('ALLARME!', 'Ti hanno scoperto: arrivano rinforzi'); sfx.horn(); buzz(200); }
 function playerLit() { for (const l of MIS.lights) if (Math.hypot(l.x - P.x, l.z - P.z) < 7) return true; return false; }
 function updGuard(m, dt) { const g = m.g, d = m.d, dx = P.x - m.x, dz = P.z - m.z, dist = Math.hypot(dx, dz); let see = false;
-  if (!P.hidden && P.dead <= 0 && dist < d.eye * (MIS.alarm ? 1.4 : 1)) { const ang = Math.abs(angD(m.a, Math.atan2(dz, dx))); if ((ang < d.cone || dist < 1.7) && losClear(m.x, m.z, P.x, P.z, P.sneak)) see = true; }
-  if (see) { const rate = (1 + 2.4 * (1 - dist / d.eye)) * (P.sneak ? .5 : 1.5) * (playerLit() ? 1.4 : .75) * (MIS.alarm ? 3 : 1); g.sus = Math.min(1, g.sus + rate * dt); g.lx = P.x; g.lz = P.z; g.lost = 0; } else { g.lost += dt; if (g.st !== 'chase') g.sus = Math.max(0, g.sus - .12 * dt); }
+  const eK = MIS.def.eyeK || 1; if (d.nose && P.dead <= 0 && dist < (P.hidden ? 1.6 : d.nose)) see = true;
+  else if (!P.hidden && P.dead <= 0 && dist < d.eye * eK * (MIS.alarm ? 1.4 : 1)) { const ang = Math.abs(angD(m.a, Math.atan2(dz, dx))); if ((ang < d.cone || dist < 1.7) && losClear(m.x, m.z, P.x, P.z, P.sneak)) see = true; }
+  if (see) { const rate = (1 + 2.4 * (1 - dist / d.eye)) * (P.sneak ? .5 : 1.5) * (playerLit() ? 1.4 : .75) * (MIS.alarm ? 3 : 1) * (MIS.def.detK || 1); g.sus = Math.min(1, g.sus + rate * dt); g.lx = P.x; g.lz = P.z; g.lost = 0; } else { g.lost += dt; if (g.st !== 'chase') g.sus = Math.max(0, g.sus - .12 * dt); }
   if (g.sus >= 1 && g.st !== 'chase') { g.st = 'chase'; if (d.alarm) triggerAlarm(); else { MIS.ghost = false; for (const o of MON) if (o.g && !o.dead && Math.hypot(o.x - m.x, o.z - m.z) < 12) { o.g.sus = 1; o.g.st = 'chase'; } toast('Ti hanno visto!'); } }
   else if (g.sus > .35 && g.st === 'patrol' && see) { g.st = 'invest'; g.look = 0; }
   let tx_ = m.x, tz_ = m.z, sp = 0;
   if (g.st === 'chase') { if (g.lost > 6 && !MIS.alarm) { g.st = 'invest'; g.sus = .6; } tx_ = see ? P.x : g.lx; tz_ = see ? P.z : g.lz; sp = d.spd * 1.9;
-    const reach = d.rng ? d.rng : m.r + .9; if (see && dist < reach) { sp = d.rng && dist > 4 ? 0 : sp; m.a += angD(m.a, Math.atan2(dz, dx)) * Math.min(1, 10 * dt); if (m.cd <= 0 && (!d.rng || see)) { m.cd = d.rng ? 1.4 : 1.1; m.atk = .55; m.atkN++; if (d.rng) { const t = .35, ty = P.y + 1.1; PROJ.push({ k:'bolt', x:m.x, y:m.y + 1.4, z:m.z, vx:dx / t / (dist / 12 + .5), vz:dz / t / (dist / 12 + .5), vy:(ty - m.y - 1.4) / t / (dist / 12 + .5), dmg:m.dmg, life:2 }); tone(d.alarm ? 520 : 300, .08, 'square', .04, 0, 90); } else if (dist < m.r + 1.2) hurtP(m.dmg); } if (!d.rng || dist < 4) sp = dist < m.r + .9 ? 0 : sp; } }
+    const reach = d.rng ? d.rng : m.r + .9; if (see && dist < reach) { sp = d.rng && dist > 4 ? 0 : sp; m.a += angD(m.a, Math.atan2(dz, dx)) * Math.min(1, 10 * dt); if (m.cd <= 0 && (!d.rng || see)) { m.cd = d.rng ? d.fire || 1.4 : 1.1; m.atk = .55; m.atkN++; if (d.rng) { const t = .35, ty = P.y + 1.1; PROJ.push({ k:'bolt', x:m.x, y:m.y + 1.4, z:m.z, vx:dx / t / (dist / 12 + .5), vz:dz / t / (dist / 12 + .5), vy:(ty - m.y - 1.4) / t / (dist / 12 + .5), dmg:m.dmg, life:2 }); tone(d.alarm ? 520 : 300, .08, 'square', .04, 0, 90); } else if (dist < m.r + 1.2) hurtP(m.dmg); } if (!d.rng || dist < 4) sp = dist < m.r + .9 ? 0 : sp; } }
   else if (g.st === 'invest') { tx_ = g.lx; tz_ = g.lz; sp = d.spd * 1.2; if (Math.hypot(g.lx - m.x, g.lz - m.z) < 1.2) { sp = 0; g.look += dt; m.a += dt * 1.6; if (g.look > 3.5) { g.st = 'patrol'; g.sus = Math.min(g.sus, .3); } } }
   else { const p = g.pts[g.wp]; tx_ = p[0]; tz_ = p[1]; sp = d.spd * .75; if (Math.hypot(p[0] - m.x, p[1] - m.z) < .6) { sp = 0; g.wait -= dt; m.a += Math.sin(MIS.t * 1.3 + m.x) * dt * 1.2; if (g.wait <= 0) { g.wait = 1.5 + rnd() * 2; g.wp = (g.wp + 1) % g.pts.length; } } }
   if (sp > 0) { g.pathT -= dt; if (g.pathT <= 0) { g.pathT = .35; [g.nx, g.nz] = bfsNext(m.x, m.z, tx_, tz_); } const ax = g.nx - m.x, az = g.nz - m.z, al = Math.hypot(ax, az) || 1, a = Math.atan2(az, ax); moveXZ(m, ax / al * sp * dt, az / al * sp * dt, m.r, 'm'); m.a += angD(m.a, a) * Math.min(1, 8 * dt); m.mv = sp; } else m.mv = 0;
@@ -1179,17 +1206,65 @@ function throwStone() { if (!MIS || P.dead > 0) return; if (MIS.thrCd > 0) retur
   const dx = gx - P.x, dz = gz - P.z, t = Math.max(.5, Math.hypot(dx, dz) / 14); PROJ.push({ k:'sasso', x:P.x, y:P.y + 1.6, z:P.z, vx:dx / t, vz:dz / t, vy:(0 - 1.6) / t + 7 * t, life:t + 1 }); P.ma = Math.atan2(dz, dx); P.thr = .6; P.atkN++; tone(500, .1, 'triangle', .04, 0, 300); }
 function misTick(dt) { if (!MIS) return; MIS.t += dt; MIS.thrCd -= dt; updCams(dt);
   if (P.run && P.spd > 3 && !P.hidden) { P.noiseT = (P.noiseT || 0) - dt; if (P.noiseT <= 0) { P.noiseT = .4; makeNoise(P.x, P.z, 6.5); } }
-  if (MIS.alarm) { MIS.reinT -= dt; if (MIS.reinT <= 0 && MON.filter(g => g.g && !g.dead).length < MIS.def.guards.length + 5) { MIS.reinT = 9; const t = MIS.def.th === 'dg' ? (rnd() < .5 ? 'sk1' : 'sk2') : 'ag1', g = addMon(t, MIS.sx, MIS.sz, { out:300 + MIS.id, lvl:MIS.lvl }); g.g = { pts:[[MIS.sx, MIS.sz]], wp:0, st:'chase', sus:1, wait:0, lx:P.x, lz:P.z, lost:0, look:0, nx:MIS.sx, nz:MIS.sz, pathT:0 }; } }
+  if (MIS.alarm) { MIS.reinT -= dt; if (MIS.reinT <= 0 && MON.filter(g => g.g && !g.dead).length < MIS.def.guards.length + 5) { MIS.reinT = 9; const t = MIS.def.th === 'dg' ? (rnd() < .5 ? 'sk1' : 'sk2') : MIS.def.th === 'mil' ? (rnd() < .6 ? 'so1' : 'cn') : 'ag1', g = addMon(t, MIS.sx, MIS.sz, { out:300 + MIS.id, lvl:MIS.lvl }); g.g = { pts:[[MIS.sx, MIS.sz]], wp:0, st:'chase', sus:1, wait:0, lx:P.x, lz:P.z, lost:0, look:0, nx:MIS.sx, nz:MIS.sz, pathT:0 }; } }
   if (P.work) { const w = P.work; if (P.spd > .8 || P.hidden) { P.work = null; toast('Interrotto'); } else { w.t += dt; if (w.t >= w.need) { P.work = null; doneObj(w.o); } } } }
-function doneObj(o) { o.done = true; if (o.k === 'F') { toast('Documenti scaricati! Ora torna all\'uscita', 4); sfx.story(); } else if (o.k === 'O') { toast('Tesoro rubato! Torna all\'uscita', 4); sfx.story(); give('oro', 60 * MIS.lvl); }
+function doneObj(o) { o.done = true; if (o.k === 'F') { toast('Preso! Ora torna all\'uscita (cerchio verde)', 4); sfx.story(); } else if (o.k === 'O') { toast(MIS.def.need.includes('O') ? 'Tesoro rubato! Torna all\'uscita (cerchio verde)' : 'Cassaforte svuotata!', 4); sfx.story(); give('oro', Math.round(60 * MIS.lvl)); }
+  else if (o.k === 'P' && MIS.def.lv) { give('oro', 80 + 20 * MIS.def.lv); toast('Prigioniero liberato: per ringraziarti ti dà dell\'oro', 4); sfx.story(); }
   else if (o.k === 'P') { const n = TRP.filter(u => !u.pal && !u.dead).length; if (n < troopCap()) { addTroop('spada', 3, 8); toast('Prigioniero liberato: ora combatte per te alla base!', 4); } else { give('oro', 120); toast('Prigioniero liberato: per ringraziarti ti dà 120 oro', 4); } sfx.story(); } }
 function misContext() { if (P.hidden) return { k:'esci_nasc', t:'Esci dal nascondiglio' }; const td = takedownTarget(); if (td) return { k:'none', t:'Colpo silenzioso: colpisci ora!' };
   if (Math.hypot(P.x - MIS.sx, P.z - MIS.sz) < 2.6) { const ok = MIS.def.need.every(k => MIS.objs.some(o => o.k === k && o.done)); return { k:'mexit', ok, t:ok ? 'Esci: missione compiuta' : 'Esci e abbandona la missione' }; }
-  for (const o of MIS.objs) if (!o.done && Math.hypot(o.x - P.x, o.z - P.z) < 2.4) return { k:'mobj', o, t:o.k === 'F' ? 'Scarica i documenti (resta fermo)' : o.k === 'O' ? 'Ruba il tesoro (resta fermo)' : 'Libera il prigioniero (resta fermo)' };
+  for (const o of MIS.objs) if (!o.done && Math.hypot(o.x - P.x, o.z - P.z) < 2.4) return { k:'mobj', o, t:o.k === 'F' ? 'Prendi ' + (MIS.def.fTxt || 'i documenti') + ' (resta fermo)' : o.k === 'O' ? (MIS.def.th === 'dg' ? 'Ruba il tesoro (resta fermo)' : 'Svuota la cassaforte (resta fermo)') : 'Libera il prigioniero (resta fermo)' };
   for (const s of MIS.spots) if (Math.hypot(s.x - P.x, s.z - P.z) < 2.2) return { k:'nasc', s, t:'Nasconditi' };
   return null; }
 function misUse(c) { if (c.k === 'esci_nasc') { P.hidden = null; return; } if (c.k === 'nasc') { P.hidden = c.s; P.vx = P.vz = 0; toast('Sei nascosto: muoviti per uscire'); sfx.pick(); return; }
   if (c.k === 'mobj') { P.work = { o:c.o, t:0, need:c.o.k === 'F' ? 3.5 : 2.5 }; P.atkN++; return; } if (c.k === 'mexit') endMission(c.ok, 'Hai abbandonato la missione'); }
+
+/* ================= MODALITÀ A LIVELLI: ogni livello una difficoltà in più (mostri → agenti segreti → militari) ================= */
+const LVN = 12, WORLDS = [{ n:'Le Cripte', d:'Scheletri e non morti nei sotterranei.', th:'dg', obj:'O', objN:'il tesoro', optK:'P' }, { n:'Servizi Segreti', d:'Agenti armati e telecamere di sorveglianza.', th:'sf', obj:'F', objN:'i documenti segreti', optK:'O' }, { n:'Base Militare', d:'Soldati, cecchini, mitraglieri e cani che fiutano.', th:'mil', obj:'F', objN:'i codici di lancio', optK:'P' }];
+Object.assign(MD, {
+  zg:{ n:'Zombie', m:'zb', hp:55, dmg:9, spd:1.8, r:.42, h:1.8, oro:6, eye:5.5, cone:.9, ear:1.6 },
+  so1:{ n:'Soldato', m:'matt', hp:120, dmg:13, spd:2.5, r:.42, h:1.8, oro:16, rng:15, bolt:1, eye:12, cone:.55, gunv:'rifle', alarm:1 },
+  so2:{ n:'Mitragliere', m:'shaun', hp:260, dmg:7, spd:2, r:.5, h:1.85, oro:24, rng:13, bolt:1, fire:.35, eye:10, cone:.6, gunv:'lmg', alarm:1 },
+  so3:{ n:'Cecchino', m:'sam', hp:90, dmg:32, spd:2.2, r:.42, h:1.8, oro:22, rng:26, bolt:1, fire:2.4, eye:22, cone:.22, gunv:'sniper', alarm:1 },
+  cn:{ n:'Cane militare', m:'dog', hp:70, dmg:12, spd:3.4, r:.45, h:.95, oro:10, eye:6, cone:1.3, nose:3.5, alarm:1 }
+});
+const lvWorld = n => n <= 4 ? 0 : n <= 8 ? 1 : 2;
+/* genera la mappa del livello: stanze collegate da corridoi, sempre uguale per lo stesso numero */
+function genLevel(n) { const R = mulberry(9173 + n * 131), tier = lvWorld(n), W0 = WORLDS[tier], k = (n - 1) % 4, gx = 3 + (k >= 1 ? 1 : 0) + (k >= 3 ? 1 : 0), gy = 2 + (k >= 2 ? 1 : 0), cw = 7, chh = 6, cols = gx * cw + 1, rows = gy * chh + 1;
+  const g = Array.from({ length:rows }, () => Array(cols).fill('#')), rooms = [];
+  for (let cy = 0; cy < gy; cy++) for (let cx = 0; cx < gx; cx++) { const w = 3 + Math.floor(R() * (cw - 3)), h = 3 + Math.floor(R() * (chh - 3)), x0 = cx * cw + 1 + Math.floor(R() * (cw - 1 - w)), y0 = cy * chh + 1 + Math.floor(R() * (chh - 1 - h));
+    for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) g[y][x] = '.'; rooms.push({ cx, cy, x0, y0, w, h, c:x0 + (w >> 1), r:y0 + (h >> 1), nb:[] }); }
+  const id = (cx, cy) => cy * gx + cx, link = (a, b) => { a.nb.push(b); b.nb.push(a); let x = a.c, y = a.r; while (x !== b.c) { g[y][x] = g[y][x] === '#' ? ',' : g[y][x]; x += Math.sign(b.c - x); } while (y !== b.r) { g[y][x] = g[y][x] === '#' ? ',' : g[y][x]; y += Math.sign(b.r - y); } };
+  const seen = new Set([0]), stack = [0]; while (stack.length) { const i = stack[stack.length - 1], r = rooms[i], opts = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => [r.cx + dx, r.cy + dy]).filter(([x, y]) => x >= 0 && y >= 0 && x < gx && y < gy && !seen.has(id(x, y))); if (!opts.length) { stack.pop(); continue; } const [x, y] = opts[Math.floor(R() * opts.length)], j = id(x, y); seen.add(j); link(r, rooms[j]); stack.push(j); }
+  for (let e = 0; e < 1 + Math.floor(n / 4); e++) { const a = rooms[Math.floor(R() * rooms.length)], cand = rooms.filter(b => Math.abs(b.cx - a.cx) + Math.abs(b.cy - a.cy) === 1 && !a.nb.includes(b)); if (cand.length) link(a, cand[0]); }
+  const st = rooms[0], dist = new Map([[st, 0]]), q = [st]; while (q.length) { const a = q.shift(); for (const b of a.nb) if (!dist.has(b)) { dist.set(b, dist.get(a) + 1); q.push(b); } }
+  const byD = [...rooms].sort((a, b) => dist.get(b) - dist.get(a)), objR = byD[0], optR = byD.find(r => r !== objR && r !== st) || byD[1];
+  const free = r => { for (let t = 0; t < 30; t++) { const x = r.x0 + Math.floor(R() * r.w), y = r.y0 + Math.floor(R() * r.h); if (g[y][x] === '.' && !(x === r.c && y === r.r)) return [x, y]; } return null; };
+  g[st.r][st.c] = 'S'; g[objR.r][objR.c] = W0.obj; g[optR.r][optR.c] = W0.optK;
+  const reach = () => { const s = [st.c, st.r], vis = new Set([s.join()]), qq = [s]; while (qq.length) { const [x, y] = qq.shift(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy, ch = g[ny] && g[ny][nx]; if (!ch || ch === '#' || 'CBH'.includes(ch) || vis.has(nx + ',' + ny)) continue; vis.add(nx + ',' + ny); qq.push([nx, ny]); } } let tot = 0; for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) if (!'#CBH'.includes(g[y][x])) tot++; return vis.size === tot; };
+  const put = (r, ch) => { const p = free(r); if (!p) return; const [x, y] = p, old = g[y][x]; g[y][x] = ch; if ('CBH'.includes(ch) && !reach()) g[y][x] = old; };
+  for (const r of rooms) { if (r !== st) for (let i = 0; i < 1 + Math.floor(R() * 2.5); i++) put(r, R() < .5 ? 'C' : 'B'); if (R() < Math.max(.25, .8 - n * .05)) put(r, 'H'); put(r, 'T'); if (tier === 2 && R() < .5) put(r, 'T'); }
+  if (tier >= 1) { const nc = Math.min(rooms.length - 1, n - 3); for (let i = 0; i < nc; i++) put(rooms[1 + Math.floor(R() * (rooms.length - 1))], 'K'); }
+  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) if (g[y][x] === ',') g[y][x] = '.';
+  const pool = tier === 0 ? (n <= 2 ? ['zg', 'sk1', 'zg'] : ['sk1', 'sk2', 'sk3', 'zg']) : tier === 1 ? (n <= 6 ? ['ag1', 'ag1', 'ag2'] : ['ag1', 'ag2', 'ag2']) : (n <= 10 ? ['so1', 'so1', 'cn', 'so3'] : ['so1', 'so2', 'cn', 'so3']);
+  const guards = [], ng = Math.min(15, 2 + n + (n > 8 ? 2 : 0)), others = rooms.filter(r => r !== st);
+  for (let i = 0; i < ng; i++) { const r = others[i % others.length], t = pool[Math.floor(R() * pool.length)], p1 = free(r); if (!p1) continue; const r2 = r.nb[Math.floor(R() * r.nb.length)], p2 = r2 && r2 !== st && R() < .7 ? free(r2) : free(r); guards.push({ t, p:p2 ? [p1, p2] : [p1] }); }
+  if (n % 4 === 0) { const p = free(objR); if (p) guards.push({ t:tier === 0 ? 'skm' : tier === 1 ? 'ag2' : 'so2', p:[p] }); }
+  return { n:'Livello ' + n, lv:n, tier, th:W0.th, d:W0.n + ': prendi ' + W0.objN + ' e torna all\'uscita senza farti vedere.', map:g.map(r => r.join('')), guards, need:[W0.obj], lvl:1 + (n - 1) * .3, eyeK:1 + (n - 1) * .025, detK:1 + (n - 1) * .06,
+    fTxt:W0.objN, loot:{ oro:60 + 25 * n, ferro:4 + 2 * n, polvere:1 + (n >> 1) }, req:() => true, rq:'' }; }
+function clearMisStatics() { for (const [k, a] of [...SCOL]) { const f = a.filter(b => b.x0 < 4000); if (f.length) SCOL.set(k, f); else SCOL.delete(k); } }
+let LVcur = 0;
+function startLevel(n) { if (!S) return; LVcur = n; closeAll(); clearMisStatics(); const def = genLevel(n), m = { id:0, def, dx:0, dz:10, x:0, z:0, built:false, lv:n };
+  P.hp = P.max; P.dead = 0; P.inv = 1; P.veh = null; $('tLoad').textContent = ''; mode = 'play'; $('hud').hidden = false; document.body.classList.add('lv'); resDirty = invDirty = true;
+  loadKit(def.th === 'dg' ? KITDG : KITSF).then(() => { startMission(m); if (n === 1) setTimeout(() => toast('Cammina piano per non farti sentire. Colpisci le guardie alle spalle per eliminarle in silenzio. Il sasso distrae.', 7), 3500); }); }
+function levelEnd(ok, why) { const n = MIS.def.lv, ghost = MIS.ghost, opt = MIS.objs.some(o => !MIS.def.need.includes(o.k) && o.done), L = MIS.lvl;
+  for (const g of MON) if (g.out === 300) g.dead = 9; for (const k in nests) if (nests[k].cam) delete nests[k]; for (let i = PROJ.length - 1; i >= 0; i--) if (inMis(PROJ[i].x)) PROJ.splice(i, 1);
+  MIS = null; P.hidden = null; P.work = null; P.x = 0; P.z = 10; P.y = standY(0, 10); P.vx = P.vz = 0; P.dead = 0; P.hp = P.max; if (R3) R3.misDirty = true; if (locked()) document.exitPointerLock();
+  const lvS = S.lv || (S.lv = { max:1, stars:{} }); let stars = 0, txt = why || '';
+  if (ok) { stars = 1 + (ghost ? 1 : 0) + (opt ? 1 : 0); const first = !lvS.stars[n]; lvS.stars[n] = Math.max(lvS.stars[n] || 0, stars); lvS.max = Math.max(lvS.max, n + 1);
+    const def = genLevel(n), k = (ghost ? 1.5 : 1) * (first ? 1 : .5), loot = Object.entries(def.loot).map(([r, q]) => [r, Math.round(q * k)]); if (first) { const [wid, wr] = weaponDrop(n > 4, n > 8); loot.unshift([wid, 1, Math.min(2, wr + (stars === 3 ? 1 : 0))]); }
+    const before = JSON.stringify(S.res); lootGive(loot, 0, 0, 10); txt = loot.map(([r, q, rr]) => isWeap(r) ? RAR[rr || 0].n + ' ' + IT[r].n : '+' + q + ' ' + nameOf(r).toLowerCase()).join(' · '); sfx.story(); }
+  else sfx.hurt(); persist(); showLvRes(ok, n, stars, txt, ghost, opt); }
 
 /* ================= GRAFICA 3D: stile cartone, mondo caricato a pezzi intorno all'eroe ================= */
 let R3 = null;
@@ -1423,7 +1498,7 @@ function draw3(dt) { if (!R3) return; const r = R3, vr = opt.view, far = (vr + 1
   const nt = !S ? 0 : S.phase === 'ondata' ? 1 : S.phase === 'fine' ? 1 : S.timer < 25 ? (25 - S.timer) / 25 * .75 : 0; r.night += (nt - r.night) * Math.min(1, dt * .8); const n = r.night;
   const top = new THREE.Color(0x3d9bff).lerp(new THREE.Color(0x101638), n), bot = new THREE.Color(0xbfe6ff).lerp(new THREE.Color(0x3a3f78), n); r.sky.material.uniforms.top.value.copy(top); r.sky.material.uniforms.bot.value.copy(bot);
   r.scene.fog.color.copy(bot); r.scene.fog.far = vr * CH * .97; r.scene.fog.near = r.scene.fog.far * .3; r.hemi.intensity = .72 - .36 * n; r.hemi.color.setHex(0xeaf6ff).lerp(new THREE.Color(0x8fa0ff), n); r.sun.intensity = .8 - .58 * n; r.sun.color.setHex(0xfff1d2).lerp(new THREE.Color(0x9fb0ff), n);
-  if (MIS) { const dg = MIS.def.th === 'dg', al = MIS.alarm && Math.sin(MIS.t * 8) > 0; r.sky.material.uniforms.top.value.setHex(0x05040a); r.sky.material.uniforms.bot.value.setHex(dg ? 0x14101c : 0x0c1424); r.scene.fog.color.setHex(al ? 0x3a0c10 : dg ? 0x14101c : 0x0c1424); r.scene.fog.near = 14; r.scene.fog.far = 60; r.hemi.intensity = dg ? .6 : .75; r.hemi.color.setHex(al ? 0xff6060 : dg ? 0xb0a0d8 : 0xa8c4ee); r.sun.intensity = .3; }
+  if (MIS) { const dg = MIS.def.th === 'dg', al = MIS.alarm && Math.sin(MIS.t * 8) > 0; r.sky.material.uniforms.top.value.setHex(0x05040a); const mil = MIS.def.th === 'mil'; r.sky.material.uniforms.bot.value.setHex(dg ? 0x14101c : mil ? 0x121a10 : 0x0c1424); r.scene.fog.color.setHex(al ? 0x3a0c10 : dg ? 0x14101c : mil ? 0x121a10 : 0x0c1424); r.scene.fog.near = 14; r.scene.fog.far = 60; r.hemi.intensity = dg ? .6 : .75; r.hemi.color.setHex(al ? 0xff6060 : dg ? 0xb0a0d8 : 0xa8c4ee); r.sun.intensity = .3; }
   r.fire.intensity = (n * 1.3) * (S ? clamp(S.pal.hp / palMax(), .2, 1) : 1) * (.9 + Math.sin(performance.now() / 90) * .08); r.torch.intensity = n * .9; r.torch.position.set(P.x, P.y + 2.4, P.z);
   /* telecamera in terza persona che segue morbida */
   const alto = ALTO() && S && mode !== 'title', vk = P.veh ? P.veh.k : null, back0 = alto ? (5.5 + opt.cam * 1.2) * (H > W ? 1.45 : 1) + (vk === 'auto' ? 6 : vk ? 14 : 0) : (opt.cam + (vk === 'auto' ? 5 : vk ? 10 : 0)) * (aim && !vk ? .55 : 1), pp = alto ? -.98 : P.p, yw = alto ? CY : P.a, cp = Math.cos(pp), sp = Math.sin(pp), fx = Math.cos(yw), fz = Math.sin(yw), sh = alto || vk ? 0 : aim ? .75 : .55;
@@ -1519,7 +1594,7 @@ function poseKK(e, g, st, dt) { const u = g.userData, v = st.wv || '', rk = WRAN
 /* ---------- pacchetti caricati solo quando servono ---------- */
 const KIT = {}, KITP = {};
 const KITDG = ['dg_wall', 'dg_wall_doorway', 'dg_floor_tile_large', 'dg_torch_mounted', 'dg_barrel_large', 'dg_crates_stacked', 'dg_chest_gold', 'dg_trunk_large_A', 'dg_banner_red', 'dg_keyring_hanging', 'dg_pillar', 'dg_table_medium', 'dg_shelf_large', 'dg_rubble_large', 'dg_bed_floor'];
-const KITSF = ['sf_ShortWall_DarkMetal2_Straight', 'sf_Platform_Metal', 'sf_Door_Frame_Square', 'sf_Prop_Computer', 'sf_Prop_Crate4', 'sf_Prop_Barrel_Large', 'sf_Prop_Chest', 'sf_Prop_AccessPoint', 'sf_Prop_Light_Floor', 'sf_Prop_Vent_Big', 'sf_Column_Simple', 'sf_Prop_Crate3'];
+const KITSF = ['sf_ShortWall_DarkMetal2_Straight', 'sf_ShortWall_Simple1_Straight', 'sf_Platform_DarkPlates', 'sf_Platform_Metal', 'sf_Door_Frame_Square', 'sf_Prop_Computer', 'sf_Prop_Crate4', 'sf_Prop_Barrel_Large', 'sf_Prop_Chest', 'sf_Prop_AccessPoint', 'sf_Prop_Light_Floor', 'sf_Prop_Vent_Big', 'sf_Column_Simple', 'sf_Prop_Crate3'];
 const KITMV = ['mv_Wall_UnevenBrick_Straight', 'mv_Wall_UnevenBrick_Door_Round', 'mv_Wall_UnevenBrick_Window_Thin_Round', 'mv_Corner_Exterior_Brick', 'mv_Roof_Tower_RoundTiles', 'mv_Prop_Crate', 'mv_Prop_Wagon'];
 const KITCT = ['ct_Building_Small_1', 'ct_Building_Medium_2_001', 'ct_Building_Large_2'];
 function loadKit(list) { if (!R3 || !THREE.GLTFLoader) return Promise.resolve(); const L = new THREE.GLTFLoader();
@@ -1532,14 +1607,14 @@ function piece(n, sx, sy, sz) { const k = KIT[n]; if (!k) return null; const s =
   w.add(inner); inner.scale.set(fx, fy, fz); if (inner.rotation.y) inner.scale.set(fz, fy, fx); return w; }
 
 /* ---------- interno della missione ---------- */
-function misMesh() { const g = new THREE.Group(), dg = MIS.def.th === 'dg', caps = [], WH = 2.6, cap = dg ? 0x2a2433 : 0x1d2433, fl = dg ? 0x5b5266 : 0x3b4150;
+function misMesh() { const g = new THREE.Group(), dg = MIS.def.th === 'dg', mil = MIS.def.th === 'mil', caps = [], WH = 2.6, cap = dg ? 0x2a2433 : mil ? 0x2c3324 : 0x1d2433, fl = dg ? 0x5b5266 : 0x3b4150;
   const add = (o, x, z, ry, y) => { if (!o) return null; o.position.set(x, y || 0, z); if (ry) o.rotation.y = ry; g.add(o); return o; };
   for (let r = 0; r < MIS.rows; r++) for (let c = 0; c < MIS.cols; c++) { const ch = MIS.grid[r][c], x = tx(c), z = tz(r);
     if (ch === '#') { caps.push({ x, y:WH / 2, z, sx:MT, sy:WH, sz:MT, c:cap }); continue; }
-    const f = piece(dg ? 'dg_floor_tile_large' : 'sf_Platform_Metal', MT, .2, MT); if (f) add(f, x, z, 0, -.2); else caps.push({ x, y:-.05, z, sx:MT, sy:.1, sz:MT, c:fl });
-    for (const [dc, dr, ry] of [[1, 0, Math.PI / 2], [-1, 0, Math.PI / 2], [0, 1, 0], [0, -1, 0]]) if (tileAt(c + dc, r + dr) === '#') { const w = piece(dg ? 'dg_wall' : 'sf_ShortWall_DarkMetal2_Straight', MT, WH, .5); if (w) add(w, x + dc * (MT / 2 - .25), z + dr * (MT / 2 - .25), ry); }
+    const f = piece(dg ? 'dg_floor_tile_large' : mil ? 'sf_Platform_DarkPlates' : 'sf_Platform_Metal', MT, .2, MT); if (f) add(f, x, z, 0, -.2); else caps.push({ x, y:-.05, z, sx:MT, sy:.1, sz:MT, c:fl });
+    for (const [dc, dr, ry] of [[1, 0, Math.PI / 2], [-1, 0, Math.PI / 2], [0, 1, 0], [0, -1, 0]]) if (tileAt(c + dc, r + dr) === '#') { const w = piece(dg ? 'dg_wall' : mil ? 'sf_ShortWall_Simple1_Straight' : 'sf_ShortWall_DarkMetal2_Straight', MT, WH, .5); if (w) add(w, x + dc * (MT / 2 - .25), z + dr * (MT / 2 - .25), ry); }
     if (ch === 'D') { const hz = tileAt(c - 1, r) === '#' && tileAt(c + 1, r) === '#'; const d = piece(dg ? 'dg_wall_doorway' : 'sf_Door_Frame_Square', MT, WH + .3, .6); if (d) add(d, x, z, hz ? 0 : Math.PI / 2); }
-    else if (ch === 'C') add(piece(dg ? 'dg_crates_stacked' : 'sf_Prop_Crate4', 2.4, 1.5, 2.4), x, z, rnd());
+    else if (ch === 'C') add(piece(dg ? 'dg_crates_stacked' : mil ? 'sf_Prop_Crate3' : 'sf_Prop_Crate4', 2.4, 1.5, 2.4), x, z, rnd());
     else if (ch === 'B') add(piece(dg ? 'dg_barrel_large' : 'sf_Prop_Barrel_Large', 1.6, 1.6, 1.6), x, z);
     else if (ch === 'H') add(piece(dg ? 'dg_trunk_large_A' : 'sf_Prop_Chest', 1.8, 1.3, 1.4), x, z, Math.PI / 2);
     else if (ch === 'T') { const t = piece(dg ? 'dg_torch_mounted' : 'sf_Prop_Light_Floor', null, 2, null); add(t, x, z); }
@@ -1554,7 +1629,7 @@ function coneMesh(len, half) { const m = new THREE.Mesh(new THREE.CircleGeometry
 function drawMission(dt) { const r = R3; if (r.misDirty) { r.misDirty = false; if (r.mis) { r.scene.remove(r.mis); r.mis = null; } for (const c of r.cones.values()) r.scene.remove(c); r.cones.clear(); if (MIS) { r.mis = misMesh(); r.scene.add(r.mis); } }
   const vis = !MIS; for (const [, g] of r.chunks) g.visible = vis; r.water.visible = vis; for (const k in r.towns) r.towns[k].visible = vis; if (r.core) r.core.visible = vis; if (r.arm) r.arm.visible = vis;
   for (let i = 0; i < r.mlights.length; i++) r.mlights[i].intensity = 0; if (!MIS) { for (const c of r.cones.values()) c.visible = false; return; }
-  const ls = MIS.lights.map(l => [l, (l.x - P.x) ** 2 + (l.z - P.z) ** 2]).sort((a, b) => a[1] - b[1]); for (let i = 0; i < r.mlights.length && i < ls.length; i++) { const L = r.mlights[i], l = ls[i][0]; L.position.set(l.x, 2.4, l.z); L.color.setHex(MIS.def.th === 'dg' ? 0xffa040 : 0x8fd0ff); L.intensity = (MIS.alarm ? 1.4 + Math.sin(MIS.t * 8) * .5 : 1.6) * (.92 + Math.sin(MIS.t * 11 + i) * .08); }
+  const ls = MIS.lights.map(l => [l, (l.x - P.x) ** 2 + (l.z - P.z) ** 2]).sort((a, b) => a[1] - b[1]); for (let i = 0; i < r.mlights.length && i < ls.length; i++) { const L = r.mlights[i], l = ls[i][0]; L.position.set(l.x, 2.4, l.z); L.color.setHex(MIS.def.th === 'dg' ? 0xffa040 : MIS.def.th === 'mil' ? 0xfff0c8 : 0x8fd0ff); L.intensity = (MIS.alarm ? 1.4 + Math.sin(MIS.t * 8) * .5 : 1.6) * (.92 + Math.sin(MIS.t * 11 + i) * .08); }
   const used = new Set(); const cone = (k, x, z, a, len, half, sus) => { let c = r.cones.get(k); if (!c) { c = coneMesh(len, half); r.scene.add(c); r.cones.set(k, c); } c.visible = true; c.position.set(x, .06, z); c.rotation.y = -a; c.material.color.setHex(sus >= 1 ? 0xff3b3b : sus > .35 ? 0xff9a3c : 0xffe066); c.material.opacity = .16 + sus * .2; used.add(k); };
   for (const m of MON) if (m.g && !m.dead) cone(m, m.x, m.z, m.a, m.d.eye * (MIS.alarm ? 1.4 : 1), m.d.cone, m.g.sus);
   for (const k in nests) { const n = nests[k]; if (n.cam && !n.dead) cone(k, n.x, n.z, n.cam.a, 10, .45, n.cam.sus); }
@@ -1597,8 +1672,9 @@ function hud(dt) { if (!S || mode === 'title') return; hudT -= dt; toastT -= dt;
   $('hpI').style.width = (P.hp / P.max * 100) + '%'; $('coreI').style.width = (S.pal.hp / palMax() * 100) + '%';
   if (hudT > 0) return; hudT = .12;
   const alive = MON.filter(m => m.out < 0 && !m.dead).length;
+  if (S.lv && !S.base) { $('waveT').textContent = MIS && MIS.def.lv ? 'Livello ' + MIS.def.lv : ''; $('waveS').textContent = MIS && MIS.def.lv ? WORLDS[MIS.def.tier].n : ''; } else
   $('waveT').textContent = S.phase === 'ondata' ? 'Ondata ' + S.wave : S.phase === 'fine' ? 'Fine' : 'Ondata ' + S.wave + ' tra ' + fmt(Math.max(0, S.timer));
-  $('waveS').textContent = S.phase === 'ondata' ? (alive + WV.q.length) + ' mostri rimasti' : S.phase === 'prep' ? (S.wave % 5 === 0 ? '⚠️ Arriva un gigante' : 'Esplora, saccheggia, costruisci') : '';
+  if (!(S.lv && !S.base)) $('waveS').textContent = S.phase === 'ondata' ? (alive + WV.q.length) + ' mostri rimasti' : S.phase === 'prep' ? (S.wave % 5 === 0 ? '⚠️ Arriva un gigante' : 'Esplora, saccheggia, costruisci') : '';
   $('callBtn').hidden = S.phase !== 'prep';
   const wm = curM(), wr = curR(), g = wr.g; $('weap').innerHTML = P.veh ? (P.veh.k === 'auto' ? 'Auto' : 'Elicottero <small>' + Math.round(P.veh.alt) + ' m</small>') : build.on ? 'Costruisci' : IT[wm.it.id].n + (g ? ' · ' + IT[wr.it.id].n + ' <small>' + (P.rl > 0 ? 'ricarico…' : (g.mag ? wr.it.m + '/' + g.mag + ' · ' : '') + countItem(g.am)) + '</small>' : '');
   for (const b of document.querySelectorAll('#ord button')) b.classList.toggle('on', b.dataset.o === S.order);
@@ -1620,7 +1696,7 @@ function buildCosts() { for (const c of document.querySelectorAll('#build .card'
 
 /* ---------- zaino ---------- */
 let isel = null;
-function openInv() { if (mode !== 'play') return; mode = 'inv'; aim = false; hold.a = false; if (locked()) document.exitPointerLock(); isel = null; show('sInv', true); renderInv(); }
+function openInv() { if (mode !== 'play' && mode !== 'levels') return; retMode = mode; if (mode === 'levels') show('sLevels', false); mode = 'inv'; aim = false; hold.a = false; if (locked()) document.exitPointerLock(); isel = null; show('sInv', true); renderInv(); }
 function renderInv() { invFix(); const slot = (it, key) => { const b = document.createElement('button'); b.className = 'isl' + (isel === key ? ' sel' : ''); if (it) { b.innerHTML = '<img src="' + ICON(it.id) + '" alt="' + IT[it.id].n + '">' + (it.n ? '<b>' + it.n + '</b>' : '<b>' + it.m + '</b>'); b.title = IT[it.id].n; if (it.r != null) b.style.borderColor = RAR[it.r].c; } b.onclick = () => { isel = isel === key ? null : key; renderInv(); }; return b; };
   const hg = $('iHot'); hg.innerHTML = ''; [S.eq.m, S.eq.r].forEach((it, i) => hg.append(slot(it, 'h' + i)));
   $('iRes').innerHTML = Object.keys(RES).map(k => '<span><img class="ic" src="' + ICON(k) + '" alt="">' + RESN[k] + ' ' + Math.floor(S.res[k]) + '</span>').join('');
@@ -1632,32 +1708,33 @@ function renderInv() { invFix(); const slot = (it, key) => { const b = document.
   if (hot && idx === 1) btn('Togli', () => { invFix(); const k = S.inv.indexOf(null); if (k < 0) return toast('Zaino pieno'); S.inv[k] = it; S.eq.r = null; isel = null; });
   else if (!hot && isWeap(it.id)) btn('Equipaggia', () => { const sl = d.k === 'mischia' ? 'm' : 'r', old = S.eq[sl]; S.eq[sl] = it; S.inv[idx] = old; P.rl = 0; isel = 'h' + (sl === 'm' ? 0 : 1); toast(d.n + (sl === 'm' ? ' in mano per la mischia' : ' pronta per tirare')); });
   if (d.k === 'cura') btn('Usa', () => useHeal(it.id));
-  if (atBase() && !hot) btn('Vendi ' + Math.max(1, Math.round(d.v * .4 * (it.n || 1) * (it.r != null ? RAR[it.r].k : 1))), () => { give('oro', Math.max(1, Math.round(d.v * .4 * (it.n || 1) * (it.r != null ? RAR[it.r].k : 1)))); S.inv[idx] = null; isel = null; sfx.pick(); });
+  if ((atBase() || (S.lv && !S.base && !MIS)) && !hot) btn('Vendi ' + Math.max(1, Math.round(d.v * .4 * (it.n || 1) * (it.r != null ? RAR[it.r].k : 1))), () => { give('oro', Math.max(1, Math.round(d.v * .4 * (it.n || 1) * (it.r != null ? RAR[it.r].k : 1)))); S.inv[idx] = null; isel = null; sfx.pick(); });
   if (!hot) btn('Butta', () => { S.inv[idx] = null; isel = null; });
   box.append(acts); info.append(box); }
 $('iClose').onclick = () => closeTop();
 
 /* ---------- palazzo, armeria, mercenari, officina, mondo ---------- */
 let ptab = 'palazzo';
-function openPanel(tab) { if (mode !== 'play') return; if (tab) ptab = tab; mode = 'panel'; aim = false; hold.a = false; if (locked()) document.exitPointerLock(); show('sPanel', true); renderPanel(); }
-function renderPanel() { $('pTabs').innerHTML = ''; for (const [k, n] of [['palazzo', 'Palazzo'], ['armeria', 'Armeria'], ['esercito', 'Mercenari'], ['officina', 'Officina'], ['mondo', 'Mondo']]) { const b = document.createElement('button'); b.textContent = n; b.className = ptab === k ? 'on' : ''; b.onclick = () => { ptab = k; renderPanel(); }; $('pTabs').append(b); }
+let retMode = 'play';
+function openPanel(tab) { if (mode !== 'play' && mode !== 'levels') return; retMode = mode; if (mode === 'levels') show('sLevels', false); if (tab) ptab = tab; mode = 'panel'; aim = false; hold.a = false; if (locked()) document.exitPointerLock(); show('sPanel', true); renderPanel(); }
+function renderPanel() { $('pTabs').innerHTML = ''; const LVM = S.lv && !S.base; if (LVM && !['armeria', 'officina'].includes(ptab)) ptab = 'armeria'; for (const [k, n] of LVM ? [['armeria', 'Armeria'], ['officina', 'Officina']] : [['palazzo', 'Palazzo'], ['armeria', 'Armeria'], ['esercito', 'Mercenari'], ['officina', 'Officina'], ['mondo', 'Mondo']]) { const b = document.createElement('button'); b.textContent = n; b.className = ptab === k ? 'on' : ''; b.onclick = () => { ptab = k; renderPanel(); }; $('pTabs').append(b); }
   const body = $('pBody'); body.innerHTML = ''; const res = document.createElement('p'); res.className = 'small'; res.innerHTML = Object.keys(RES).map(k => '<img class="ic" src="' + ICON(k) + '" alt="">' + Math.floor(S.res[k])).join('  ') + '  ' + ['chiodi', 'ingranaggi', 'polvere', 'piastre', 'circuiti'].map(k => '<img class="ic" src="' + ICON(k) + '" alt="' + IT[k].n + '">' + countItem(k)).join(' '); body.append(res);
-  const far = !atBase() && ptab !== 'mondo' && ptab !== 'officina'; if (far) { const p = document.createElement('div'); p.className = 'li'; p.innerHTML = '<img class="ic2" src="' + ICON('base') + '" alt=""><div class="t"><b>Sei lontano dalla base</b><span>Per comprare, ingaggiare e migliorare devi essere nel territorio.</span></div>'; const b = document.createElement('button'); b.textContent = 'Teletrasporto'; b.onclick = () => { closeTop(); goHome(); }; p.append(b); body.append(p); }
+  const far = !LVM && !atBase() && ptab !== 'mondo' && ptab !== 'officina'; if (far) { const p = document.createElement('div'); p.className = 'li'; p.innerHTML = '<img class="ic2" src="' + ICON('base') + '" alt=""><div class="t"><b>Sei lontano dalla base</b><span>Per comprare, ingaggiare e migliorare devi essere nel territorio.</span></div>'; const b = document.createElement('button'); b.textContent = 'Teletrasporto'; b.onclick = () => { closeTop(); goHome(); }; p.append(b); body.append(p); }
   const row = (ic, t, sub, btn, ok, fn) => { const d = document.createElement('div'); d.className = 'li'; d.innerHTML = '<img class="ic2" src="' + ICON(ic) + '" alt=""><div class="t"><b>' + t + '</b><span>' + sub + '</span></div>'; if (btn) { const b = document.createElement('button'); b.innerHTML = btn; b.disabled = !ok || far; b.onclick = () => { fn(); renderPanel(); }; d.append(b); } body.append(d); return d; };
   if (ptab === 'palazzo') { const L = S.pal.lvl, nx = PAL[L + 1]; row('palazzo', PALN[L] + ' · livello ' + L, 'Vita ' + Math.round(S.pal.hp) + '/' + palMax() + ' · territorio ' + terr() + ' m · posti mercenari ' + troopCap());
     if (nx) { const d = row('palazzo', 'Livello ' + (L + 1) + ': ' + PALN[L + 1], 'Vita ' + nx.hp + ' · territorio ' + nx.terr + ' m · +' + (nx.cap - PAL[L].cap) + ' posti' + (L + 1 === 2 ? ' · sblocca il grado corazzato' : L + 1 === 3 ? ' · sblocca il grado élite e l\'elicottero' : L + 1 === 4 ? ' · sblocca cecchino, mitragliere, assalto' : '')); d.lastChild.remove();
       const bt = document.createElement('div'); bt.className = 'bt2'; const b1 = document.createElement('button'); b1.innerHTML = 'Con materiali<br>' + costHTML(nx.c); b1.disabled = !canPay(nx.c) || far; b1.onclick = () => { palUp(false); renderPanel(); }; const b2 = document.createElement('button'); b2.innerHTML = 'Con le ondate<br>' + Math.min(S.wave - 1, nx.w) + '/' + nx.w; b2.disabled = S.wave - 1 < nx.w || far; b2.onclick = () => { palUp(true); renderPanel(); }; bt.append(b1, b2); d.append(bt); }
     if (S.pal.hp < palMax()) row('muro', 'Ripara il palazzo', 'Rimette in piedi le mura', 'Ripara ' + costHTML({ pietra:20, legno:20 }), canPay({ pietra:20, legno:20 }), () => { if (pay({ pietra:20, legno:20 })) { S.pal.hp = Math.min(palMax(), S.pal.hp + palMax() * .3); sfx.place(); } }); }
   else if (ptab === 'armeria') { for (const [id, n, c] of SHOP) { const d = IT[id]; row(id, d.n + (n > 1 ? ' ×' + n : ''), d.g ? weapDesc(d.g, 1) : d.d, costHTML(c), canPay(c), () => { if (pay(c)) { addItem(id, n, 0); sfx.pick(); toast(d.n + ' nello zaino' + (isWeap(id) ? ': equipaggiala dallo zaino' : '')); } }); }
-    const hc = { oro:900, ferro:40, circuiti:5, pl:3 }; if (!VEH.some(v => v.k === 'elicottero')) row('elicottero', 'Elicottero', 'Vola sopra mostri e mura. Atterra vicino al palazzo.', costHTML(hc), canPay(hc) && S.pal.lvl >= 3, () => { if (pay(hc)) { addVeh('elicottero', -12, 12, 0); banner('Elicottero pronto!', 'Ti aspetta accanto al palazzo'); persist(); } });
-    if (!VEH.some(v => v.k === 'auto')) row('auto', 'Auto nuova', 'Se hai perso la tua', costHTML({ oro:150 }), canPay({ oro:150 }), () => { if (pay({ oro:150 })) addVeh('auto', 12, -12, 0); }); }
+    const hc = { oro:900, ferro:40, circuiti:5, pl:3 }; if (!LVM && !VEH.some(v => v.k === 'elicottero')) row('elicottero', 'Elicottero', 'Vola sopra mostri e mura. Atterra vicino al palazzo.', costHTML(hc), canPay(hc) && S.pal.lvl >= 3, () => { if (pay(hc)) { addVeh('elicottero', -12, 12, 0); banner('Elicottero pronto!', 'Ti aspetta accanto al palazzo'); persist(); } });
+    if (!LVM && !VEH.some(v => v.k === 'auto')) row('auto', 'Auto nuova', 'Se hai perso la tua', costHTML({ oro:150 }), canPay({ oro:150 }), () => { if (pay({ oro:150 })) addVeh('auto', 12, -12, 0); }); }
   else if (ptab === 'esercito') { const n = TRP.filter(u => !u.pal && !u.dead).length, cap = troopCap(); const p = document.createElement('p'); p.innerHTML = 'Mercenari: <b>' + n + '/' + cap + '</b>. Più posti con le ⛺ caserme e i livelli del palazzo. ' + palName() + ' ti segue sempre e non conta.'; body.append(p);
     for (const k in LINES) { const L = LINES[k], lock = L.w && S.wave < L.w, st = tStats(k), have = TRP.filter(u => u.t === k && !u.dead).length;
       row(L.e, st.n + ' <small>(' + have + ')</small>', lock ? 'Si sblocca all\'ondata ' + L.w : L.d + ' · Vita ' + st.hp + (st.dmg ? ' · Danno ' + st.dmg : '') + (st.rng > 3 ? ' · Gittata ' + st.rng : ''), lock ? '🔒' : 'Ingaggia ' + costHTML(L.c), !lock && n < cap && canPay(L.c), () => hire(k));
       const t = S.mt[k] || 0, c = L.up[t]; if (c) row(L.e, '↑ Promuovi in ' + L.tiers[t + 1].n, 'Tutti i ' + L.tiers[t].n.toLowerCase() + ' diventano ' + L.tiers[t + 1].n.toLowerCase() + ': vita ' + L.tiers[t + 1].hp + ', danno ' + L.tiers[t + 1].dmg, costHTML(c), canPay(c) && S.pal.lvl >= c.pl, () => promote(k));
       if (k === 'tiro' && t === 2) for (const br in L.br) { const b = L.br[br]; row(L.e, '⇢ ' + b.n, 'Vita ' + b.hp + ' · danno ' + b.dmg + ' · gittata ' + b.rng + ' · colpi/s ' + b.rate + '. Scelta definitiva.', costHTML(L.brc), canPay(L.brc) && S.pal.lvl >= L.brc.pl, () => branch(br)); } }
     const h = document.createElement('p'); h.className = 'small'; h.textContent = 'Ordini (in alto a destra): Difendi = stanno intorno al palazzo · Seguimi = vengono con te · Attacca = assaltano l\'avamposto scelto in Mondo o sulla mappa.'; body.append(h); }
-  else if (ptab === 'officina') { for (const k in UPG) { const u = UPG[k], l = up(k), mx = l >= u.max, c = u.c(l); row(u.e, u.n + ' <span class="pips">' + Array.from({ length:u.max }, (_, i) => '<i class="' + (i < l ? 'f' : '') + '"></i>').join('') + '</span>', u.d, mx ? 'Massimo' : costHTML(c), !mx && canPay(c), () => buyUp(k)); } }
+  else if (ptab === 'officina') { for (const k in UPG) { if (LVM && !['vita', 'mazza', 'armi', 'zaino'].includes(k)) continue; const u = UPG[k], l = up(k), mx = l >= u.max, c = u.c(l); row(u.e, u.n + ' <span class="pips">' + Array.from({ length:u.max }, (_, i) => '<i class="' + (i < l ? 'f' : '') + '"></i>').join('') + '</span>', u.d, mx ? 'Massimo' : costHTML(c), !mx && canPay(c), () => buyUp(k)); } }
   else { for (const m of MISS) { const d = m.def, st = misAvail(m), ms = misSt(m.id); row('vai', 'Missione: ' + d.n + (ms.done ? ' ✓' + ms.done : ''), (st === 'locked' ? '🔒 ' + d.rq : st === 'cd' ? 'Di nuovo all\'ondata ' + ms.back : '✅ Disponibile') + ' · ' + d.d + ' · ' + Math.round(Math.hypot(m.x - P.x, m.z - P.z)) + ' m'); }
     for (const r of RAIDS) { const d = RAIDD[r.id], st = raidAvail(r), rs = raidSt(r.id); row('raid', 'Raid: ' + d.n + (rs.done ? ' ✓' + rs.done : ''), (st === 'locked' ? '🔒 ' + d.rq : st === 'cd' ? 'Di nuovo all\'ondata ' + rs.back : '✅ Disponibile') + ' · ' + d.d + ' · ' + Math.round(Math.hypot(r.x - P.x, r.z - P.z)) + ' m'); }
     for (const t of TOWNS) { const tot = t.loot.length, op = t.loot.filter(l => S.open[l.id] != null).length; row(t.city ? 'palazzo' : 'casa', (t.city ? 'Città di ' : 'Villaggio di ') + t.n, op + '/' + tot + ' posti già saccheggiati · ' + Math.round(Math.hypot(t.x - P.x, t.z - P.z)) + ' m'); }
@@ -1690,7 +1767,7 @@ function drawIcons(g, toS, sc, big) {
 function drawMiniMis(g, s) { const sc = 2.2 * s / 132, toS = (x, z) => [s / 2 + (x - P.x) * sc, s / 2 + (z - P.z) * sc]; g.fillStyle = '#0c0a14'; g.fillRect(0, 0, s, s); for (let r = 0; r < MIS.rows; r++) for (let c = 0; c < MIS.cols; c++) { const ch = MIS.grid[r][c]; if (ch === '#') continue; const [x, y] = toS(tx(c) - MT / 2, tz(r) - MT / 2); g.fillStyle = ch === 'S' ? '#2f8a55' : '#4a4458'; g.fillRect(x, y, MT * sc + .5, MT * sc + .5); }
   for (const o of MIS.objs) if (!o.done) { const [x, y] = toS(o.x, o.z); g.fillStyle = '#ffc53d'; g.beginPath(); g.arc(x, y, 4, 0, TAU); g.fill(); } for (const m of MON) if (m.g && !m.dead) { const [x, y] = toS(m.x, m.z); g.fillStyle = m.g.st === 'chase' ? '#ff3b3b' : m.g.sus > .35 ? '#ff9a3c' : '#ffe066'; g.fillRect(x - 2.5, y - 2.5, 5, 5); }
   const [px, py] = toS(P.x, P.z); g.save(); g.translate(px, py); g.rotate(P.ma + Math.PI / 2); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(0, -7); g.lineTo(5, 5); g.lineTo(-5, 5); g.closePath(); g.fill(); g.restore(); }
-function misText() { if (!MIS) return ''; const left = MIS.def.need.filter(k => !MIS.objs.some(o => o.k === k && o.done)); return (MIS.alarm ? '🚨 ALLARME · ' : MIS.ghost ? '👁 Non visto · ' : '') + (left.length ? (left[0] === 'F' ? 'Trova i documenti' : 'Ruba il tesoro') : 'Torna all\'uscita (cerchio verde)') + (MIS.objs.some(o => o.k === 'P' && !o.done) ? ' · prigioniero da liberare' : ''); }
+function misText() { if (!MIS) return ''; const left = MIS.def.need.filter(k => !MIS.objs.some(o => o.k === k && o.done)); return (MIS.alarm ? '🚨 ALLARME · ' : MIS.ghost ? '👁 Non visto · ' : '') + (left.length ? (MIS.def.fTxt ? 'Prendi ' + MIS.def.fTxt : left[0] === 'F' ? 'Trova i documenti' : 'Ruba il tesoro') : 'Torna all\'uscita (cerchio verde)') + (MIS.objs.some(o => o.k === 'P' && !o.done) ? ' · extra: libera il prigioniero' : MIS.objs.some(o => o.k === 'O' && !o.done && !MIS.def.need.includes('O')) ? ' · extra: svuota la cassaforte' : ''); }
 function drawMini() { const c = $('mm'), d = Math.min(window.devicePixelRatio || 1, 2), s = c.clientWidth || 132; if (c.width !== Math.round(s * d)) { c.width = c.height = Math.round(s * d); } const g = c.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); const sc = (P.veh ? .55 : 1.1) * s / 132, toS = (x, z) => [s / 2 + (x - P.x) * sc, s / 2 + (z - P.z) * sc];
   g.fillStyle = '#20304a'; g.fillRect(0, 0, s, s); g.save(); g.beginPath(); g.arc(s / 2, s / 2, s / 2, 0, TAU); g.clip(); if (MIS) { drawMiniMis(g, s); g.restore(); return; }
   if (Math.abs(P.x) < 100 && Math.abs(P.z) < 100 && BASEIMG && !P.veh) g.drawImage(BASEIMG, P.x + 160 - s / 2 / sc, P.z + 160 - s / 2 / sc, s / sc, s / sc, 0, 0, s, s);
@@ -1708,7 +1785,7 @@ for (const b of document.querySelectorAll('#mTabs button')) b.onclick = () => { 
 
 /* ---------- opzioni e tasti ---------- */
 let optFrom = 'title';
-function openOpt(from) { optFrom = from; closeAll(); show('sOpt', true); mode = from === 'title' ? 'title' : 'opt'; syncOpt(); optKeys(); }
+function openOpt(from) { optFrom = from; closeAll(); show('sOpt', true); mode = from === 'title' || from === 'levels' ? 'title' : 'opt'; syncOpt(); optKeys(); }
 function syncOpt() { $('oView').value = opt.view; $('oViewV').textContent = opt.view * CH + ' m'; $('oCam').value = opt.cam; $('oCamV').textContent = opt.cam.toFixed(1); $('oFov').value = opt.fov; $('oFovV').textContent = opt.fov + '°'; $('oSens').value = opt.sens; $('oSensV').textContent = opt.sens.toFixed(1); $('oInv').checked = opt.inv;
   $('oCamM').innerHTML = ''; for (const [k, n] of [['alto', 'Dall\'alto'], ['spalle', 'Dietro le spalle']]) { const b = document.createElement('button'); b.textContent = n; b.className = opt.camMode === k ? 'on' : ''; b.onclick = () => { opt.camMode = k; saveOpt(); if (locked()) document.exitPointerLock(); syncOpt(); }; $('oCamM').append(b); }
   $('oGfx').innerHTML = ''; for (const [k, n] of [['bassa', 'Leggera'], ['media', 'Media'], ['alta', 'Alta']]) { const b = document.createElement('button'); b.textContent = n; b.className = opt.gfx === k ? 'on' : ''; b.onclick = () => { opt.gfx = k; saveOpt(); applyGfx(); if (R3) for (const kk of R3.chunks.keys()) R3.dirty.add(kk); syncOpt(); }; $('oGfx').append(b); } }
@@ -1719,18 +1796,18 @@ function optKeys() { const el = $('oKeys'); if (!el || $('sOpt').hidden) return;
     const kb = document.createElement('button'); if (a in opt.kb) { kb.textContent = capture && capture.t === 'kb' && capture.a === a ? '…premi' : keyName(opt.kb[a]); kb.className = capture && capture.a === a && capture.t === 'kb' ? 'w' : ''; kb.onclick = () => { capture = { t:'kb', a }; optKeys(); }; } else { kb.textContent = a === 'hit' ? 'Clic sx' : a === 'aim' ? 'Clic dx' : a === 'zoom' ? 'Rotella' : '—'; kb.disabled = true; } el.append(kb);
     const pb = document.createElement('button'); if (a in opt.pb) { pb.textContent = capture && capture.t === 'pad' && capture.a === a ? '…premi' : PADN[opt.pb[a]] || '—'; pb.className = capture && capture.a === a && capture.t === 'pad' ? 'w' : ''; pb.onclick = () => { capture = { t:'pad', a }; optKeys(); }; } else { pb.textContent = a === 'fwd' || a === 'back' || a === 'left' || a === 'right' ? 'Levetta sx' : '—'; pb.disabled = true; } el.append(pb); } }
 $('oReset').onclick = () => { opt.kb = Object.assign({}, KB0); opt.pb = Object.assign({}, PB0); saveOpt(); refreshHints(); optKeys(); };
-$('oClose').onclick = () => { capture = null; show('sOpt', false); if (optFrom === 'title') titleUI(); else { show('sPause', true); mode = 'pause'; } };
+$('oClose').onclick = () => { capture = null; show('sOpt', false); if (optFrom === 'title') titleUI(); else if (optFrom === 'levels') levelsUI(); else { show('sPause', true); mode = 'pause'; } };
 
 /* ---------- schermate ---------- */
 function openPalMenu() { if (mode !== 'play' || !S) return; const el = $('palMenu'); if (!el.hidden) return closePalMenu(); el.hidden = false; $('palTit').textContent = 'Comandi a ' + palName(); const pm = el.querySelector('.pm'); pm.innerHTML = '';
   for (const [ic, t, on, f] of [['retro', 'Retrovie', S.pr === 'retro', () => palRole('retro')], ['fronte', 'Prima linea', S.pr === 'fronte', () => palRole('fronte')], ['segui', 'Seguimi', S.pm === 'segui', () => palMode('segui')], ['fermo', 'Resta qui', S.pm === 'fermo', () => palMode('fermo')], ['vai', 'Vai lì', S.pm === 'vai', palPickStart]]) { const b = document.createElement('button'); b.className = on ? 'on' : ''; b.innerHTML = '<img src="' + ICON(ic) + '" alt="">' + t; b.addEventListener('pointerdown', e => { e.stopPropagation(); f(); }); b.onclick = () => {}; b.click = f; pm.append(b); } }
 function closePalMenu() { $('palMenu').hidden = true; }
-function closeTop() { closePalMenu(); if (!$('sOpt').hidden) return $('oClose').onclick(); if (!$('sHelp').hidden) return $('hClose').onclick(); if (mode === 'panel' || mode === 'map' || mode === 'pause' || mode === 'inv') { closeAll(); mode = 'play'; resDirty = invDirty = true; } else if (!$('sSetup').hidden) titleUI(); }
+function closeTop() { closePalMenu(); if (!$('sOpt').hidden) return $('oClose').onclick(); if (!$('sHelp').hidden) return $('hClose').onclick(); if (mode === 'panel' || mode === 'inv') { closeAll(); mode = retMode; resDirty = invDirty = true; retMode = 'play'; if (mode === 'levels') levelsUI(); } else if (mode === 'map' || mode === 'pause') { closeAll(); mode = 'play'; resDirty = invDirty = true; } else if (!$('sSetup').hidden) titleUI(); }
 function openPause() { if (mode !== 'play') return; mode = 'pause'; aim = false; hold.a = false; if (locked()) document.exitPointerLock(); persist(); show('sPause', true); }
 $('zRes').onclick = () => closeTop(); $('zOpt').onclick = () => { show('sPause', false); openOpt('pause'); }; $('zHelp').onclick = () => { show('sPause', false); show('sHelp', true); mode = 'help'; };
 $('zInv').onclick = () => { closeTop(); openInv(); }; $('zMap').onclick = () => { closeTop(); openMap(); }; $('zHome').onclick = () => { closeTop(); goHome(); }; $('zWave').onclick = () => { closeTop(); callWave(); };
 $('hClose').onclick = () => { show('sHelp', false); if (S && S.phase !== 'fine') { mode = 'play'; } };
-$('zQuit').onclick = () => { persist(); closeAll(); titleUI(); };
+$('zQuit').onclick = () => { if (S && S.lv && !S.base) { closeAll(); mode = 'play'; if (MIS) endMission(false, 'Hai lasciato il livello'); else levelsUI(); return; } persist(); closeAll(); titleUI(); };
 $('pClose').onclick = () => closeTop(); $('mClose').onclick = () => closeTop();
 $('callBtn').addEventListener('pointerdown', e => { e.stopPropagation(); callWave(); });
 const hb = (id, f) => $(id).addEventListener('pointerdown', e => { e.stopPropagation(); f(); });
@@ -1738,7 +1815,7 @@ hb('mapBtn', openMap); hb('mm', openMap); hb('baseBtn', () => openPanel()); hb('
 for (const b of document.querySelectorAll('#ord button')) b.addEventListener('pointerdown', e => { e.stopPropagation(); if (S.order !== b.dataset.o) setOrder(b.dataset.o); });
 tapBtn('bAtk', () => attack(true), 'atk'); tapBtn('bJump', jump, 'up'); tapBtn('bDodge', dodge, 'down'); tapBtn('bUse', useAct); tapBtn('bBuild', toggleBuild); tapBtn('bGun', () => shoot(true), 'sh'); tapBtn('bRel', reload); tapBtn('bHeal', () => useHeal());
 let setup = { hero:'lisa', diff:'normale', prep:15 };
-function titleUI() { mode = 'title'; closeAll(); $('hud').hidden = true; show('sTitle', true); const s = loadSave(); $('tCont').hidden = !s; if (s) $('tCont').textContent = 'Continua · ondata ' + s.wave + ' (' + DIFF[s.diff].n + ')'; const b = best(); $('tBest').textContent = b.wave ? 'Record: ondata ' + b.wave + ' · ' + b.kills + ' mostri' : ''; }
+function titleUI() { mode = 'title'; closeAll(); $('hud').hidden = true; show('sTitle', true); const s = loadSave(); $('tCont').hidden = !s; if (s) $('tCont').textContent = s.lv && !s.base ? 'Continua · livello ' + Math.min(LVN, s.lv.max) + ' (' + DIFF[s.diff].n + ')' : 'Continua · ondata ' + s.wave + ' (' + DIFF[s.diff].n + ')'; $('tBest').textContent = ''; }
 function setupUI() { closeAll(); show('sSetup', true); const h = $('heroes'), d = $('diffs'), p = $('preps'); h.innerHTML = ''; d.innerHTML = ''; p.innerHTML = '';
   for (const k in HEROES) { const b = document.createElement('button'); b.className = 'opt' + (setup.hero === k ? ' on' : ''); b.innerHTML = '<b>' + HEROES[k].n + '</b><span>Con te ci sarà ' + HEROES[k].pal + ', che ti segue a modo suo</span>'; b.onclick = () => { setup.hero = k; setupUI(); }; h.append(b); }
   for (const [m, t] of [[15, 'Ritmo serrato'], [20, 'Più tempo per esplorare']]) { const b = document.createElement('button'); b.className = 'opt' + (setup.prep === m ? ' on' : ''); b.innerHTML = '<b>Ogni ' + m + ' minuti</b><span>' + t + '</span>'; b.onclick = () => { setup.prep = m; setupUI(); }; p.append(b); }
@@ -1748,7 +1825,16 @@ $('tCont').onclick = () => { const s = loadSave(); if (s) begin(s); };
 $('tOpt').onclick = () => openOpt('title'); $('sBack').onclick = () => titleUI();
 $('sGo').onclick = () => begin(fresh(setup.diff, setup.hero, setup.prep));
 $('gNew').onclick = () => { closeAll(); setupUI(); }; $('gMenu').onclick = () => titleUI();
-function begin(s) { closeAll(); $('tLoad').textContent = ''; startGame(s); genBaseImg(); mode = 'play'; $('hud').hidden = false; resDirty = invDirty = true; buildUI(); refreshHints(); tipT = 2; if (S.wave === 1 && S.time < 1) banner('Difendi il palazzo!', 'La prima orda arriva tra ' + S.prep + ' minuti'); else banner('Ondata ' + S.wave, 'Bentornato, ' + HEROES[S.hero].n); persist(); }
+function begin(s) { closeAll(); $('tLoad').textContent = ''; if (!s.lv) s.lv = { max:1, stars:{} }; startGame(s); if (!S.base) { persist(); levelsUI(); return; } genBaseImg(); mode = 'play'; $('hud').hidden = false; resDirty = invDirty = true; buildUI(); refreshHints(); tipT = 2; if (S.wave === 1 && S.time < 1) banner('Difendi il palazzo!', 'La prima orda arriva tra ' + S.prep + ' minuti'); else banner('Ondata ' + S.wave, 'Bentornato, ' + HEROES[S.hero].n); persist(); }
+function levelsUI() { closeAll(); mode = 'levels'; $('hud').hidden = true; document.body.classList.remove('lv'); if (locked()) document.exitPointerLock(); show('sLevels', true); const lv = S.lv, tot = Object.values(lv.stars).reduce((a, b) => a + b, 0);
+  $('lvInfo').innerHTML = HEROES[S.hero].n + ' · ' + DIFF[S.diff].n + ' · ★ ' + tot + '/' + LVN * 3 + ' · <img class="ic" src="' + ICON('oro') + '" alt="oro">' + Math.floor(S.res.oro); const el = $('lvList'); el.innerHTML = '';
+  WORLDS.forEach((w, wi) => { const h = document.createElement('div'); h.className = 'lvw'; h.textContent = (wi + 1) + '. ' + w.n; const p = document.createElement('p'); p.className = 'small'; p.style.margin = '0 0 6px'; p.textContent = w.d; const gr = document.createElement('div'); gr.className = 'lvg'; el.append(h, p, gr);
+    for (let n = wi * 4 + 1; n <= wi * 4 + 4; n++) { const b = document.createElement('button'), st = lv.stars[n] || 0, open = n <= lv.max; b.className = 'lvc' + (n === lv.max ? ' nx' : ''); b.disabled = !open; b.innerHTML = (open ? n : '🔒') + '<small>' + (st ? '★'.repeat(st) + '☆'.repeat(3 - st) : open ? 'nuovo' : '') + '</small>'; b.onclick = () => startLevel(n); gr.append(b); } }); }
+function showLvRes(ok, n, stars, txt, ghost, opt) { closeAll(); mode = 'lvres'; $('hud').hidden = true; document.body.classList.remove('lv'); show('sRes', true);
+  $('rTitle').textContent = ok ? 'Livello ' + n + ' superato!' : 'Livello ' + n + ' fallito'; $('rStars').textContent = ok ? '★'.repeat(stars) + '☆'.repeat(3 - stars) : '';
+  $('rText').textContent = ok ? (ghost ? 'Nessuno ti ha visto! ' : 'Ti hanno visto: prova a passare inosservato per un\'altra stella. ') + (opt ? '' : 'C\'è anche un obiettivo extra da trovare. ') + (txt ? 'Bottino: ' + txt : '') : (txt || '') + '. Riprova: cammina piano, usa i nascondigli e il sasso.';
+  $('rNext').hidden = !ok || n >= LVN; $('rNext').onclick = () => startLevel(n + 1); $('rRetry').onclick = () => startLevel(n); }
+$('rList').onclick = () => levelsUI(); $('lvMenu').onclick = () => titleUI(); $('lvShop').onclick = () => openPanel('armeria'); $('lvUp').onclick = () => openPanel('officina'); $('lvInv').onclick = () => openInv(); $('lvOpt').onclick = () => { optFrom = 'levels'; openOpt('levels'); };
 function showOver(rec) { mode = 'over'; if (locked()) document.exitPointerLock(); closeAll(); show('sOver', true); $('gText').textContent = 'Hai resistito fino all\'ondata ' + S.wave + ' e abbattuto ' + S.kills + ' mostri.' + (rec ? ' Nuovo record!' : ''); }
 document.addEventListener('visibilitychange', () => { if (document.hidden && S && mode !== 'title') { persist(); if (mode === 'play') openPause(); } });
 window.addEventListener('pagehide', () => { if (S && mode !== 'title') persist(); });
@@ -1794,7 +1880,7 @@ init3d(); loadModels(); refreshHints(); titleUI(); requestAnimationFrame(frame);
 
 /* ================= Gancio per i test automatici ================= */
 window.__tm = { get S() { return S; }, P, MON, TRP, B, BLIST, OUT, TOWNS, VEH, nests, opt, keys, hold, build, get mode() { return mode; },
-  tp:(x, z) => { P.x = x; P.z = z; P.y = standY(x, z); }, look:(a, p) => { P.a = a; if (p != null) P.p = p; }, attack, shoot, useAct, MISS, get MIS() { return MIS; }, enterMission, endMission, throwStone, triggerAlarm, takedownTarget, KIT, palRole, palMode, palGo, startRaid, get RR() { return RR; }, RAIDS, curM, curR, dodge, jump, toggleBuild, placeNow, callWave, startWave, setOrder, addMon, addTroop, buyUp, openPanel, closeTop, give, addItem, countItem, hire, promote, branch, palUp, goHome, enterVeh, leaveVeh, addVeh, context, openInv, openLoot,
+  tp:(x, z) => { P.x = x; P.z = z; P.y = standY(x, z); }, look:(a, p) => { P.a = a; if (p != null) P.p = p; }, attack, shoot, useAct, startLevel, genLevel, levelsUI, MISS, get MIS() { return MIS; }, enterMission, endMission, throwStone, triggerAlarm, takedownTarget, KIT, palRole, palMode, palGo, startRaid, get RR() { return RR; }, RAIDS, curM, curR, dodge, jump, toggleBuild, placeNow, callWave, startWave, setOrder, addMon, addTroop, buyUp, openPanel, closeTop, give, addItem, countItem, hire, promote, branch, palUp, goHome, enterVeh, leaveVeh, addVeh, context, openInv, openLoot,
   sel:t => { build.sel = t; buildUI(); }, killAll:() => { for (const m of MON) if (!m.dead) killM(m, 'p'); }, update, get R3() { return R3; }, get models() { return modelsReady; } };
 
 })();
