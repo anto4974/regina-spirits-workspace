@@ -11,7 +11,7 @@ const saveOpt = () => { try { localStorage.setItem(OPT_KEY, JSON.stringify(opt))
 const ALTO = () => opt.camMode !== 'spalle';
 const keyName = k => !k ? '—' : k === ' ' ? 'Spazio' : k.length === 1 ? k.toUpperCase() : k.startsWith('arrow') ? 'Freccia ' + ({ up:'su', down:'giù', left:'sx', right:'dx' })[k.slice(5)] : k === 'shift' ? 'Maiusc' : k[0].toUpperCase() + k.slice(1);
 let capture = null;
-function refreshHints() { document.body.className = dev; for (const k of document.querySelectorAll('kbd[data-h]')) { const a = k.dataset.h; k.textContent = dev === 'kb' ? (a === 'back' ? 'Esc' : a === 'hit' && !opt.kb.hit ? 'Clic sx' : a === 'shoot' && !opt.kb.shoot ? 'Clic dx' : keyName(opt.kb[a])) : dev === 'pad' ? (a === 'back' ? 'B' : PADN[opt.pb[a]] || '') : ''; } }
+function refreshHints() { document.body.className = dev + (S && S.lv && !S.base && mode !== 'levels' && mode !== 'title' ? ' lv' : ''); for (const k of document.querySelectorAll('kbd[data-h]')) { const a = k.dataset.h; k.textContent = dev === 'kb' ? (a === 'back' ? 'Esc' : a === 'hit' && !opt.kb.hit ? 'Clic sx' : a === 'shoot' && !opt.kb.shoot ? 'Clic dx' : keyName(opt.kb[a])) : dev === 'pad' ? (a === 'back' ? 'B' : PADN[opt.pb[a]] || '') : ''; } }
 function setDev(d) { if (dev === d) return; dev = d; refreshHints(); }
 const locked = () => document.pointerLockElement === cv;
 const turn = (dx, dy, k) => { k *= opt.sens; if (ALTO()) { CY += dx * k * .8; return; } k *= aim ? (curR().g.zoom ? .25 : .55) : 1; P.a += dx * k; P.p = clamp(P.p - dy * k * (opt.inv ? -1 : 1), -1.2, .6); };

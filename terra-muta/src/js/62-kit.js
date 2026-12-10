@@ -52,7 +52,7 @@ function piece(n, sx, sy, sz) { const k = KIT[n]; if (!k) return null; const s =
   w.add(inner); inner.scale.set(fx, fy, fz); if (inner.rotation.y) inner.scale.set(fz, fy, fx); return w; }
 
 /* ---------- interno della missione ---------- */
-function misMesh() { const g = new THREE.Group(), dg = MIS.def.th === 'dg', mil = MIS.def.th === 'mil', caps = [], WH = 2.6, cap = dg ? 0x2a2433 : mil ? 0x2c3324 : 0x1d2433, fl = dg ? 0x5b5266 : 0x3b4150;
+function misMesh() { const g = new THREE.Group(), dg = MIS.def.th === 'dg', mil = MIS.def.th === 'mil', lab = MIS.def.th === 'lab', caps = [], WH = 2.6, cap = dg ? 0x2a2433 : mil ? 0x3a4430 : lab ? 0x1d2e2a : 0x1d2433, fl = dg ? 0x5b5266 : 0x3b4150;
   const add = (o, x, z, ry, y) => { if (!o) return null; o.position.set(x, y || 0, z); if (ry) o.rotation.y = ry; g.add(o); return o; };
   for (let r = 0; r < MIS.rows; r++) for (let c = 0; c < MIS.cols; c++) { const ch = MIS.grid[r][c], x = tx(c), z = tz(r);
     if (ch === '#') { caps.push({ x, y:WH / 2, z, sx:MT, sy:WH, sz:MT, c:cap }); continue; }
@@ -67,6 +67,12 @@ function misMesh() { const g = new THREE.Group(), dg = MIS.def.th === 'dg', mil 
     else if (ch === 'F') add(piece('sf_Prop_Computer', 2, 1.8, 1.2), x, z);
     else if (ch === 'P') { add(piece('dg_keyring_hanging', null, 1, null), x + 1.2, z); add(piece('dg_bed_floor', 2, .4, 1.2), x - .6, z + .8); }
     else if (ch === 'S') { const s = new THREE.Mesh(GEO.cyl, new THREE.MeshBasicMaterial({ color:0x4cd27a, transparent:true, opacity:.5 })); s.scale.set(2.4, .05, 2.4); s.position.set(x, .05, z); g.add(s); } }
+  if (!dg) { const RR = mulberry(MIS.def.lv * 77 + 5);
+    for (let r = 0; r < MIS.rows; r++) for (let c = 0; c < MIS.cols; c++) { const ch = MIS.grid[r][c]; if (ch === '#') continue; const x = tx(c), z = tz(r);
+      for (const [dc, dr, ry] of [[1, 0, -Math.PI / 2], [-1, 0, Math.PI / 2], [0, 1, Math.PI], [0, -1, 0]]) if (tileAt(c + dc, r + dr) === '#' && RR() < .09) { const v = piece(RR() < .5 ? 'sf_Prop_Vent_Big' : 'sf_Prop_Computer', 1.6, 1.3, .6); if (v) add(v, x + dc * (MT / 2 - .6), z + dr * (MT / 2 - .6), ry); }
+      if (ch === '.' && RR() < (mil ? .07 : .04)) { if (mil) { const k = Math.floor(RR() * 3), ox = (RR() - .5) * 2, oz = (RR() - .5) * 2; for (let i = 0; i < 3 + k; i++) caps.push({ x:x + ox + (i % 3 - 1) * .55, y:.2 + Math.floor(i / 3) * .36, z:z + oz, sx:.55, sy:.34, sz:.9, c:0xa8955c }); } else if (lab) { caps.push({ x, y:.6, z, sx:1, sy:1.2, sz:1, c:0x2a6b5a }); caps.push({ x, y:1.5, z, sx:.8, sy:.6, sz:.8, c:0x7dff9a }); } else add(piece('sf_Column_Simple', .9, 2.6, .9), x + (RR() - .5) * 2, z + (RR() - .5) * 2); }
+      if (ch === 'S' || ch === 'D') for (let i = -2; i <= 2; i++) caps.push({ x:x + i * .7, y:.02, z:z + MT / 2 - .3, sx:.35, sy:.03, sz:.5, c:i % 2 ? 0x1d2433 : 0xffc53d }); }
+    if (mil) for (let i = 0; i < 4; i++) { const r = 1 + Math.floor(RR() * (MIS.rows - 2)), c = 1 + Math.floor(RR() * (MIS.cols - 2)); if (MIS.grid[r][c] === '.') { caps.push({ x:tx(c), y:.02, z:tz(r), sx:2.6, sy:.03, sz:2.6, c:0x5b6b3a }); caps.push({ x:tx(c), y:.04, z:tz(r), sx:1.8, sy:.03, sz:.3, c:0xffffff }); } } }
   const cm = new THREE.Mesh(mergeBoxes(caps), R3.tmat); cm.receiveShadow = true; g.add(cm);
   if (dg) for (let i = 0; i < 8; i++) { const r = 1 + Math.floor(rnd() * (MIS.rows - 2)), c = 1 + Math.floor(rnd() * (MIS.cols - 2)); if (MIS.grid[r][c] === '.') add(piece(rnd() < .5 ? 'dg_rubble_large' : 'dg_banner_red', null, 1.2, null), tx(c) + (rnd() - .5) * 2, tz(r) + (rnd() - .5) * 2); }
   return g; }
@@ -74,7 +80,7 @@ function coneMesh(len, half) { const m = new THREE.Mesh(new THREE.CircleGeometry
 function drawMission(dt) { const r = R3; if (r.misDirty) { r.misDirty = false; if (r.mis) { r.scene.remove(r.mis); r.mis = null; } for (const c of r.cones.values()) r.scene.remove(c); r.cones.clear(); if (MIS) { r.mis = misMesh(); r.scene.add(r.mis); } }
   const vis = !MIS; for (const [, g] of r.chunks) g.visible = vis; r.water.visible = vis; for (const k in r.towns) r.towns[k].visible = vis; if (r.core) r.core.visible = vis; if (r.arm) r.arm.visible = vis;
   for (let i = 0; i < r.mlights.length; i++) r.mlights[i].intensity = 0; if (!MIS) { for (const c of r.cones.values()) c.visible = false; return; }
-  const ls = MIS.lights.map(l => [l, (l.x - P.x) ** 2 + (l.z - P.z) ** 2]).sort((a, b) => a[1] - b[1]); for (let i = 0; i < r.mlights.length && i < ls.length; i++) { const L = r.mlights[i], l = ls[i][0]; L.position.set(l.x, 2.4, l.z); L.color.setHex(MIS.def.th === 'dg' ? 0xffa040 : MIS.def.th === 'mil' ? 0xfff0c8 : 0x8fd0ff); L.intensity = (MIS.alarm ? 1.4 + Math.sin(MIS.t * 8) * .5 : 1.6) * (.92 + Math.sin(MIS.t * 11 + i) * .08); }
+  const ls = MIS.lights.map(l => [l, (l.x - P.x) ** 2 + (l.z - P.z) ** 2]).sort((a, b) => a[1] - b[1]); for (let i = 0; i < r.mlights.length && i < ls.length; i++) { const L = r.mlights[i], l = ls[i][0]; L.position.set(l.x, 2.4, l.z); L.color.setHex(MIS.def.th === 'dg' ? 0xffa040 : MIS.def.th === 'mil' ? 0xfff0c8 : MIS.def.th === 'lab' ? 0x7dff9a : 0x8fd0ff); L.intensity = (MIS.alarm ? 1.4 + Math.sin(MIS.t * 8) * .5 : 1.6) * (.92 + Math.sin(MIS.t * 11 + i) * .08); }
   const used = new Set(); const cone = (k, x, z, a, len, half, sus) => { let c = r.cones.get(k); if (!c) { c = coneMesh(len, half); r.scene.add(c); r.cones.set(k, c); } c.visible = true; c.position.set(x, .06, z); c.rotation.y = -a; c.material.color.setHex(sus >= 1 ? 0xff3b3b : sus > .35 ? 0xff9a3c : 0xffe066); c.material.opacity = .16 + sus * .2; used.add(k); };
   for (const m of MON) if (m.g && !m.dead) cone(m, m.x, m.z, m.a, m.d.eye * (MIS.alarm ? 1.4 : 1), m.d.cone, m.g.sus);
   for (const k in nests) { const n = nests[k]; if (n.cam && !n.dead) cone(k, n.x, n.z, n.cam.a, 10, .45, n.cam.sus); }
