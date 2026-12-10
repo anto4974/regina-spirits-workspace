@@ -34,12 +34,13 @@ window.addEventListener('keydown', e => { const k = e.key.toLowerCase();
   if (k === 'tab' || (k === ' ' && mode === 'play')) e.preventDefault(); if (!keys[k]) keyPress(k); keys[k] = true; setDev('kb'); });
 window.addEventListener('keyup', e => { const k = e.key.toLowerCase(); keys[k] = false; if (k === opt.kb.hit) hold.k = false; if (k === opt.kb.shoot) hold.ks = false; });
 window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; for (const k in hold) hold[k] = false; aim = false; });
-const ACT = { use:() => useAct(), build:() => toggleBuild(), reload:() => reload(), dodge:() => dodge(), order:() => MIS ? throwStone() : cycleOrder(), throw:() => throwStone(), base:() => openPanel(), wave:() => callWave(), map:() => openMap(), heal:() => useHeal(), inv:() => openInv(), home:() => goHome(), jump:() => jump(), pal:() => openPalMenu(),
-  hit:() => { hold.k = true; attack(true); }, shoot:() => { hold.ks = true; shoot(true); }, pause:() => openPause(), prev:() => build.on && buildStep(-1), next:() => build.on && buildStep(1) };
+const ACT = { use:() => useAct(), build:() => toggleBuild(), reload:() => reload(), dodge:() => dodge(), order:() => MIS ? throwStone() : cycleOrder(), throw:() => throwStone(), base:() => openPanel(), wave:() => callWave(), map:() => openMap(), heal:() => useHeal(), inv:() => openInv(), home:() => MIS && MIS.def.lv ? useArt(2) : goHome(), jump:() => jump(), pal:() => openPalMenu(),
+  hit:() => { hold.k = true; attack(true); }, shoot:() => { hold.ks = true; shoot(true); }, pause:() => openPause(), prev:() => MIS && MIS.def.lv ? useArt(0) : build.on && buildStep(-1), next:() => MIS && MIS.def.lv ? useArt(1) : build.on && buildStep(1) };
 function keyPress(k) {
   if (mode !== 'play') { if (k === 'escape') closeTop(); else if (mode === 'panel' && k === opt.kb.base) closeTop(); else if (mode === 'map' && k === opt.kb.map) closeTop(); else if (mode === 'inv' && (k === opt.kb.inv || k === 'tab')) closeTop(); return; }
   if (!$('palMenu').hidden) { if (k === 'escape' || k === opt.kb.pal) { closePalMenu(); return; } const n = +k; if (n >= 1 && n <= 5) { $('palMenu').querySelectorAll('button')[n - 1].click(); return; } }
   if (k === 'escape') { if (palPick) { palPick = false; toast('Annullato'); return; } if (build.on) { build.on = false; buildUI(); return; } return openPause(); }
+  if (MIS && MIS.def.lv && k >= '1' && k <= '4') return useArt(+k - 1);
   if (build.on && k >= '1' && k <= '9') { const l = buildList(); if (l[+k - 1]) { build.sel = l[+k - 1]; buildUI(); } return; }
   if (k === 'tab') return openInv();
   for (const a in ACT) if (opt.kb[a] === k) return ACT[a](); }

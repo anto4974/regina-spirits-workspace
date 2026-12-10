@@ -52,7 +52,7 @@ function piece(n, sx, sy, sz) { const k = KIT[n]; if (!k) return null; const s =
   w.add(inner); inner.scale.set(fx, fy, fz); if (inner.rotation.y) inner.scale.set(fz, fy, fx); return w; }
 
 /* ---------- interno della missione ---------- */
-function misMesh() { const g = new THREE.Group(), dg = MIS.def.th === 'dg', mil = MIS.def.th === 'mil', lab = MIS.def.th === 'lab', caps = [], WH = 2.6, cap = dg ? 0x2a2433 : mil ? 0x3a4430 : lab ? 0x1d2e2a : 0x1d2433, fl = dg ? 0x5b5266 : 0x3b4150;
+function misMesh() { if (MIS.def.lv) return misMeshLv(); const g = new THREE.Group(), dg = MIS.def.th === 'dg', mil = MIS.def.th === 'mil', lab = MIS.def.th === 'lab', caps = [], WH = 2.6, cap = dg ? 0x2a2433 : mil ? 0x3a4430 : lab ? 0x1d2e2a : 0x1d2433, fl = dg ? 0x5b5266 : 0x3b4150;
   const add = (o, x, z, ry, y) => { if (!o) return null; o.position.set(x, y || 0, z); if (ry) o.rotation.y = ry; g.add(o); return o; };
   for (let r = 0; r < MIS.rows; r++) for (let c = 0; c < MIS.cols; c++) { const ch = MIS.grid[r][c], x = tx(c), z = tz(r);
     if (ch === '#') { caps.push({ x, y:WH / 2, z, sx:MT, sy:WH, sz:MT, c:cap }); continue; }
@@ -77,12 +77,18 @@ function misMesh() { const g = new THREE.Group(), dg = MIS.def.th === 'dg', mil 
   if (dg) for (let i = 0; i < 8; i++) { const r = 1 + Math.floor(rnd() * (MIS.rows - 2)), c = 1 + Math.floor(rnd() * (MIS.cols - 2)); if (MIS.grid[r][c] === '.') add(piece(rnd() < .5 ? 'dg_rubble_large' : 'dg_banner_red', null, 1.2, null), tx(c) + (rnd() - .5) * 2, tz(r) + (rnd() - .5) * 2); }
   return g; }
 function coneMesh(len, half) { const m = new THREE.Mesh(new THREE.CircleGeometry(len, 18, -half, half * 2).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color:0xffe066, transparent:true, opacity:.22, depthWrite:false })); m.renderOrder = 2; return m; }
-function drawMission(dt) { const r = R3; if (r.misDirty) { r.misDirty = false; if (r.mis) { r.scene.remove(r.mis); r.mis = null; } for (const c of r.cones.values()) r.scene.remove(c); r.cones.clear(); if (MIS) { r.mis = misMesh(); r.scene.add(r.mis); } }
+function drawMission(dt) { const r = R3; if (!r.smk) r.smk = new Map(); if (r.misDirty) { r.misDirty = false; r.gatesOpen = 0; if (r.mis) { r.scene.remove(r.mis); r.mis = null; } for (const c of r.cones.values()) r.scene.remove(c); r.cones.clear(); if (MIS) { r.mis = misMesh(); r.scene.add(r.mis); } }
   const vis = !MIS; for (const [, g] of r.chunks) g.visible = vis; r.water.visible = vis; for (const k in r.towns) r.towns[k].visible = vis; if (r.core) r.core.visible = vis; if (r.arm) r.arm.visible = vis;
   for (let i = 0; i < r.mlights.length; i++) r.mlights[i].intensity = 0; if (!MIS) { for (const c of r.cones.values()) c.visible = false; return; }
   const ls = MIS.lights.map(l => [l, (l.x - P.x) ** 2 + (l.z - P.z) ** 2]).sort((a, b) => a[1] - b[1]); for (let i = 0; i < r.mlights.length && i < ls.length; i++) { const L = r.mlights[i], l = ls[i][0]; L.position.set(l.x, 2.4, l.z); L.color.setHex(MIS.def.th === 'dg' ? 0xffa040 : MIS.def.th === 'mil' ? 0xfff0c8 : MIS.def.th === 'lab' ? 0x7dff9a : 0x8fd0ff); L.intensity = (MIS.alarm ? 1.4 + Math.sin(MIS.t * 8) * .5 : 1.6) * (.92 + Math.sin(MIS.t * 11 + i) * .08); }
   const used = new Set(); const cone = (k, x, z, a, len, half, sus) => { let c = r.cones.get(k); if (!c) { c = coneMesh(len, half); r.scene.add(c); r.cones.set(k, c); } c.visible = true; c.position.set(x, .06, z); c.rotation.y = -a; c.material.color.setHex(sus >= 1 ? 0xff3b3b : sus > .35 ? 0xff9a3c : 0xffe066); c.material.opacity = .16 + sus * .2; used.add(k); };
-  for (const m of MON) if (m.g && !m.dead) cone(m, m.x, m.z, m.a, m.d.eye * (MIS.alarm ? 1.4 : 1), m.d.cone, m.g.sus);
+  for (const m of MON) if (m.g && !m.dead && (m.x - P.x) ** 2 + (m.z - P.z) ** 2 < 3600) cone(m, m.x, m.z, m.a, m.d.eye * (MIS.def.eyeK || 1) * (MIS.alarm ? 1.4 : 1), m.d.cone, m.g.sus);
+  const t = performance.now() / 1000; for (const [k, q] of r.keys || []) { k.visible = !(q && q.got); k.rotation.y = t * 2; k.position.y = Math.sin(t * 3) * .15; }
+  if (r.gatesOpen) { for (const gt of r.gates || []) { gt.position.y -= dt * 2; if (gt.position.y < -3) gt.visible = false; } }
+  for (const [o, c] of r.chests || []) if (c && c.open && !o.userData.op) { o.userData.op = 1; o.scale.y *= .6; }
+  const sm = new Set(); for (const s of MIS.smokes || []) { let o = r.smk.get(s); if (!o) { o = new THREE.Group(); for (let i = 0; i < 7; i++) { const b = new THREE.Mesh(GEO.sph, new THREE.MeshLambertMaterial({ color:0xd5dbe3, transparent:true, opacity:.6, depthWrite:false })); b.scale.setScalar(2.4 + Math.random() * 2); b.position.set((Math.random() - .5) * s.r * 1.4, .8 + Math.random() * 1.4, (Math.random() - .5) * s.r * 1.4); o.add(b); } o.position.set(s.x, 0, s.z); r.scene.add(o); r.smk.set(s, o); } sm.add(s); const f = Math.min(1, s.t / 1.5); o.children.forEach(b => { b.material.opacity = .6 * f; }); }
+  for (const [s, o] of r.smk) if (!sm.has(s)) { r.scene.remove(o); r.smk.delete(s); }
+  if (P._g) P._g.visible = !(P.invis > 0) || Math.floor(t * 12) % 3 === 0;
   for (const k in nests) { const n = nests[k]; if (n.cam && !n.dead) cone(k, n.x, n.z, n.cam.a, 10, .45, n.cam.sus); }
   for (const [k, c] of r.cones) if (!used.has(k)) { r.scene.remove(c); r.cones.delete(k); } }
 

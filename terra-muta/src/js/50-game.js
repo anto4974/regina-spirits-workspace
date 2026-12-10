@@ -136,7 +136,7 @@ function updPlayer(dt) {
   const [mx, mz] = moveVec(), m = Math.hypot(mx, mz), wt = wet(P.x, P.z);
   P.run = !!(keys[opt.kb.sprint] || pad.sprint || (joy.on && m > .97)) && m > .3 && !aim; P.sneak = !!MIS && !P.run; P.thr = Math.max(0, (P.thr || 0) - dt);
   if (P.hidden) { if (m > .3) { P.hidden = null; toast('Sei uscito dal nascondiglio'); } else { P.vx = P.vz = 0; P.spd = 0; return; } }
-  let top = (MIS ? (P.run ? 5.4 : 2.8) : P.run ? 6.7 : 4.2) * (wt ? .55 : 1) * (aim ? .6 : 1) * (build.on ? .85 : 1), tx = mx * top, tz = mz * top;
+  let top = (MIS ? (P.run ? 6 : 3.3) : P.run ? 6.7 : 4.2) * (wt ? .55 : 1) * (aim ? .6 : 1) * (build.on ? .85 : 1), tx = mx * top, tz = mz * top;
   if (P.dash > 0) { P.dash -= dt; tx = Math.cos(P.dd) * 11; tz = Math.sin(P.dd) * 11; }
   const acc = P.dash > 0 ? 30 : P.ground ? (m > .05 ? 11 : 14) : 3.5, k = 1 - Math.exp(-acc * dt);
   P.vx += (tx - P.vx) * k; P.vz += (tz - P.vz) * k; P.spd = Math.hypot(P.vx, P.vz);
