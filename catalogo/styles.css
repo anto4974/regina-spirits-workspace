@@ -460,6 +460,9 @@ main{ max-width: 1200px; margin: 0 auto; padding: 1.5rem 1.25rem 4rem; }
   transition: transform var(--dur) var(--ease);
 }
 .lightbox.is-open img{ transform: scale(1); }
+.lightbox img{ cursor: zoom-in; touch-action: none; }
+.lightbox.is-zoomed img{ cursor: grab; }
+.lightbox.is-zoomed img:active{ cursor: grabbing; }
 .lightbox-caption{
   position:absolute; bottom: 4vh; left:0; right:0;
   text-align:center;
