@@ -244,6 +244,15 @@ main{ max-width: 1200px; margin: 0 auto; padding: 1.5rem 1.25rem 4rem; }
   color: #141210;
   transform: translateY(-2px);
 }
+.pdf-cta-wrap{
+  margin-top: 2.6rem;
+  text-align:center;
+}
+.pdf-cta-note{
+  margin: .7rem 0 0;
+  font-size: .82rem;
+  color: var(--text-dim);
+}
 
 /* ---------- Category page ---------- */
 .breadcrumb{

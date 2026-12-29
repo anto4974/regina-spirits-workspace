@@ -140,6 +140,11 @@
     });
     html += '</div>';
 
+    html += '<div class="pdf-cta-wrap">';
+    html += '<a class="btn-gold" href="catalogo-regina-spirits.pdf" download>Scarica il catalogo in PDF &darr;</a>';
+    html += '<p class="pdf-cta-note">Tutte le foto e i prodotti, in un unico file da salvare o stampare.</p>';
+    html += '</div>';
+
     if (CATALOG.corporateGifts){
       var cg = CATALOG.corporateGifts;
       html += '<a class="gifts-banner" href="#/regali-aziendali">';
