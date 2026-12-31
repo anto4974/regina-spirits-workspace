@@ -61,7 +61,12 @@ function initRender() {
   const sun = new THREE.DirectionalLight(0xfff1d6, 1); sun.castShadow = renderer.shadowMap.enabled;
   const ss = opt.gfx === 'alta' ? 2048 : 1024; sun.shadow.mapSize.set(ss, ss); const sc = sun.shadow.camera; sc.left = -55; sc.right = 55; sc.top = 55; sc.bottom = -55; sc.near = 1; sc.far = 260; sun.shadow.bias = -.0006;
   scene.add(sun, sun.target);
-  R = { renderer, scene, cam, hemi, sun, live:new Set(), pool:{}, lotS:{}, icons:[], cars:new Set() };
+  const skyU = { top:{ value:new THREE.Color(0x4aa8ff) }, bot:{ value:new THREE.Color(0xd8f0ff) } };
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(700, 24, 12), new THREE.ShaderMaterial({ uniforms:skyU, side:THREE.BackSide, depthWrite:false, fog:false,
+    vertexShader:'varying float h; void main(){ h = normalize(position).y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader:'uniform vec3 top; uniform vec3 bot; varying float h; void main(){ gl_FragColor = vec4(mix(bot, top, pow(clamp(h, 0.0, 1.0), 0.55)), 1.0); }' }));
+  sky.renderOrder = -1; scene.add(sky);
+  R = { renderer, scene, cam, hemi, sun, sky, skyU, live:new Set(), pool:{}, lotS:{}, icons:[], cars:new Set() };
   GEO.box = new THREE.BoxGeometry(1, 1, 1); GEO.cyl = new THREE.CylinderGeometry(.5, .5, 1, 12); GEO.wheel = new THREE.CylinderGeometry(.5, .5, 1, 14); GEO.wheel.rotateZ(Math.PI / 2);
   GEO.sph = new THREE.IcosahedronGeometry(.5, 1); GEO.ring = new THREE.RingGeometry(.8, 1.1, 32); GEO.ring.rotateX(-Math.PI / 2); GEO.disc = new THREE.CircleGeometry(1, 24); GEO.disc.rotateX(-Math.PI / 2);
   GEO.cone = new THREE.ConeGeometry(.5, 1, 4);
@@ -211,7 +216,7 @@ function mkChar(key, tint) {
   const mixer = new THREE.AnimationMixer(inner), acts = {}; for (const c of m.animations) acts[c.name] = mixer.clipAction(c);
   g.userData = { mixer, acts, cur:null }; return g;
 }
-function anim(g, name, once, speed) { const u = g.userData; if (!u.acts) return; const a = u.acts[name]; if (!a) return; a.timeScale = speed || 1; if (u.cur === name) return; if (u.cur && u.acts[u.cur]) u.acts[u.cur].fadeOut(.18); a.reset(); a.fadeIn(.18); a.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity); a.clampWhenFinished = !!once; a.play(); u.cur = name; }
+function anim(g, name, once, speed) { const u = g.userData; if (!u.acts) return; const a = u.acts[name]; if (!a) return; a.timeScale = speed || 1; if (u.cur === name) return; if (u.cur && u.acts[u.cur]) u.acts[u.cur].fadeOut(.25); a.reset(); a.fadeIn(.25); a.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity); a.clampWhenFinished = !!once; a.play(); u.cur = name; }
 function rigOf(e) { const pk = e.key + '|' + (e.tint == null ? '' : e.tint); if (e._g && e._g.userData.pk === pk) return e._g; if (e._g) dropRig(e);
   let g = (R.pool[pk] || []).pop(); if (!g) { g = mkChar(e.key, e.tint); g.userData.pk = pk; } else if (g.userData.mixer) { g.userData.mixer.stopAllAction(); g.userData.cur = null; }
   g.visible = true; R.scene.add(g); e._g = g; R.live.add(e); return g; }
@@ -226,12 +231,40 @@ function poseChar(e, dt) { const g = rigOf(e); g.position.set(e.x, e.y || 0, e.z
   else anim(g, 'Idle');
   u.mixer.update(dt); }
 
+/* ---------- auto vere (pacchetto CC0 di Quaternius): carrozzeria ricolorabile e lucida, ruote che girano ---------- */
+const CARM = { utilitaria:'SimpleCarShort', berlina:'BasicCar', suv:'SimpleCarHigh', sportiva:'RaceCar', cc:'CopCar', gdf:'CopCar', taxi:'Taxi' };
+const CPAINT = { CopCar:'251e2d' };
+let CARD = null, CARMAT = null, WHMAT = null; const CARG = {};
+function loadCars(cb) { fetch('assets/cars.json').then(r => r.json()).then(d => { CARD = d; CARMAT = new THREE.MeshPhongMaterial({ vertexColors:true, shininess:70, specular:0x555555 }); WHMAT = new THREE.MeshLambertMaterial({ vertexColors:true }); cb(); }).catch(() => cb()); }
+function carGeo(name, col) {
+  const k = name + '|' + col; if (CARG[k]) return CARG[k];
+  const M = CARD[name], paint = CPAINT[name] || M.paint, out = { body:null, wheels:[] }, tc = new THREE.Color(col);
+  let y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9;
+  for (const p of M.parts) for (let i = 0; i < p.v.length; i += 3) { y0 = Math.min(y0, p.v[i + 1]); y1 = Math.max(y1, p.v[i + 1]); z0 = Math.min(z0, p.v[i + 2]); z1 = Math.max(z1, p.v[i + 2]); }
+  out.minY = y0 / 1000; out.h = (y1 - y0) / 1000; out.len = (z1 - z0) / 1000; out.zc = (z0 + z1) / 2000;
+  for (const p of M.parts) {
+    const n = p.i.length, pos = new Float32Array(n * 3), cl = new Float32Array(n * 3), c = p.w ? p.ctr : [0, 0, 0];
+    const pal = p.pal.map(h => h === paint ? tc : new THREE.Color(parseInt(h, 16)));
+    for (let j = 0; j < n; j++) { const v = p.i[j] * 3, q = pal[p.t[j / 3 | 0]]; for (let a = 0; a < 3; a++) pos[j * 3 + a] = p.v[v + a] / 1000 - c[a]; cl[j * 3] = q.r; cl[j * 3 + 1] = q.g; cl[j * 3 + 2] = q.b; }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(cl, 3)); g.computeVertexNormals();
+    if (p.w) out.wheels.push({ g, c }); else out.body = g;
+  }
+  return CARG[k] = out;
+}
+
 /* ---------- mezzi: auto, furgoni, Ape, scooter, bici, gazzelle ---------- */
 function mkVeh(type, colOver) {
-  const d = VT[type], g = new THREE.Group(), col = colOver != null ? colOver : d.col, L = d.len, body = mat(col), dark = mat(0x22252b), glass = mat(0x9fd0ef), chrome = mat(0xdfe5ee);
-  const P = (geo, m, sx, sy, sz, x, y, z) => { const o = new THREE.Mesh(geo, m); o.scale.set(sx, sy, sz); o.position.set(x, y, z); o.castShadow = true; g.add(o); return o; };
+  const d = VT[type], g = new THREE.Group(), bd = new THREE.Group(), col = colOver != null ? colOver : d.col, L = d.len, body = mat(col), dark = mat(0x22252b), glass = mat(0x9fd0ef), chrome = mat(0xdfe5ee);
+  g.add(bd); g.userData.tilt = bd;
+  const P = (geo, m, sx, sy, sz, x, y, z) => { const o = new THREE.Mesh(geo, m); o.scale.set(sx, sy, sz); o.position.set(x, y, z); o.castShadow = true; bd.add(o); return o; };
   const wheels = [];
-  if (d.kind === 'bici' || d.kind === 'moto') {
+  if (CARD && CARM[type]) {
+    const G = carGeo(CARM[type], type === 'cc' ? 0x16244a : type === 'gdf' ? 0x5f6f36 : col), s = L / G.len, m = new THREE.Group();
+    m.scale.setScalar(s); m.position.set(0, -G.minY * s, -G.zc * s); bd.add(m);
+    const b = new THREE.Mesh(G.body, CARMAT); b.castShadow = true; m.add(b);
+    for (const w of G.wheels) { const o = new THREE.Mesh(w.g, WHMAT); o.position.set(w.c[0], w.c[1], w.c[2]); o.castShadow = true; m.add(o); wheels.push(o); }
+    if (d.pol) g.userData.bar = P(GEO.box, mat(0x2a6bff, { emissive:0x0a1a66 }), .95, .14, .32, 0, G.h * s - .02, -.05 * L);
+  } else if (d.kind === 'bici' || d.kind === 'moto') {
     const r = d.kind === 'bici' ? .34 : .3;
     wheels.push(P(GEO.wheel, dark, .12, r * 2, r * 2, 0, r, L * .36), P(GEO.wheel, dark, .12, r * 2, r * 2, 0, r, -L * .36));
     if (d.kind === 'moto') { P(GEO.box, body, .5, .45, L * .75, 0, .65, -.05); P(GEO.box, dark, .4, .15, .7, 0, .95, -.25); P(GEO.box, body, .45, .6, .2, 0, .9, .62); }
@@ -254,17 +287,18 @@ function mkVeh(type, colOver) {
 }
 
 /* ---------- giorno e notte ---------- */
-const SKY_D = new THREE.Color(0x8fd3ff), SKY_N = new THREE.Color(0x0d1630), SKY_S = new THREE.Color(0xff9a6a), _sky = new THREE.Color();
+const SKY_W = new THREE.Color(0xf4fbff), SKY_D = new THREE.Color(0x8fd3ff), SKY_N = new THREE.Color(0x0d1630), SKY_S = new THREE.Color(0xff9a6a), _sky = new THREE.Color();
 let nightK = 0;
 function dayLight() {
-  if (P.inside) { R.scene.background.setHex(0x1a1420); R.scene.fog.color.setHex(0x1a1420); R.hemi.intensity = .6; R.hemi.color.setHex(0xfff1d6); R.sun.intensity = .5; R.sun.color.setHex(0xfff1d6); R.sun.position.set(P.x + 6, 30, P.z + 10); R.sun.target.position.set(P.x, 0, P.z); $('night').style.opacity = 0; return; }
+  if (P.inside) { R.sky.visible = false; R.scene.background.setHex(0x1a1420); R.scene.fog.color.setHex(0x1a1420); R.hemi.intensity = .6; R.hemi.color.setHex(0xfff1d6); R.sun.intensity = .5; R.sun.color.setHex(0xfff1d6); R.sun.position.set(P.x + 6, 30, P.z + 10); R.sun.target.position.set(P.x, 0, P.z); $('night').style.opacity = 0; return; }
   const t = S ? S.t : 600, el = Math.sin(Math.PI * (t - 330) / 900), day = clamp(el * 2.2 + .15, 0, 1);
   nightK = 1 - day;
   const dusk = clamp(1 - Math.abs(el) * 4, 0, 1) * (el > -.1 ? 1 : 0);
   _sky.copy(SKY_N).lerp(SKY_D, day).lerp(SKY_S, dusk * .45);
-  R.scene.background.copy(_sky); R.scene.fog.color.copy(_sky);
-  R.hemi.intensity = .25 + day * .55; R.hemi.color.setHex(day > .5 ? 0xdff2ff : 0x8fa6ff);
-  R.sun.intensity = .12 + day * .95; R.sun.color.setHex(dusk > .3 ? 0xffb27a : day > .2 ? 0xfff1d6 : 0x9fb4ff);
+  R.scene.background.copy(_sky); R.scene.fog.color.copy(_sky); R.sky.visible = true; R.sky.position.copy(R.cam.position);
+  R.skyU.bot.value.copy(_sky).lerp(SKY_W, day * .45); R.skyU.top.value.copy(_sky).multiplyScalar(.72 + nightK * .2);
+  R.hemi.intensity = .22 + day * .46; R.hemi.color.setHex(day > .5 ? 0xdff2ff : 0x8fa6ff);
+  R.sun.intensity = .12 + day * 1.08; R.sun.color.setHex(dusk > .3 ? 0xffb27a : day > .2 ? 0xfff1d6 : 0x9fb4ff);
   const az = (t / 1440) * Math.PI * 2, X = P.x, Z = P.z;
   R.sun.position.set(X + Math.cos(az) * 60, 30 + Math.max(el, .25) * 80, Z + Math.sin(az) * 40 + 30); R.sun.target.position.set(X, 0, Z);
   const ng = nightK > .45 ? 1 : 0;
@@ -276,6 +310,7 @@ function dayLight() {
 /* ---------- telecamera che segue il giocatore (o il mezzo) ---------- */
 const camT = new THREE.Vector3(), camP = new THREE.Vector3();
 let camDist = 8, lastLook = 0, camHL = 0;
+let camLA = 0;
 function updCamera(dt) {
   const v = P.veh, tx = v ? v.x : P.x, tz = v ? v.z : P.z;
   if (v && Math.abs(v.spd) > 2 && performance.now() - lastLook > 1200 && look.id == null) CY += angDiff(CY, v.spd > 0 ? v.a : v.a + Math.PI) * Math.min(1, dt * 2.2);
@@ -284,7 +319,9 @@ function updCamera(dt) {
   const want = (v ? (VT[v.type].kind === 'bici' || VT[v.type].kind === 'moto' ? 9.5 : 12.5) : 8.6) * camZoom * opt.cam;
   camDist = lerp(camDist, want, Math.min(1, dt * 3));
   const h = camDist * .64, fx = Math.sin(CY), fz = Math.cos(CY);
-  camT.set(tx, 1.4, tz);
+  const vk = v ? clamp(Math.abs(v.spd) / VT[v.type].v, 0, 1) : 0, la = v ? clamp(v.spd * .3, -3, 7) : 0;
+  camLA = lerp(camLA, la, Math.min(1, dt * 2)); camT.set(tx + Math.sin(v ? v.a : 0) * camLA, 1.4, tz + Math.cos(v ? v.a : 0) * camLA);
+  const fov = 58 + vk * 9; if (Math.abs(R.cam.fov - fov) > .05) { R.cam.fov = lerp(R.cam.fov, fov, Math.min(1, dt * 2)); R.cam.updateProjectionMatrix(); }
   let lift = 0; for (let k = 1; k <= 8; k++) { const s = camDist * k / 8, b = hitBld(tx - fx * s, tz - fz * s, .5); if (b && !b.tree) { const need = (b.h + (b.roof === 'tile' ? Math.min(b.w, b.d) * .32 : 1) + 1.2 - 1.4) / (k / 8) - h; if (need > lift) lift = need; } }
   camHL = lerp(camHL, Math.min(lift, camDist * 2.2), Math.min(1, dt * 4));
   const d = camDist * (1 - Math.min(.45, camHL / camDist * .25));

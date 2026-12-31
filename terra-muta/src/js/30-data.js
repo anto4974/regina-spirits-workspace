@@ -35,10 +35,11 @@ const VT = {
   furgone:   { n:'Furgone',           e:'🚐', p:11000,  v:20, acc:6,  turn:1.6, kind:'van',  len:4.8, col:0xeef3f8, val:1200 },
   suv:       { n:'SUV',               e:'🚙', p:38000,  v:28, acc:10, turn:1.7, kind:'suv',  len:4.6, col:0x1f2a44, val:4000 },
   sportiva:  { n:'Sportiva rossa',    e:'🏎️', p:160000, v:42, acc:16, turn:2.0, kind:'sport',len:4.3, col:0xd8202a, val:15000 },
+  taxi:      { n:'Taxi',              e:'🚕', p:0,      v:25, acc:9,  turn:1.9, kind:'auto', len:4.3, col:0xe8df73, val:1500 },
   cc:        { n:'Gazzella dei Carabinieri', e:'🚓', p:0, v:31, acc:13, turn:2.0, kind:'auto', len:4.4, col:0x16244a, val:0, pol:1 },
   gdf:       { n:'Auto della Finanza', e:'🚔', p:0, v:26, acc:9, turn:1.8, kind:'auto', len:4.4, col:0x6f7f3a, val:0, pol:2 }
 };
-const TRAFFIC = ['utilitaria', 'utilitaria', 'utilitaria', 'berlina', 'berlina', 'furgone', 'suv', 'ape', 'scooter', 'sportiva'];
+const TRAFFIC = ['utilitaria', 'utilitaria', 'utilitaria', 'berlina', 'berlina', 'taxi', 'furgone', 'suv', 'ape', 'scooter', 'sportiva'];
 const SHOPV = ['bici', 'scooter', 'ape', 'utilitaria', 'furgone', 'berlina', 'suv', 'sportiva'];
 
 /* carriere */

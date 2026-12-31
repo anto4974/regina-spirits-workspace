@@ -21,14 +21,16 @@ function moveVeh(v, dt) {
 }
 /* il giocatore guida */
 function driveP(v, dt) {
-  const d = VT[v.type]; let th = IN.my + IN.gas - IN.brake, st = IN.mx;
-  if (S.energy <= 0) th *= .6;
+  const d = VT[v.type]; let th0 = clamp(IN.my + IN.gas - IN.brake, -1, 1), st0 = IN.mx;
+  if (S.energy <= 0) th0 *= .6;
+  v.th = lerp(v.th || 0, th0, Math.min(1, dt * 7)); v.st = lerp(v.st || 0, st0, Math.min(1, dt * (Math.abs(st0) > Math.abs(v.st || 0) ? 5 : 9)));
+  const th = Math.abs(th0) < .02 && Math.abs(v.th) < .08 ? 0 : v.th, st = v.st;
   if (th > 0) v.spd += (v.spd < 0 ? d.acc * 2 : d.acc) * th * dt;
   else if (th < 0) v.spd += (v.spd > 0 ? -d.acc * 2.2 : -d.acc * .6) * -th * dt;
-  else v.spd *= Math.pow(.55, dt);
+  else v.spd *= Math.pow(.68, dt);
   v.spd = clamp(v.spd, -d.v * .35, d.v * (IN.run && d.kind === 'bici' ? 1.25 : 1));
   if (Math.abs(v.spd) < .05 && !th) v.spd = 0;
-  const k = clamp(Math.abs(v.spd) / 6, 0, 1) * Math.sign(v.spd);
+  const k = clamp(Math.abs(v.spd) / 5, 0, 1) * (1 - .4 * clamp(Math.abs(v.spd) / d.v, 0, 1)) * Math.sign(v.spd);
   v.a -= st * d.turn * k * dt;
   moveVeh(v, dt);
 }
@@ -158,13 +160,17 @@ function updPolice(dt) {
 
 /* ---------- il giocatore a piedi ---------- */
 function updPlayer(dt) {
-  if (P.veh) { P.x = P.veh.x; P.z = P.veh.z; P.a = P.veh.a; P.spd = 0; return; }
+  if (P.veh) { P.x = P.veh.x; P.z = P.veh.z; P.a = P.veh.a; P.spd = 0; P.vx = P.vz = 0; return; }
   let mx = IN.mx, my = IN.my; const l = Math.hypot(mx, my); if (l > 1) { mx /= l; my /= l; }
   const tired = S.energy <= 0, run = IN.run && !tired, base = tired ? 2.2 : run ? 6.4 : 3.4;
   const fx = Math.sin(CY), fz = Math.cos(CY), rx = -Math.cos(CY), rz = Math.sin(CY);
   const vx = (fx * my + rx * mx) * base, vz = (fz * my + rz * mx) * base;
-  if (HOLD && HOLD.lock) { P.spd = 0; return; }
-  if (Math.hypot(vx, vz) > .1) { P.a += angDiff(P.a, Math.atan2(vx, vz)) * Math.min(1, dt * 12); P.x += vx * dt; P.z += vz * dt; P.spd = Math.hypot(vx, vz); if (run) S.energy -= dt * .05; } else P.spd = 0;
+  if (HOLD && HOLD.lock) { P.spd = 0; P.vx = P.vz = 0; return; }
+  const want = Math.hypot(vx, vz), now = Math.hypot(P.vx || 0, P.vz || 0), k = Math.min(1, dt * (want > now ? 8 : 12));
+  P.vx = lerp(P.vx || 0, vx, k); P.vz = lerp(P.vz || 0, vz, k);
+  const sp = Math.hypot(P.vx, P.vz);
+  if (want > .1) P.a += angDiff(P.a, Math.atan2(vx, vz)) * Math.min(1, dt * 10);
+  if (sp > .12) { P.x += P.vx * dt; P.z += P.vz * dt; P.spd = sp; if (run && want > .1) S.energy -= dt * .05; } else { P.spd = 0; if (want < .1) P.vx = P.vz = 0; }
   const o = { x:P.x, z:P.z }; pushOut(o, .38); for (const v of VEHS) { const r = vR(v) + .45, d = dist(o.x, o.z, v.x, v.z); if (d < r && d > .01) { o.x = v.x + (o.x - v.x) / d * r; o.z = v.z + (o.z - v.z) / d * r; } }
   P.x = o.x; P.z = o.z;
 }

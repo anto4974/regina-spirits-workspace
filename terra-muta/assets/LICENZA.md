@@ -9,3 +9,4 @@ Scaricati dalla cartella condivisa dall'autore, senza modifiche.
 - KayKit Adventurers, Skeletons, Character Animations, Dungeon Pack — Kay Lousberg, www.kaylousberg.com (file `kk_*`, `an_*`, `w_*`, `dg_*`)
 - Quaternius Modular Sci-Fi MegaKit, Downtown City MegaKit, Medieval Village MegaKit (versioni Standard gratuite) — quaternius.com (file `sf_*`, `ct_*`, `mv_*`)
 - Le texture sono state rimpicciolite e convertite in `tex/`; i modelli sono stati convertiti in glTF `.json` con i dati incorporati.
+- Auto (`cars.json`): "Low Poly Cars" (Car Pack) di Quaternius su OpenGameArt — https://opengameart.org/content/lowpoly-cars — CC0. Convertite in un JSON compatto con i colori della tavolozza nei vertici.
