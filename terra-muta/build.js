@@ -24,8 +24,9 @@ fs.mkdirSync(path.join(__dirname, 'www'), { recursive: true });
 fs.writeFileSync(path.join(__dirname, 'www', 'index.html'), html);
 fs.copyFileSync(path.join(__dirname, 'node_modules', 'three', 'build', 'three.min.js'), path.join(__dirname, 'www', 'three.min.js'));
 for (const [f, d] of [['loaders/GLTFLoader.js', 'GLTFLoader.js'], ['utils/SkeletonUtils.js', 'SkeletonUtils.js']]) fs.copyFileSync(path.join(__dirname, 'node_modules', 'three', 'examples', 'js', f), path.join(__dirname, 'www', d));
+/* solo i modelli che usa il gioco (i pacchetti del vecchio gioco a livelli restano in assets/ ma non finiscono nell'app) */
+const USED = ['Characters_Lis_SingleWeapon', 'Characters_Matt_SingleWeapon', 'Characters_Sam', 'Characters_Shaun'];
+fs.rmSync(path.join(__dirname, 'www', 'assets'), { recursive: true, force: true });
 fs.mkdirSync(path.join(__dirname, 'www', 'assets'), { recursive: true });
-for (const f of fs.readdirSync(path.join(__dirname, 'assets'))) if (f.endsWith('.gltf')) fs.copyFileSync(path.join(__dirname, 'assets', f), path.join(__dirname, 'www', 'assets', f.replace('.gltf', '.json'))); // il glTF è JSON: servito con questa estensione
-for (const f of fs.readdirSync(path.join(__dirname, 'assets'))) if (f.endsWith('.json')) fs.copyFileSync(path.join(__dirname, 'assets', f), path.join(__dirname, 'www', 'assets', f));
-fs.mkdirSync(path.join(__dirname, 'www', 'assets', 'tex'), { recursive: true }); for (const f of fs.readdirSync(path.join(__dirname, 'assets', 'tex'))) fs.copyFileSync(path.join(__dirname, 'assets', 'tex', f), path.join(__dirname, 'www', 'assets', 'tex', f));
+for (const n of USED) fs.copyFileSync(path.join(__dirname, 'assets', n + '.gltf'), path.join(__dirname, 'www', 'assets', n + '.json')); // il glTF è JSON: servito con questa estensione
 console.log('montato: src/game.html (' + Math.round(page.length / 1024) + ' KB) e www/');
