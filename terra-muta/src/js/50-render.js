@@ -77,7 +77,7 @@ function buildWorld() {
   /* terreno, fiume, argine */
   flat(G, -900, -172, 900, 900, 0, 0x7cc35a);
   flat(G, -900, -176, 900, -172, -.05, 0xd8c08a);
-  for (const f of W.fields) { if (f.t === 'pomodori') { flat(G, f.x0, f.z0, f.x1, f.z1, .02, f.c); continue; } let z = f.z0, k = 0; while (z < f.z1) { const z2 = Math.min(z + 6, f.z1); flat(G, f.x0, z, f.x1, z2, .02, shade(f.c, k++ % 2 ? .93 : 1)); z = z2; } }
+  for (const f of W.fields) { if (f.t !== 'campo') { flat(G, f.x0, f.z0, f.x1, f.z1, f.t === 'terra' ? .03 : .02, f.c); continue; } let z = f.z0, k = 0; while (z < f.z1) { const z2 = Math.min(z + 6, f.z1); flat(G, f.x0, z, f.x1, z2, .02, shade(f.c, k++ % 2 ? .93 : 1)); z = z2; } }
   flat(G, 145, -125, 300, 150, .015, 0xb3b1a6); flat(G, 214, -3, 286, 30, .025, 0xa5a39a);
   for (const L of W.loops) flat(G, L.x0 + 4.5, L.z0 + 4.5, L.x1 - 4.5, L.z1 - 4.5, .05, L.city ? 0xc9c6bf : 0xdcd3c0);
   const P = W.piazza; for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) flat(G, P.x0 + 4.5 + i * 6.375, P.z0 + 4.5 + j * 6.375, P.x0 + 4.5 + (i + 1) * 6.375, P.z0 + 4.5 + (j + 1) * 6.375, .06, (i + j) % 2 ? 0xe8d6b4 : 0xdcc6a0);
@@ -110,7 +110,7 @@ function buildWorld() {
   const tomatoes = new THREE.InstancedMesh(GEO.sph, mat(0xe8322a), W.plants.length * 2); W.plants.forEach((p, i) => { for (let k = 0; k < 2; k++) { M4.compose(V.set(p.x + (k ? .35 : -.3), .6 + k * .15, p.z + (k ? -.2 : .3)), Q.identity(), Sx.set(.22, .22, .22)); tomatoes.setMatrixAt(i * 2 + k, M4); } }); sc.add(tomatoes);
 
   /* icone sospese sui posti importanti */
-  const IC = { casa:['🏠', 'CASA'], bar:['☕', 'BAR'], tano:['🕶️', ''], banca:['🏦', 'BANCA'], posta:['📦', 'POSTE'], vestiti:['👕', 'MODA'], caserma:['🚓', ''], fabbrica:['🏭', 'LAVORO'], conc:['🚗', 'AUTO'], sfascia:['🔩', 'ROTTAMI'], caporale:['🍅', 'CAMPI'] };
+  const IC = { casa:['🏠', 'CASA'], bar:['☕', 'BAR'], tano:['🕶️', ''], banca:['🏦', 'BANCA'], posta:['📦', 'POSTE'], vestiti:['👕', 'MODA'], caserma:['🚓', ''], fabbrica:['🏭', 'LAVORO'], conc:['🚗', 'AUTO'], sfascia:['🔩', 'ROTTAMI'], caporale:['🍅', 'CAMPI'], cantiere:['🧱', 'CANTIERE'], pesca:['🎣', 'PESCA'], pescheria:['🐟', 'PESCE'], taxi:['🚕', 'TAXI'], gratta:['🎟️', ''] };
   for (const p of W.pois) { if (!IC[p.k]) continue; if (p.k === 'tano') continue; const s = sprite(bubbleTex(IC[p.k][0], IC[p.k][1]), 1.7); s.position.set(p.x, 4.6, p.z); sc.add(s); R.icons.push(s); }
   for (const l of W.lots) { const s = new THREE.Group(); s.position.set(l.x, 0, l.z); sc.add(s); R.lotS[l.id] = s; }
   updLots();
@@ -163,6 +163,10 @@ function buildProp(B, p) {
     add(GEO.cyl, st, 5.6, .8, 5.6, .4); add(GEO.cyl, wa, 5, .1, 5, .78); add(GEO.cyl, st, .6, 2.4, .6, 1.2); add(GEO.cyl, st, 2, .25, 2, 2.4); add(GEO.cyl, wa, 1.7, .08, 1.7, 2.55); add(GEO.sph, st, .5, .7, .5, 2.9);
     W.blds.push({ x:p.x, z:p.z, w:5, d:5, h:1, tree:1 }); }
   else if (p.t === 'pallet') { box(B, p.x - .7, 0, p.z - .6, p.x + .7, .2, p.z + .6, 0xb88a5a); box(B, p.x - .6, .2, p.z - .5, p.x + .6, 1.1, p.z + .5, 0xc9a26b); box(B, p.x - .55, 1.1, p.z - .45, p.x + .1, 1.6, p.z + .1, 0xe0503a); }
+  else if (p.t === 'mattoni') { for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) box(B, p.x - 1.6 + i * 1.1, 0, p.z - 1 + j * 1.1, p.x - .6 + i * 1.1, .7 + (i + j) % 2 * .35, p.z - .1 + j * 1.1, 0xc0563a); box(B, p.x + 2, 0, p.z - .6, p.x + 3.2, .6, p.z + .6, 0xb9b2a5); W.blds.push({ x:p.x, z:p.z, w:3.4, d:2.2, h:1, tree:1 }); }
+  else if (p.t === 'impalcatura') { for (let x = 51.5; x <= 68.5; x += 4.25) box(B, x - .06, 0, p.z - .06, x + .06, 9.5, p.z + .06, 0xd9d4c4); for (let y = 2.5; y < 10; y += 3) box(B, 51.4, y, p.z - .5, 68.6, y + .12, p.z + .5, 0xc9a26b); }
+  else if (p.t === 'pontile') { box(B, p.x - 1.4, .25, p.z - 7, p.x + 1.4, .45, p.z + 2, 0x9b6b3c); for (const [dx, dz] of [[-1.3, -6.8], [1.3, -6.8], [-1.3, -3], [1.3, -3]]) box(B, p.x + dx - .12, -1, p.z + dz - .12, p.x + dx + .12, .9, p.z + dz + .12, 0x6b4428); box(B, p.x + .5, .45, p.z - 6.2, p.x + 1.1, .8, p.z - 5.6, 0x3a6ea5); }
+  else if (p.t === 'taxi') { box(B, p.x - .08, 0, p.z - .08, p.x + .08, 3, p.z + .08, 0x30343c); box(B, p.x - .9, 2.4, p.z - .1, p.x + .9, 3.1, p.z + .1, 0xffc53d); }
   else if (p.t === 'rottame') { const c = spick([0x8a6a52, 0x6f7a86, 0x9a5a3a, 0x7a7a6a]); box(B, p.x - 1.9, 0, p.z - .9, p.x + 1.9, .9, p.z + .9, c); box(B, p.x - 1, .9, p.z - .8, p.x + .8, 1.5, p.z + .8, shade(c, .8)); W.blds.push({ x:p.x, z:p.z, w:3.8, d:1.8, h:1.5, tree:1 }); }
 }
 /* insegne dei lotti: VENDESI oppure il nome della tua attività */

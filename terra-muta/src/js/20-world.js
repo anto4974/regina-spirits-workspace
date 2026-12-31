@@ -140,6 +140,29 @@ function genWorld() {
   for (let i = W.blds.length - 2; i >= 0; i--) { const b = W.blds[i]; if (b.city && b.kind === 'casa' && Math.abs(b.x - 40) < 30 && Math.abs(b.z - 270) < 25) W.blds.splice(i, 1); }
   lot('palazzo', bldAt(-40, 200, ['casa']));
   lot('ristorante', bldAt(40, 200, ['casa']));
+  /* nuove attività */
+  lot('gelateria', addBld(48, 6, 4, 3, 2.6, { face:'s', kind:'stand', roof:'tent', rc:0xff9ad5, col:0xfff3e0, win:false }));
+  lot('distributore', addBld(182, 25, 10, 8, 4.5, { face:'s', col:0xeef3f8, roof:'flat' }));
+  lot('autolavaggio', addBld(235, 58, 14, 10, 5, { face:'n', col:0x9fd0ef, roof:'flat' }));
+  lot('discoteca', addBld(265, -60, 22, 16, 8, { face:'w', col:0x3b2a55, roof:'flat' }));
+  lot('edile', addBld(95, 140, 10, 8, 6, { face:'w', col:0xe6c27a }));
+  lot('hotel', bldAt(-40, 262, ['casa']));
+  /* cantiere: si porta la roba dal mucchio all'impalcatura */
+  addBld(60, 140, 18, 12, 9, { face:'s', kind:'cantiere', col:0xb9b2a5, roof:'flat', win:false, name:'Cantiere' });
+  W.fields.push({ x0:34, x1:86, z0:128, z1:160, c:0x9b8565, t:'terra' });
+  W.cantiere = { pile:{ x:40, z:152 }, drops:[{ x:53, z:148 }, { x:60, z:148 }, { x:67, z:148 }] };
+  W.props.push({ t:'mattoni', x:40, z:152 }, { t:'impalcatura', x:60, z:146.6 });
+  poi('cantiere', 44, 150, 2.6);
+  /* pesca sul Po e pescheria in piazza */
+  W.props.push({ t:'pontile', x:-30, z:-170 });
+  poi('pesca', -30, -170, 2.4);
+  const pesc = addBld(36, 4, 4, 2.6, 2.4, { face:'s', kind:'stand', roof:'tent', rc:0x4fb3ff, col:0xeef3f8, win:false, name:'Pescheria' });
+  poi('pescheria', pesc.door.x, pesc.door.z, 2.2);
+  /* posteggio dei taxi in città */
+  W.props.push({ t:'taxi', x:9, z:170 });
+  poi('taxi', 9, 172, 4);
+  /* gratta e vinci in tabaccheria */
+  const tab = W.blds.find(b => b.name === 'Tabaccheria'); if (tab) { const f = tab.face, o = f === 'n' || f === 's' ? [2.6, 0] : [0, 2.6]; poi('gratta', tab.door.x + o[0], tab.door.z + o[1], 1.5, { b:tab }); }
   W.blds.forEach((b, i) => b.id = i);
   const villa = addBld(-60, -128, 16, 12, 7, { face:'s', kind:'lotto', col:0xfff3e0, rc:0x8a3d22 });
   const vl = { id:'L' + W.lots.length, biz:'villa', b:villa, x:villa.door.x, z:villa.door.z }; W.lots.push(vl); poi('lotto', vl.x, vl.z, 2.6, { lot:vl });
@@ -147,7 +170,7 @@ function genWorld() {
   /* campi, pioppi e lampioni */
   const F = [[-300, -125, -140, 30, 0xd9c35a], [-300, -125, 50, 170, 0x9ec95a], [-110, 120, 115, 160, 0xd9c35a], [130, 190, -140, 30, 0x86b84a], [-300, -140, 190, 320, 0x9ec95a], [140, 320, 160, 320, 0xd9c35a], [-110, 300, -140, -95, 0xb9d36a]];
   for (const [x0, x1, z0, z1, c] of F) W.fields.push({ x0, x1, z0, z1, c, t:'campo' });
-  for (let x = -300; x <= 300; x += 9) { if (Math.abs(x) % 120 < 10) continue; W.trees.push({ x, z:-158, s:1.2 + srnd() * .5, t:'pioppo' }); }
+  for (let x = -300; x <= 300; x += 9) { if (Math.abs(x) % 120 < 10 || Math.abs(x + 30) < 8) continue; W.trees.push({ x, z:-158, s:1.2 + srnd() * .5, t:'pioppo' }); }
   for (let z = -140; z <= 30; z += 10) W.trees.push({ x:-193, z, s:1.1 + srnd() * .4, t:'pioppo' });
   for (let z = -140; z <= 30; z += 10) W.trees.push({ x:207, z, s:1.1 + srnd() * .4, t:'pioppo' });
   for (let i = 0; i < 60; i++) { const x = -300 + srnd() * 600, z = -140 + srnd() * 460; if (onRoad(x, z, 6) || hitBld(x, z, 6) || (x > -130 && x < 130 && z > -90 && z < 110) || (x > -90 && x < 90 && z > 170)) continue; W.trees.push({ x, z, s:.9 + srnd() * .6, t:srnd() < .5 ? 'tondo' : 'pioppo' }); }

@@ -45,7 +45,7 @@ function tutText() { const p = S.path;
 /* ---------- minimappa (gira con la visuale) ---------- */
 const mmc = $('mm').getContext('2d');
 let mmT = 0;
-function poiCol(k) { return { casa:'#ffc53d', bar:'#8b5a2b', tano:'#222', banca:'#4fb3ff', posta:'#ffd84a', vestiti:'#d94a8c', caserma:'#1c2a5a', fabbrica:'#9fa8b3', conc:'#eef3f8', sfascia:'#8a7b6a', caporale:'#e8322a', lotto:'#7af0a3', cassa:'#ff8a3d' }[k] || '#fff'; }
+function poiCol(k) { return { casa:'#ffc53d', bar:'#8b5a2b', tano:'#222', banca:'#4fb3ff', posta:'#ffd84a', vestiti:'#d94a8c', caserma:'#1c2a5a', fabbrica:'#9fa8b3', conc:'#eef3f8', sfascia:'#8a7b6a', caporale:'#e8322a', lotto:'#7af0a3', cassa:'#ff8a3d', cantiere:'#c0563a', pesca:'#3a6ea5', pescheria:'#4fb3ff', taxi:'#ffc53d', gratta:'#a77bff' }[k] || '#fff'; }
 function drawMinimap(dt) {
   mmT -= dt; if (mmT > 0) return; mmT = .08;
   const c = mmc, cx = 70, k = .75, px = P.x, pz = P.z, co = Math.cos(CY), si = Math.sin(CY);
@@ -82,14 +82,14 @@ function drawMap() {
   for (const r of W.roads) { c.fillStyle = '#e8e2d0'; c.fillRect(r.x0, r.z0, r.x1 - r.x0, r.z1 - r.z0); }
   for (const b of W.blds) { if (b.tree) continue; c.fillStyle = b.kind === 'casa' ? '#b7a78d' : b.kind === 'lotto' ? '#ffd27a' : '#e6c27a'; c.fillRect(b.x - b.w / 2, b.z - b.d / 2, b.w, b.d); }
   c.font = 'bold ' + Math.round(13 / s) + 'px Nunito, Arial'; c.textAlign = 'center';
-  const IC = { casa:'🏠', bar:'☕', tano:'🕶️', banca:'🏦', posta:'📦', vestiti:'👕', caserma:'🚓', fabbrica:'🏭', conc:'🚗', sfascia:'🔩', caporale:'🍅', cassa:'🏪' };
+  const IC = { casa:'🏠', bar:'☕', tano:'🕶️', banca:'🏦', posta:'📦', vestiti:'👕', caserma:'🚓', fabbrica:'🏭', conc:'🚗', sfascia:'🔩', caporale:'🍅', cassa:'🏪', cantiere:'🧱', pesca:'🎣', pescheria:'🐟', taxi:'🚕', gratta:'🎟️' };
   for (const p of W.pois) { if (p.k === 'lotto') { const own = S.biz[p.lot.id]; c.fillText((own ? '✅' : '🏷️') + BIZ[own ? own.k : p.lot.biz].e, p.x, p.z); continue; } c.fillText(IC[p.k] || '•', p.x, p.z); }
   c.font = 'bold ' + Math.round(16 / s) + 'px Lilita One, Arial'; c.fillStyle = '#0e1220';
   for (const [t, x, z] of [['POMPONESCO', 0, -95], ['FIUME PO', 0, -185], ['ZONA INDUSTRIALE', 245, 160], ['VIADANA', 0, 165], ['CASCINA', -240, 140]]) c.fillText(t, x, z);
   const t = jobTarget(); if (t) { c.fillStyle = '#ffc53d'; c.beginPath(); c.arc(t.x, t.z, 7 / s * 1.4, 0, 7); c.fill(); }
   if (S.wp) { c.fillStyle = '#4fb3ff'; c.beginPath(); c.arc(S.wp.x, S.wp.z, 8 / s * 1.4, 0, 7); c.fill(); }
   c.save(); c.translate(P.x, P.z); c.rotate(-P.a + Math.PI); c.fillStyle = '#fff'; c.strokeStyle = '#0e1220'; c.lineWidth = 2 / s; const k = 9 / s; c.beginPath(); c.moveTo(0, -k); c.lineTo(k * .7, k * .7); c.lineTo(0, k * .35); c.lineTo(-k * .7, k * .7); c.closePath(); c.fill(); c.stroke(); c.restore();
-  $('mapLeg').innerHTML = '🏠 casa · ☕ bar (e Zio Tano sul retro) · 🏦 banca · 📦 posta · 🏭 fabbrica · 🍅 campi · 🚗 autosalone · 🔩 sfasciacarrozze · 👕 vestiti · 🚓 caserma · 🏪 negozi · 🏷️ attività in vendita · ✅ le tue';
+  $('mapLeg').innerHTML = '🏠 casa · ☕ bar (e Zio Tano sul retro) · 🏦 banca · 📦 posta · 🏭 fabbrica · 🍅 campi · 🧱 cantiere · 🎣 pesca · 🐟 pescheria · 🚕 taxi · 🎟️ gratta e vinci · 🚗 autosalone · 🔩 sfasciacarrozze · 👕 vestiti · 🚓 caserma · 🏪 negozi · 🏷️ attività in vendita · ✅ le tue';
 }
 (() => { const m = $('mapC'), pts = new Map();
   m.addEventListener('pointerdown', e => { pts.set(e.pointerId, [e.clientX, e.clientY]); MV.moved = 0; m.setPointerCapture(e.pointerId); });
@@ -106,7 +106,7 @@ function drawMap() {
 let phTab = 'home';
 function openPhone(tab) { if (topScreen() && $('phone').hidden) return; if (tab) phTab = tab; $('phone').hidden = false; phoneUI(); }
 function phoneUI() {
-  const tabs = [['home', '💶 Soldi'], ['biz', '🏪 Attività'], ['car', '⭐ Carriere'], ['goals', '🏆 Obiettivi'], ['garage', '🚗 Mezzi']];
+  const tabs = [['home', '💶 Soldi'], ['biz', '🏪 Attività'], ['car', '⭐ Carriere'], ['jobs', '🛠️ Lavori'], ['goals', '🏆 Obiettivi'], ['garage', '🚗 Mezzi']];
   let h = '<div class="tabs">' + tabs.map(([k, n]) => '<button data-t="' + k + '" class="' + (phTab === k ? 'on' : '') + '">' + n + '</button>').join('') + '<button data-t="x">✕</button></div>';
   if (phTab === 'home') {
     h += '<h2>📱 ' + (S.look === 'lis' ? 'Lisa' : S.look === 'matt' ? 'Antonio' : S.look === 'sam' ? 'Sam' : 'Shaun') + '</h2><div class="kr"><span>Contanti</span><b>' + eur(S.cash) + '</b></div><div class="kr"><span>In banca</span><b>' + eur(S.bank) + '</b></div><div class="kr"><span>Patrimonio totale</span><b>' + eur(worth(S)) + '</b></div>';
@@ -125,6 +125,9 @@ function phoneUI() {
     h += card('💼', 'Imprenditore', ir, R_IMP, iw, eur(R_IMP[Math.min(ir + 1, R_IMP.length - 1)][1]) + ' di patrimonio', 'Compra attività, scegli se lavorare in regola o in nero. Patrimonio: ' + eur(iw) + '.');
     h += card('🕶️', 'Mafioso', m, R_MAF, S.maf.resp, Math.floor(S.maf.resp) + '/' + (R_MAF[m + 1] || [0, 0])[1] + ' rispetto', S.maf.met ? 'Zio Tano ti dà lavoretti sul retro del Bar Sport. Da Capodecina nessuno ti chiede il pizzo; da Boss lo incassi tu da tutto il paese.' : 'Fatti un nome in strada (almeno 2 colpi), poi bussa sul retro del Bar Sport.');
     h += '</div>';
+  } else if (phTab === 'jobs') {
+    const J = [['bar', '☕ Cameriere al Bar Sport', '6 € a tavolo + mance · in nero', '6–24'], ['caporale', '🍅 Raccolta pomodori', '16–20 € ogni 8 piante · in nero', '6–18'], ['cantiere', '🧱 Manovale in cantiere', '7 € a viaggio + 10 € a fine giornata · in nero', '7–17'], ['posta', '📦 Corriere per le Poste', '10 € + distanza a pacco', '8–19'], ['fabbrica', '🏭 Operaio in fabbrica', eur(opRate()) + ' a bancale · regolare, con promozioni', 'inizio 6–14'], ['taxi', '🚕 Tassista', '12 € + distanza + mance · serve un\'auto', 'sempre'], ['pesca', '🎣 Pesca sul Po', '4–70 € a pesce, vendi in pescheria', '5–21'], ['gratta', '🎟️ Gratta e vinci', '5 € a biglietto… e speri', 'sempre']];
+    h += '<h2>🛠️ Lavori</h2><p class="mute">Tocca "Segna" per mettere la destinazione sulla mappa. Nelle tue attività con tavoli (bar, gelateria, piadineria, pizzeria, ristorante) puoi anche lavorare tu per far salire l\'incasso del giorno.</p><div class="list">' + J.map(([k, n, pay, hr]) => '<div class="it"><div class="h"><span>' + n + '</span><button class="btn w" data-wp="' + k + '">Segna</button></div><div class="s">' + pay + ' · ore ' + hr + '</div></div>').join('') + '</div>';
   } else if (phTab === 'goals') {
     h += '<h2>🏆 Obiettivi</h2><div class="list">' + GOALS.map(([id, t]) => '<div class="it' + (S.goals[id] ? ' done' : '') + '"><div class="h"><span>' + t + '</span><span>' + (S.goals[id] ? '✅' : '') + '</span></div></div>').join('') + '</div>';
   } else if (phTab === 'garage') {
@@ -133,6 +136,7 @@ function phoneUI() {
   }
   const c = $('phC'); c.innerHTML = h;
   c.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { if (b.dataset.t === 'x') { $('phone').hidden = true; return; } phTab = b.dataset.t; phoneUI(); });
+  c.querySelectorAll('[data-wp]').forEach(b => b.onclick = () => { const p = W.pois.find(q => q.k === b.dataset.wp); S.wp = { x:p.x, z:p.z }; $('phone').hidden = true; toast('Destinazione segnata (pallino blu).'); });
   c.querySelectorAll('[data-call]').forEach(b => b.onclick = () => callVeh(+b.dataset.call));
   const q = $('phQuit'); if (q) q.onclick = () => { quitJob('Lavoro abbandonato.'); phoneUI(); };
   bindBiz(c, phoneUI);
@@ -163,7 +167,10 @@ function bindBiz(c, redraw) {
 /* ---------- i posti del paese ---------- */
 function openLot(l) {
   const own = S.biz[l.id];
-  if (own) { if (BIZ[own.k].casa) { openHome(); return; } dlg(BIZ[own.k].e + ' ' + BIZ[own.k].n, bizCard(l.id).replace('<div class="it">', '<div>'), [{ t:'Chiudi' }]); bindBiz($('dlgC'), () => { closeDlg(); openLot(l); }); return; }
+  if (own) { if (BIZ[own.k].casa) { openHome(); return; } const od = BIZ[own.k], ex = [];
+    if (od.tav) ex.push({ t:'🍽️ Lavora qui tu (più clienti, più incasso)', c:'b', fn:() => startOwn(l) });
+    if (od.ric) { const max = 1500 * own.lvl - (own.ric || 0), amt = Math.min(max, Math.floor(S.cash / 50) * 50); ex.push({ t:'🧺 Ricicla ' + eur(amt) + ' in contanti → ' + eur(amt * .85) + ' in banca', c:'p', dis:amt < 50, fn:() => { S.cash -= amt; S.bank += Math.round(amt * .85); own.ric = (own.ric || 0) + amt; bumpMoney(); notify('🧺 Riciclati ' + eur(amt) + '. Occhio: se passa la Finanza, conta come evasione.', 'y'); } }); }
+    dlg(od.e + ' ' + od.n, bizCard(l.id).replace('<div class="it">', '<div>') + (od.ric ? '<p class="mute">Riciclaggio: puoi far passare fino a ' + eur(1500 * own.lvl) + ' di contanti al giorno come incassi della lavanderia (ne perdi il 15%). Se arriva la Finanza, la metà conta come tasse evase.</p>' : ''), [...ex, { t:'Chiudi' }]); bindBiz($('dlgC'), () => { closeDlg(); openLot(l); }); return; }
   const d = BIZ[l.biz], can = S.cash + S.bank >= d.p;
   const info = d.casa ? '<p>Una villa con giardino sull\'argine del Po. Diventa casa tua: ci dormi e ti svegli lì.</p>' : '<p>Incasso stimato: <b>' + eur(d.r[0]) + ' – ' + eur(d.r[1]) + '</b> al giorno.' + (d.st ? ' Servono <b>' + d.st + ' dipendent' + (d.st > 1 ? 'i' : 'e') + '</b> (' + PAY_REG + ' €/g in regola, ' + PAY_NERO + ' €/g in nero).' : ' Ci stai tu, niente dipendenti.') + '</p><p class="mute">Dopo l\'acquisto scegli quanto dichiarare. In regola paghi il ' + Math.round(TAX * 100) + '% di tasse sull\'utile. In nero no, ma se passa la Finanza (1 possibilità su 100 al giorno) la multa è il doppio delle tasse evase.</p>';
   dlg('🏷️ Vendesi: ' + d.e + ' ' + d.n, '<p class="big">' + eur(d.p) + '</p>' + info + (can ? '' : '<p class="red">Ti mancano ' + eur(d.p - S.cash - S.bank) + ' (contanti + banca).</p>'),

@@ -2,16 +2,22 @@
 /* attività in vendita: prezzo, incasso al giorno (min-max), dipendenti necessari */
 const BIZ = {
   bancarella:   { n:'Bancarella di frutta e verdura', e:'🍅', p:300,    r:[45, 95],      st:0 },
-  piadineria:   { n:'Chiosco piadine e gelati',      e:'🌯', p:1200,   r:[130, 220],    st:1 },
-  bar:          { n:'Bar',                            e:'☕', p:4000,   r:[380, 600],    st:2 },
-  lavanderia:   { n:'Lavanderia a gettoni',           e:'🧺', p:7000,   r:[420, 640],    st:1 },
-  pizzeria:     { n:'Pizzeria',                       e:'🍕', p:12000,  r:[850, 1300],   st:3 },
-  ristorante:   { n:'Ristorante',                     e:'🍝', p:18000,  r:[1200, 1800],  st:4 },
+  piadineria:   { n:'Chiosco piadine e gelati',      e:'🌯', p:1200,   r:[130, 220],    st:1, tav:1 },
+  bar:          { n:'Bar',                            e:'☕', p:4000,   r:[380, 600],    st:2, tav:1 },
+  lavanderia:   { n:'Lavanderia a gettoni',           e:'🧺', p:7000,   r:[420, 640],    st:1, ric:1 },
+  pizzeria:     { n:'Pizzeria',                       e:'🍕', p:12000,  r:[850, 1300],   st:3, tav:1 },
+  ristorante:   { n:'Ristorante',                     e:'🍝', p:18000,  r:[1200, 1800],  st:4, tav:1 },
   officina:     { n:'Officina meccanica',             e:'🔧', p:22000,  r:[1300, 1950],  st:3 },
   agricola:     { n:'Azienda agricola',               e:'🚜', p:35000,  r:[1900, 2900],  st:5 },
   supermercato: { n:'Supermercato',                   e:'🛒', p:80000,  r:[4200, 6200],  st:8 },
   palazzo:      { n:'Palazzo di uffici in affitto',   e:'🏢', p:160000, r:[6000, 8000],  st:1 },
   conserve:     { n:'Fabbrica di conserve',           e:'🏭', p:250000, r:[13000, 19000], st:20 },
+  gelateria:    { n:'Gelateria',                      e:'🍦', p:2500,   r:[230, 370],    st:1, tav:1 },
+  distributore: { n:'Distributore di benzina',        e:'⛽', p:9000,   r:[520, 820],    st:2 },
+  autolavaggio: { n:'Autolavaggio',                   e:'🧽', p:11000,  r:[580, 880],    st:2 },
+  discoteca:    { n:'Discoteca',                      e:'🪩', p:45000,  r:[2700, 4300],  st:6 },
+  edile:        { n:'Impresa edile',                  e:'🏗️', p:60000,  r:[3300, 5000],  st:10 },
+  hotel:        { n:'Hotel',                          e:'🏨', p:120000, r:[5200, 7400],  st:8 },
   villa:        { n:'Villa sul Po (casa tua)',        e:'🏡', p:120000, r:[0, 0],        st:0, casa:true }
 };
 const PAY_REG = 90, PAY_NERO = 50, TAX = .35;
@@ -52,6 +58,9 @@ const GOALS = [
   ['diecimila', '💰 Arriva a 10.000 € di patrimonio', s => worth(s) >= 10000],
   ['tre', '🏬 Possiedi 3 attività', s => Object.values(s.biz).filter(b => !BIZ[b.k].casa).length >= 3],
   ['grado', '⭐ Raggiungi il 3° grado in una carriera', s => s.op.rank >= 2 || s.maf.rank >= 2 || rankOf(R_IMP, worth(s)) >= 3],
+  ['pesce', '🎣 Pesca un pesce siluro nel Po', s => !!s.st.siluro],
+  ['gratta', '🎟️ Vinci almeno 100 € al gratta e vinci', s => (s.st.grattaMax || 0) >= 100],
+  ['sei', '🏙️ Possiedi 6 attività', s => Object.values(s.biz).filter(b => !BIZ[b.k].casa).length >= 6],
   ['villa', '🏡 Compra la villa sul Po', s => Object.values(s.biz).some(b => b.k === 'villa')],
   ['vertice', '👑 Arriva in cima: Direttore, Boss o Industriale', s => s.op.rank >= 4 || s.maf.rank >= 4 || rankOf(R_IMP, worth(s)) >= 4],
   ['milione', '🏆 Diventa milionario', s => worth(s) >= 1000000]
@@ -62,7 +71,7 @@ let S = null;
 function fresh(look, path) {
   return { v:1, look, path, day:1, t:7 * 60, cash:50, bank:0, energy:100, wanted:0, fedina:0,
     op:{ rank:0, shifts:0 }, maf:{ rank:0, resp:0, met:false }, biz:{}, vehs:[], goals:{}, robbed:{}, week:0, pizzoOk:0,
-    st:{ jobs:0, crimes:0, stolen:0, earned:0, taxes:0, fines:0, auditsOk:0, arrests:0 }, audits:[], wp:null, px:W.spawn.x, pz:W.spawn.z, pa:Math.PI, tut:0 };
+    st:{ jobs:0, crimes:0, stolen:0, earned:0, taxes:0, fines:0, auditsOk:0, arrests:0 }, audits:[], wp:null, fish:[], px:W.spawn.x, pz:W.spawn.z, pa:Math.PI, tut:0 };
 }
 function save() { if (!S) return; try { S.px = P.x; S.pz = P.z; S.pa = P.a; localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {} }
 function load() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (s && s.v === 1) return s; } catch (e) {} return null; }
