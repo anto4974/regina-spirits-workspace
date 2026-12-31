@@ -2,22 +2,22 @@
 /* attività in vendita: prezzo, incasso al giorno (min-max), dipendenti necessari */
 const BIZ = {
   bancarella:   { n:'Bancarella di frutta e verdura', e:'🍅', p:300,    r:[45, 95],      st:0 },
-  piadineria:   { n:'Chiosco piadine e gelati',      e:'🌯', p:1200,   r:[130, 220],    st:1, tav:1 },
-  bar:          { n:'Bar',                            e:'☕', p:4000,   r:[380, 600],    st:2, tav:1 },
-  lavanderia:   { n:'Lavanderia a gettoni',           e:'🧺', p:7000,   r:[420, 640],    st:1, ric:1 },
-  pizzeria:     { n:'Pizzeria',                       e:'🍕', p:12000,  r:[850, 1300],   st:3, tav:1 },
-  ristorante:   { n:'Ristorante',                     e:'🍝', p:18000,  r:[1200, 1800],  st:4, tav:1 },
-  officina:     { n:'Officina meccanica',             e:'🔧', p:22000,  r:[1300, 1950],  st:3 },
-  agricola:     { n:'Azienda agricola',               e:'🚜', p:35000,  r:[1900, 2900],  st:5 },
-  supermercato: { n:'Supermercato',                   e:'🛒', p:80000,  r:[4200, 6200],  st:8 },
-  palazzo:      { n:'Palazzo di uffici in affitto',   e:'🏢', p:160000, r:[6000, 8000],  st:1 },
-  conserve:     { n:'Fabbrica di conserve',           e:'🏭', p:250000, r:[13000, 19000], st:20 },
-  gelateria:    { n:'Gelateria',                      e:'🍦', p:2500,   r:[230, 370],    st:1, tav:1 },
-  distributore: { n:'Distributore di benzina',        e:'⛽', p:9000,   r:[520, 820],    st:2 },
-  autolavaggio: { n:'Autolavaggio',                   e:'🧽', p:11000,  r:[580, 880],    st:2 },
-  discoteca:    { n:'Discoteca',                      e:'🪩', p:45000,  r:[2700, 4300],  st:6 },
-  edile:        { n:'Impresa edile',                  e:'🏗️', p:60000,  r:[3300, 5000],  st:10 },
-  hotel:        { n:'Hotel',                          e:'🏨', p:120000, r:[5200, 7400],  st:8 },
+  piadineria:   { n:'Chiosco piadine e gelati',      e:'🌯', p:1200,   r:[170, 260],    st:1, tav:1 },
+  bar:          { n:'Bar',                            e:'☕', p:4000,   r:[500, 680],    st:2, tav:1 },
+  lavanderia:   { n:'Lavanderia a gettoni',           e:'🧺', p:7000,   r:[700, 920],    st:1, ric:1 },
+  pizzeria:     { n:'Pizzeria',                       e:'🍕', p:12000,  r:[1300, 1700],   st:3, tav:1 },
+  ristorante:   { n:'Ristorante',                     e:'🍝', p:18000,  r:[1950, 2450],  st:4, tav:1 },
+  officina:     { n:'Officina meccanica',             e:'🔧', p:22000,  r:[2250, 2800],  st:3 },
+  agricola:     { n:'Azienda agricola',               e:'🚜', p:35000,  r:[3600, 4500],  st:5 },
+  supermercato: { n:'Supermercato',                   e:'🛒', p:80000,  r:[8000, 9800],  st:8 },
+  palazzo:      { n:'Palazzo di uffici in affitto',   e:'🏢', p:160000, r:[20000, 22500],  st:1 },
+  conserve:     { n:'Fabbrica di conserve',           e:'🏭', p:250000, r:[31000, 36500], st:20 },
+  gelateria:    { n:'Gelateria',                      e:'🍦', p:2500,   r:[290, 400],    st:1, tav:1 },
+  distributore: { n:'Distributore di benzina',        e:'⛽', p:9000,   r:[950, 1250],    st:2 },
+  autolavaggio: { n:'Autolavaggio',                   e:'🧽', p:11000,  r:[1150, 1450],    st:2 },
+  discoteca:    { n:'Discoteca',                      e:'🪩', p:45000,  r:[4300, 6000],  st:6 },
+  edile:        { n:'Impresa edile',                  e:'🏗️', p:60000,  r:[6300, 7800],  st:10 },
+  hotel:        { n:'Hotel',                          e:'🏨', p:120000, r:[13000, 15500],  st:8 },
   villa:        { n:'Villa sul Po (casa tua)',        e:'🏡', p:120000, r:[0, 0],        st:0, casa:true }
 };
 const PAY_REG = 90, PAY_NERO = 50, TAX = .35;
@@ -42,7 +42,7 @@ const TRAFFIC = ['utilitaria', 'utilitaria', 'utilitaria', 'berlina', 'berlina',
 const SHOPV = ['bici', 'scooter', 'ape', 'utilitaria', 'furgone', 'berlina', 'suv', 'sportiva'];
 
 /* carriere */
-const R_OP = [['Operaio', 0, 8], ['Operaio specializzato', 4, 11], ['Caposquadra', 10, 15], ['Capo reparto', 20, 21], ['Direttore di stabilimento', 35, 30]];
+const R_OP = [['Operaio', 0, 8], ['Operaio specializzato', 3, 12], ['Caposquadra', 8, 18], ['Capo reparto', 16, 26], ['Direttore di stabilimento', 28, 38]];
 const R_MAF = [['Picciotto', 0], ['Soldato', 6], ['Capodecina', 16], ['Consigliere', 32], ['Boss', 60]];
 const R_IMP = [['Squattrinato', 0], ['Ambulante', 1000], ['Commerciante', 10000], ['Imprenditore', 60000], ['Industriale', 300000], ['Magnate', 1000000]];
 const rankOf = (T, v) => { let r = 0; for (let i = 0; i < T.length; i++) if (v >= T[i][1]) r = i; return r; };
