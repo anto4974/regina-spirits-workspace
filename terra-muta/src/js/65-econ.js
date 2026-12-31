@@ -11,11 +11,12 @@ function tickTime(dt) {
   if (S.t >= 2 * 60 && S.t < 5 * 60) faint();
   for (const a of [...S.audits]) { const at = a.at; if (nowAbs() >= at - 60 && !a.car && S.biz[a.lot]) { const l = W.lots.find(q => q.id === a.lot); a.car = 1; const v = addVeh('gdf', l.x + 3, l.z + 2, 0, 'park', { pol:2, gdf:a.lot }); } if (nowAbs() >= at) { S.audits.splice(S.audits.indexOf(a), 1); doAudit(a.lot); } }
 }
-function faint() { const home = atHome(); const lost = home ? 0 : Math.round(S.cash * .2); S.cash -= lost; JOB = null; if (P.veh) { P.veh.mode = 'idle'; P.veh.spd = 0; P.veh = null; } const h = homeDoor(); P.x = h.x; P.z = h.z + 1.5;
+function faint() { const home = atHome(); leaveInt(); const lost = home ? 0 : Math.round(S.cash * .2); S.cash -= lost; JOB = null; if (P.veh) { P.veh.mode = 'idle'; P.veh.spd = 0; P.veh = null; } const h = homeDoor(); P.x = h.x; P.z = h.z + 1.5;
   const rep = skipToMorning(9 * 60); S.energy = 60;
+  if (home && !P.inside) enterInt(Object.values(S.biz).some(b => b.k === 'villa') ? 'villa' : 'casa', null, homeDoor());
   dlg('😵 Sei crollato dal sonno', '<p>Erano le 2 di notte e non ce la facevi più. Ti sei svegliato a casa alle 9.</p>' + (lost ? '<p>Mentre dormivi per strada qualcuno ti ha alleggerito di <b class="red">' + eur(lost) + '</b>.</p>' : '') + rep, [{ t:'Ok', c:'g' }]); }
 function homeDoor() { const own = Object.keys(S.biz).find(id => S.biz[id].k === 'villa'); if (own) { const l = W.lots.find(q => q.id === own); return { x:l.x, z:l.z }; } return W.pois.find(p => p.k === 'casa'); }
-function atHome() { const h = homeDoor(); return dist(P.x, P.z, h.x, h.z) < 6; }
+function atHome() { if (P.inside) return P.inside.k === 'casa' || P.inside.k === 'villa'; const h = homeDoor(); return dist(P.x, P.z, h.x, h.z) < 6; }
 /* salta alla mattina dopo (dormire, arresto): chiude la giornata se serve */
 function skipToMorning(t) { let html = ''; if (S.t >= 5 * 60) { const rep = endDay(); S.day++; html = rep.html; } S.t = t; S.energy = 100; for (const v of [...VEHS]) if (v.mode === 'cop') delVeh(v); save(); return html; }
 
@@ -62,14 +63,14 @@ function doAudit(id) {
 /* ---------- lavori ---------- */
 function jobTarget() {
   if (!JOB) return null; const j = JOB;
-  if (j.k === 'bar') return j.ph === 'pick' ? { x:W.pois.find(p => p.k === 'bar').x, z:W.pois.find(p => p.k === 'bar').z, r:2.4, label:'Ritira l\'ordinazione al bancone' } : { x:j.tb.x, z:j.tb.z, r:1.8, label:j.ph === 'order' ? 'Prendi l\'ordinazione' : 'Servi il tavolo' };
+  if (j.k === 'bar') return j.ph === 'pick' ? { x:ipoi('i_bancone').x, z:ipoi('i_bancone').z, r:2, label:'Ritira l\'ordinazione al bancone' } : { x:j.tb.x, z:j.tb.z, r:1.8, label:j.ph === 'order' ? 'Prendi l\'ordinazione' : 'Servi il tavolo' };
   if (j.k === 'campo') { if (!j.left.length) { const c = W.pois.find(p => p.k === 'caporale'); return { x:c.x, z:c.z, r:2.6, label:'Consegna le cassette al caporale' }; } const p = W.plants[j.left[0]]; return { x:p.x, z:p.z, r:1.6, label:'Raccogli i pomodori', hold:.8 }; }
   if (j.k === 'posta') { if (j.ph === 'ret') { const c = W.pois.find(p => p.k === 'posta'); return { x:c.x, z:c.z, r:2.6, label:'Torna in posta per un altro pacco' }; } return { x:j.b.door.x, z:j.b.door.z, r:2.4, car:true, label:'Consegna il pacco' }; }
   if (j.k === 'fab') { const s = W.stations[j.st]; return { x:s.x, z:s.z, r:1.9, label:'Lavora al bancale', hold:1.2 }; }
-  if (j.k === 'pizzo') { if (j.left.length) { const b = j.left[0]; return { x:b.door.x, z:b.door.z, r:2.4, label:'Chiedi il pizzo a ' + b.name, hold:1.5 }; } const t = W.pois.find(p => p.k === 'tano'); return { x:t.x, z:t.z, r:2, label:'Porta i soldi a Zio Tano' }; }
+  if (j.k === 'pizzo') { if (j.left.length) { const b = j.left[0]; return { x:b.door.x, z:b.door.z, r:2.4, label:'Chiedi il pizzo a ' + b.name, hold:1.5 }; } const t = ipoi('i_tano'); return { x:t.x, z:t.z, r:1.6, label:'Porta i soldi a Zio Tano (dentro il Bar Sport)' }; }
   if (j.k === 'cantiere') { if (j.ph === 'pick') return { x:W.cantiere.pile.x, z:W.cantiere.pile.z, r:2.6, label:'Carica i mattoni', hold:.7 }; const d = W.cantiere.drops[j.d]; return { x:d.x, z:d.z, r:2, label:'Scarica sull\'impalcatura' }; }
   if (j.k === 'taxi') { if (j.ph === 'pick') return { x:j.px, z:j.pz, r:3, car:true, onlyCar:true, label:'Fai salire il cliente' }; return { x:j.b.door.x, z:j.b.door.z, r:3, car:true, onlyCar:true, label:'Fai scendere il cliente' }; }
-  if (j.k === 'own') { if (j.ph === 'pick') return { x:j.l.x, z:j.l.z, r:2.4, label:'Prepara l\'ordinazione' }; return { x:j.tb.x, z:j.tb.z, r:1.8, label:j.ph === 'order' ? 'Prendi l\'ordinazione' : 'Servi il cliente' }; }
+  if (j.k === 'own') { if (j.ph === 'pick') return { x:ipoi('i_biz').x, z:ipoi('i_biz').z, r:2, label:'Prepara l\'ordinazione' }; return { x:j.tb.x, z:j.tb.z, r:1.8, label:j.ph === 'order' ? 'Prendi l\'ordinazione' : 'Servi il cliente' }; }
   if (j.k === 'pacco') return { x:j.dest.x, z:j.dest.z, r:3, car:true, label:'Consegna il pacco a "un amico"' };
   if (j.k === 'auto') { if (P.veh === j.v) { const s = W.pois.find(p => p.k === 'sfascia'); return { x:s.x, z:s.z, r:7, car:true, label:'Porta l\'auto da Tonino' }; } return { x:j.v.x, z:j.v.z, r:0, label:'Ruba l\'auto segnata' }; }
   return null;
@@ -84,11 +85,11 @@ function quitJob(msg) { if (!JOB) return; if (JOB.k === 'fab' && JOB.n > 0) { co
 function jobTick(dt) {
   if (!JOB) return; const j = JOB;
   if (j.dl && simT > j.dl) { if (j.k === 'posta') { j.late = true; j.dl = 0; notify('⏱ In ritardo! Il pacco vale la metà.', 'y'); } else if (j.k === 'pacco') { JOB = null; S.maf.resp = Math.max(0, S.maf.resp - 1); notify('❌ Troppo tardi: Zio Tano non è contento.', 'r'); } }
-  if (j.k === 'bar' && dist(P.x, P.z, 36, 16) > 70) quitJob('Hai lasciato il bar: turno finito.');
+  if (j.k === 'bar' && (!P.inside || P.inside.k !== 'bar')) quitJob('Hai lasciato il bar: turno finito.');
   if (j.k === 'fab' && (dist(P.x, P.z, 240, 10) > 90 || S.t > j.end)) { if (S.t > j.end) finishShift(); else quitJob('Sei uscito dalla fabbrica.'); }
   if (j.k === 'campo' && dist(P.x, P.z, -250, 80) > 120) quitJob('Hai lasciato i campi.');
   if (j.k === 'cantiere' && dist(P.x, P.z, 60, 145) > 80) quitJob('Hai lasciato il cantiere.');
-  if (j.k === 'own' && (dist(P.x, P.z, j.l.x, j.l.z) > 50 || !S.biz[j.l.id])) quitJob('Hai lasciato la tua attività.');
+  if (j.k === 'own' && (!P.inside || P.inside.ref !== j.l || !S.biz[j.l.id])) quitJob('Hai lasciato la tua attività.');
   if (j.k === 'taxi' && !P.veh) { j.off = (j.off || 0) + dt; if (j.off > 8) quitJob(j.ph === 'go' ? 'Il cliente è sceso a piedi, arrabbiato. Turno da tassista finito.' : 'Turno da tassista finito.'); } else if (j.k === 'taxi') j.off = 0;
   if (j.k === 'pacco' && S.wanted === 0 && P.veh) { for (const v of VEHS) if (v.pol === 1 && dist(v.x, v.z, P.x, P.z) < 18 && rnd() < dt * .4) { addWanted(1, 'I Carabinieri vogliono controllare il tuo pacco!'); break; } }
   if (j.k === 'auto' && !VEHS.includes(j.v)) { JOB = null; notify('L\'auto è sparita. Lavoro saltato.', 'r'); }
@@ -98,7 +99,7 @@ function finishShift() { const j = JOB; JOB = null; const pay = j.n * opRate(); 
   notify('🏭 Fine turno: ' + j.n + ' bancali, ' + eur(pay) + ' in busta paga (in banca).', 'g'); }
 function jobAct(t) {
   const j = JOB;
-  if (j.k === 'bar') { if (j.ph === 'order') { j.ph = 'pick'; sfx('ok'); } else if (j.ph === 'pick') { j.ph = 'serve'; sfx('ok'); } else { const tip = ri(0, 6), pay = 6 + tip; j.pay += pay; j.n++; earn(pay); S.energy -= 1.5; toast('+' + eur(pay) + (tip ? ' (mancia ' + eur(tip) + ')' : '')); j.tb = pick(W.tables.filter(q => q !== j.tb)); j.ph = 'order'; if (j.n === 1) S.st.jobs++; } return; }
+  if (j.k === 'bar') { if (j.ph === 'order') { j.ph = 'pick'; sfx('ok'); } else if (j.ph === 'pick') { j.ph = 'serve'; sfx('ok'); } else { const tip = ri(0, 6), pay = 6 + tip; j.pay += pay; j.n++; earn(pay); S.energy -= 1.5; toast('+' + eur(pay) + (tip ? ' (mancia ' + eur(tip) + ')' : '')); j.tb = pick(W.ints.bar.tables.filter(q => q !== j.tb)); j.ph = 'order'; if (j.n === 1) S.st.jobs++; } return; }
   if (j.k === 'campo') { if (!j.left.length) { const pay = 16 + ri(0, 4); earn(pay); jobDone(j); notify('🍅 Il caporale ti paga ' + eur(pay) + ' in nero. Puoi ricominciare quando vuoi.', 'g'); return; } j.left.shift(); S.energy -= 1; sfx('ok'); return; }
   if (j.k === 'posta') { if (j.ph === 'ret') { startPosta(); return; } const pay = Math.round((10 + j.d * .06) * (j.late ? .5 : 1)); earn(pay); j.ph = 'ret'; j.dl = 0; S.st.jobs++; notify('📦 Consegnato! +' + eur(pay), 'g'); return; }
   if (j.k === 'fab') { j.n++; S.energy -= 2; sfx('ok'); toast('Bancale fatto: +' + eur(opRate())); if (j.n >= 10) { finishShift(); return; } let n; do n = ri(0, W.stations.length - 1); while (n === j.st); j.st = n; return; }
@@ -112,7 +113,7 @@ function jobAct(t) {
 }
 function taxiPick(j) { const c = W.loops.flatMap(L => L.c).filter(([x, z]) => { const d = dist(x, z, P.x, P.z); return d > 60 && d < 260; }), [x, z] = pick(c); j.px = x; j.pz = z; j.ph = 'pick'; }
 function startTaxi() { quitJob(); const j = { k:'taxi', n:0, pay:0 }; taxiPick(j); JOB = j; notify('🚕 Sei un tassista (un po\' abusivo). Vai a prendere il cliente segnato.', 'b'); }
-function startOwn(l) { quitJob(); const tbs = []; for (let k = 0; k < 40 && tbs.length < 4; k++) { const a = rnd() * 6.28, r = 3 + rnd() * 4, x = l.x + Math.cos(a) * r, z = l.z + Math.sin(a) * r; if (!hitBld(x, z, .8) && !onRoad(x, z, 0)) tbs.push({ x, z }); } while (tbs.length < 2) tbs.push({ x:l.x + tbs.length * 2, z:l.z + 2 });
+function startOwn(l) { quitJob(); const tbs = W.ints.biz.tables;
   JOB = { k:'own', l, tbs, tb:tbs[0], ph:'order', n:0 }; notify('Servi i clienti: più ne servi, più incassa oggi la tua attività (fino a +30%).', 'b'); }
 function fishCatch() { const r = rnd(); let f; if (r < .55) f = ['🐟 Carpa piccola', 4]; else if (r < .83) f = ['🐟 Pesce gatto', 9]; else if (r < .96) f = ['🐠 Lucioperca', 22]; else { f = ['🦈 PESCE SILURO!', 70]; S.st.siluro = 1; banner('Pesce siluro!', 'Vale ' + eur(70) + ' in pescheria'); }
   S.fish.push(f[1]); S.energy -= 1; toast(f[0] + ' (' + eur(f[1]) + ') · nel secchio: ' + S.fish.length + '/10'); sfx('ok'); }
@@ -122,16 +123,41 @@ function startPosta() { const c = W.pois.find(p => p.k === 'posta'), cands = W.b
   JOB = { k:'posta', b, d, ph:'go', dl:simT + d / 3.2 + 25, late:false }; notify('📦 Pacco per ' + (b.name || 'una casa') + ' a ' + Math.round(d) + ' m. Con un mezzo fai prima!', 'b'); }
 function mafRank() { const r = rankOf(R_MAF, S.maf.resp); if (r > S.maf.rank) { S.maf.rank = r; banner('Rispetto!', 'Ora sei ' + R_MAF[r][0]); sfx('win'); } }
 
+/* ---------- entrare e uscire dagli edifici ---------- */
+const ipoi = k => W.pois.find(p => p.k === k);
+function enterInt(k, ref, door) {
+  if (S.wanted && k !== 'casa' && k !== 'villa') { toast('Con i Carabinieri alle calcagna non ti fanno entrare!'); return; }
+  if (S.wanted) { if (COPS.some(c => dist(c.x, c.z, P.x, P.z) < 25)) { toast('Ti stanno addosso: seminali prima!'); return; } S.wanted = 0; for (const v of [...VEHS]) if (v.mode === 'cop') { v.mode = 'ai'; snapToRoad(v); } notify('🚪 Ti sei chiuso in casa: si sono dimenticati di te.', 'g'); }
+  const I = W.ints[k]; P.back = { x:door.x, z:door.z }; P.inside = { k, ref, n:k === 'negozio' ? ref.name : k === 'biz' ? BIZ[S.biz[ref.id].k].n : I.n };
+  P.x = I.in.x; P.z = I.in.z; P.a = Math.PI; CY = Math.PI; camSnap = true; HOLD = null; sfx('ok');
+}
+function exitInt() { if (!P.inside) return; if (JOB && (JOB.k === 'bar' || JOB.k === 'own')) quitJob('Sei uscito: turno finito.'); P.x = P.back.x; P.z = P.back.z; P.inside = null; camSnap = true; sfx('ok'); }
+function leaveInt() { P.inside = null; }
+
 /* ---------- posti del paese: cosa si può fare ---------- */
 function poiActions(p) {
   const A = [], night = S.t < 6 * 60 || S.t > 22 * 60;
-  if (p.k === 'casa') A.push({ label:'Entra in casa', fn:openHome });
-  if (p.k === 'bar') A.push({ label:'Bar Sport', fn:openBar });
-  if (p.k === 'tano') A.push({ label:'Bussa alla porta sul retro', fn:openTano });
-  if (p.k === 'banca') A.push({ label:'Banca', fn:openBank });
-  if (p.k === 'posta') A.push({ label:'Ufficio postale', fn:() => { if (S.t < 8 * 60 || S.t > 19 * 60) return dlg('📦 Poste', '<p>Chiuso. Orario: 8:00 – 19:00.</p>', [{ t:'Ok' }]); dlg('📦 Poste: corriere a chiamata', '<p>Porta pacchi in giro per il paese e la città. <b>10 € + qualcosa in più per la distanza</b>, la metà se arrivi in ritardo. Con un mezzo fai prima.</p>', [{ t:'Prendi un pacco', c:'g', fn:() => { quitJob(); startPosta(); } }, { t:'Chiudi' }]); } });
-  if (p.k === 'vestiti') A.push({ label:'Boutique Moda', fn:openClothes });
-  if (p.k === 'caserma') A.push({ label:'Caserma dei Carabinieri', fn:openCaserma });
+  if (p.k === 'casa') A.push({ label:'Entra in casa', fn:() => enterInt('casa', null, p) });
+  if (p.k === 'bar') A.push({ label:'Entra al Bar Sport', fn:() => enterInt('bar', null, p) });
+  if (p.k === 'banca') A.push({ label:'Entra in banca', fn:() => enterInt('banca', null, p) });
+  if (p.k === 'posta') A.push({ label:'Entra in posta', fn:() => enterInt('posta', null, p) });
+  if (p.k === 'vestiti') A.push({ label:'Entra nella boutique', fn:() => enterInt('vestiti', null, p) });
+  if (p.k === 'caserma') A.push({ label:'Entra in caserma', fn:() => enterInt('caserma', null, p) });
+  if (p.k === 'cassa') A.push({ label:'Entra: ' + p.b.name, fn:() => enterInt('negozio', p.b, p) });
+  /* dentro gli edifici */
+  const IN_ = P.inside;
+  if (p.k === 'i_esci') A.push({ label:'Esci', fn:exitInt });
+  if (p.k === 'i_letto') A.push({ label:'Letto', fn:openHome });
+  if (p.k === 'i_nonno') A.push({ label:'Parla col nonno', fn:talkNonno });
+  if (p.k === 'i_bancone') A.push({ label:'Bancone del bar', fn:openBar });
+  if (p.k === 'i_tano') A.push({ label:'Siediti al tavolo di Zio Tano', fn:openTano });
+  if (p.k === 'i_sportello') A.push({ label:'Sportello', fn:openBank });
+  if (p.k === 'i_caveau') { if (S.robbed.banca && S.day - S.robbed.banca < 4) A.push({ label:'Caveau (sorvegliato, riprova tra qualche giorno)', fn:() => toast('Dopo l\'ultima rapina hanno raddoppiato le guardie.') }); else A.push({ label:'Scassina il caveau', hold:6, crime:true, fn:() => { const g = ri(2500, 7000); earn(g); S.robbed.banca = S.day; S.st.crimes++; S.st.stolen += g; S.maf.resp += 3; addWanted(4, 'RAPINA IN BANCA! Allarme in tutto il paese!'); banner('Rapina in banca!', '+' + eur(g) + ' · scappa!'); } }); }
+  if (p.k === 'i_vestiti') A.push({ label:'Prova i vestiti', fn:openClothes });
+  if (p.k === 'i_caserma') A.push({ label:'Parla col maresciallo', fn:openCaserma });
+  if (p.k === 'i_biz' && IN_ && IN_.ref) A.push({ label:'Gestisci l\'attività', fn:() => openLot(IN_.ref, true) });
+  if (p.k === 'i_gratta' && IN_ && IN_.ref && IN_.ref.name === 'Tabaccheria') A.push({ label:'Gratta e vinci (5 €)', fn:gratta });
+  if (p.k === 'i_posta') A.push({ label:'Sportello delle Poste', fn:() => { if (S.t < 8 * 60 || S.t > 19 * 60) return dlg('📦 Poste', '<p>Chiuso. Orario: 8:00 – 19:00.</p>', [{ t:'Ok' }]); dlg('📦 Poste: corriere a chiamata', '<p>Porta pacchi in giro per il paese e la città. <b>10 € + qualcosa in più per la distanza</b>, la metà se arrivi in ritardo. Con un mezzo fai prima.</p>', [{ t:'Prendi un pacco', c:'g', fn:() => { quitJob(); startPosta(); } }, { t:'Chiudi' }]); } });
   if (p.k === 'fabbrica') A.push({ label:'Fabbrica: timbra il cartellino', fn:openFab });
   if (p.k === 'conc') A.push({ label:'Autosalone', fn:openConc });
   if (p.k === 'sfascia') A.push({ label:'Sfasciacarrozze', fn:openSfascia });
@@ -140,9 +166,9 @@ function poiActions(p) {
   if (p.k === 'pesca') { if (S.t < 5 * 60 || S.t > 21 * 60) A.push({ label:'Pesca (solo dalle 5 alle 21)', fn:() => toast('Al buio non si vede il galleggiante.') }); else if (S.fish.length >= 10) A.push({ label:'Il secchio è pieno: vendi il pesce in piazza', fn:() => toast('Pescheria in piazza, vicino alla chiesa.') }); else A.push({ label:'Pesca nel Po', hold:4, fn:fishCatch }); }
   if (p.k === 'pescheria') A.push({ label:S.fish.length ? 'Vendi il pesce (' + eur(S.fish.reduce((a, c) => a + c, 0)) + ')' : 'Pescheria (non hai pesce)', fn:() => { if (!S.fish.length) return toast('"Portami del pesce del Po e te lo pago bene."'); const g = S.fish.reduce((a, c) => a + c, 0); S.fish = []; earn(g); S.st.jobs++; notify('🐟 Venduto il pesce: +' + eur(g), 'g'); } });
   if (p.k === 'taxi') A.push({ label:'Posteggio taxi', fn:() => dlg('🚕 Posteggio taxi', '<p>Qui la gente cerca un passaggio. Arriva con un\'auto (va bene anche un furgone, un SUV… o un\'auto "presa in prestito") e premi Azione restando al volante.</p><p class="mute">Paga: 12 € + qualcosa per la distanza, più la mancia se arrivi in tempo.</p>', [{ t:'Ok' }]) });
-  if (p.k === 'gratta') A.push({ label:'Gratta e vinci (5 €)', fn:gratta });
-  if (p.k === 'lotto') A.push({ label:S.biz[p.lot.id] ? 'Gestisci ' + BIZ[S.biz[p.lot.id].k].n : 'Vendesi: ' + BIZ[p.lot.biz].n, fn:() => openLot(p.lot) });
-  if (p.k === 'cassa') { if (S.robbed[p.b.id] && S.day - S.robbed[p.b.id] < 2) A.push({ label:p.b.name + ' (cassa vuota, ripassa tra qualche giorno)', fn:() => toast('Hanno messo l\'allarme nuovo. Meglio aspettare.') });
+  if (p.k === 'lotto' && S.biz[p.lot.id] && p.lot.b.kind !== 'stand') { const own = S.biz[p.lot.id]; A.push(BIZ[own.k].casa ? { label:'Entra nella tua villa', fn:() => enterInt('villa', p.lot, p) } : { label:'Entra: ' + BIZ[own.k].n, fn:() => enterInt('biz', p.lot, p) }); }
+  else if (p.k === 'lotto') A.push({ label:S.biz[p.lot.id] ? 'Gestisci ' + BIZ[S.biz[p.lot.id].k].n : 'Vendesi: ' + BIZ[p.lot.biz].n, fn:() => openLot(p.lot) });
+  if (p.k === 'i_cassa' && IN_ && IN_.ref) { p = { b:IN_.ref }; if (S.robbed[p.b.id] && S.day - S.robbed[p.b.id] < 2) A.push({ label:p.b.name + ' (cassa vuota, ripassa tra qualche giorno)', fn:() => toast('Hanno messo l\'allarme nuovo. Meglio aspettare.') });
     else A.push({ label:'Svaligia la cassa di ' + p.b.name, hold:3, crime:true, fn:() => { const g = Math.round(ri(120, 420) * (night ? 1.3 : 1)); earn(g); S.robbed[p.b.id] = S.day; S.st.crimes++; S.st.stolen += g; S.maf.resp += 1; addWanted(night ? 1 : 2, 'L\'allarme è scattato!'); notify('💰 Rapina: ' + eur(g), 'y'); } }); }
   return A;
 }

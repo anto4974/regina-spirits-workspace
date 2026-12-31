@@ -50,7 +50,9 @@ function drawMinimap(dt) {
   mmT -= dt; if (mmT > 0) return; mmT = .08;
   const c = mmc, cx = 70, k = .75, px = P.x, pz = P.z, co = Math.cos(CY), si = Math.sin(CY);
   const A = -co * k, B = -si * k, C = si * k, D = -co * k;
-  c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 140, 140); c.save(); c.beginPath(); c.arc(cx, cx, 68, 0, 7); c.clip();
+  c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 140, 140);
+  if (P.inside) { c.fillStyle = '#2b2233'; c.beginPath(); c.arc(cx, cx, 68, 0, 7); c.fill(); c.fillStyle = '#fff8e7'; c.font = '900 13px Nunito, Arial'; c.textAlign = 'center'; c.fillText('🚪 Dentro:', cx, cx - 6); c.font = '900 12px Nunito, Arial'; const n = P.inside.n; c.fillText(n.length > 18 ? n.slice(0, 17) + '…' : n, cx, cx + 12); return; }
+  c.save(); c.beginPath(); c.arc(cx, cx, 68, 0, 7); c.clip();
   c.fillStyle = '#6fae55'; c.fillRect(0, 0, 140, 140);
   c.setTransform(A, B, C, D, cx - (A * px + C * pz), cx - (B * px + D * pz));
   const R2 = 110, vis = (x, z) => Math.abs(x - px) < R2 && Math.abs(z - pz) < R2;
@@ -72,7 +74,7 @@ function drawMinimap(dt) {
 
 /* ---------- mappa grande ---------- */
 const MV = { x:0, z:60, s:1.4, drag:null, moved:0 };
-function openMap() { if (topScreen()) return; $('mapS').hidden = false; MV.x = P.x; MV.z = P.z; drawMap(); }
+function openMap() { if (topScreen()) return; $('mapS').hidden = false; const q = P.inside ? P.back : P; MV.x = q.x; MV.z = q.z; drawMap(); }
 function drawMap() {
   const cvm = $('mapC'), w = cvm.clientWidth, h = cvm.clientHeight; if (cvm.width !== w || cvm.height !== h) { cvm.width = w; cvm.height = h; }
   const c = cvm.getContext('2d'), s = MV.s; c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#5d9a48'; c.fillRect(0, 0, w, h);
@@ -88,7 +90,7 @@ function drawMap() {
   for (const [t, x, z] of [['POMPONESCO', 0, -95], ['FIUME PO', 0, -185], ['ZONA INDUSTRIALE', 245, 160], ['VIADANA', 0, 165], ['CASCINA', -240, 140]]) c.fillText(t, x, z);
   const t = jobTarget(); if (t) { c.fillStyle = '#ffc53d'; c.beginPath(); c.arc(t.x, t.z, 7 / s * 1.4, 0, 7); c.fill(); }
   if (S.wp) { c.fillStyle = '#4fb3ff'; c.beginPath(); c.arc(S.wp.x, S.wp.z, 8 / s * 1.4, 0, 7); c.fill(); }
-  c.save(); c.translate(P.x, P.z); c.rotate(-P.a + Math.PI); c.fillStyle = '#fff'; c.strokeStyle = '#0e1220'; c.lineWidth = 2 / s; const k = 9 / s; c.beginPath(); c.moveTo(0, -k); c.lineTo(k * .7, k * .7); c.lineTo(0, k * .35); c.lineTo(-k * .7, k * .7); c.closePath(); c.fill(); c.stroke(); c.restore();
+  const pp = P.inside ? P.back : P; c.save(); c.translate(pp.x, pp.z); c.rotate(-P.a + Math.PI); c.fillStyle = '#fff'; c.strokeStyle = '#0e1220'; c.lineWidth = 2 / s; const k = 9 / s; c.beginPath(); c.moveTo(0, -k); c.lineTo(k * .7, k * .7); c.lineTo(0, k * .35); c.lineTo(-k * .7, k * .7); c.closePath(); c.fill(); c.stroke(); c.restore();
   $('mapLeg').innerHTML = '🏠 casa · ☕ bar (e Zio Tano sul retro) · 🏦 banca · 📦 posta · 🏭 fabbrica · 🍅 campi · 🧱 cantiere · 🎣 pesca · 🐟 pescheria · 🚕 taxi · 🎟️ gratta e vinci · 🚗 autosalone · 🔩 sfasciacarrozze · 👕 vestiti · 🚓 caserma · 🏪 negozi · 🏷️ attività in vendita · ✅ le tue';
 }
 (() => { const m = $('mapC'), pts = new Map();
@@ -183,6 +185,8 @@ function openHome() {
      { t:'Nasconditi un po\'', dis:!S.wanted || COPS.some(c => dist(c.x, c.z, P.x, P.z) < 30), fn:() => { S.wanted = 0; for (const v of [...VEHS]) if (v.mode === 'cop') { v.mode = 'ai'; snapToRoad(v); } S.t += 60; toast('Un\'ora dietro le tende. Si sono dimenticati di te.'); } },
      { t:'💾 Salva', fn:() => { save(); toast('Partita salvata.'); } }, { t:'Esci' }]);
 }
+const NONNO = ['"Ai miei tempi con 50 euro ci compravi una vacca. Vabbè, mezza."', '"Il pesce siluro del Po? L\'ho preso una volta, era lungo come la Cinquecento."', '"Se apri un\'attività, fattura. La Finanza arriva quando meno te lo aspetti."', '"Quel Tano del bar… stai lontano da quella gente. O almeno non dirmelo."', '"In fabbrica si fa carriera piano piano, ma la busta paga arriva sempre."', '"La banca? Lì i soldi non te li porta via nessuno. Tranne la banca."', '"Se sei stanco vai a dormire, che per strada di notte ti fregano il portafoglio."', '"Il tassista! Bel lavoro: serve solo una macchina. La tua, eh."'];
+function talkNonno() { dlg('👴 Il nonno', '<p>' + pick(NONNO) + '</p>' + (S.cash < 20 ? '<p class="mute">"Sei al verde? Domattina ti lascio i soliti 50."</p>' : ''), [{ t:'Grazie nonno', c:'g' }]); }
 function openBar() {
   const open = S.t >= 6 * 60 && S.t < 24 * 60;
   if (!open) return dlg('☕ Bar Sport', '<p>Chiuso. Apre alle 6.</p>', [{ t:'Ok' }]);

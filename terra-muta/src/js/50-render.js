@@ -89,7 +89,7 @@ function buildWorld() {
   flat(B, -900, -169, 900, -160, .5, 0x8fcf63);
 
   /* edifici */
-  for (const b of W.blds) buildBld(B, WIN, b);
+  for (const b of W.blds) if (!b.tree) buildBld(B, WIN, b);
   for (const pr of W.props) buildProp(B, pr);
   for (const t of W.tables) { box(B, t.x - .05, 0, t.z - .05, t.x + .05, .75, t.z + .05, 0x777777); box(B, t.x - .45, .72, t.z - .45, t.x + .45, .78, t.z + .45, 0xffffff); box(B, t.x - .05, .75, t.z - .05, t.x + .05, 2.3, t.z + .05, 0xdddddd); gable(B, t.x - 1.2, t.x + 1.2, t.z - 1.2, t.z + 1.2, 2.1, .5, 0x2e8b57, true); }
   const bm = meshOf(B, vc); bm.castShadow = true; bm.receiveShadow = true; sc.add(bm);
@@ -117,10 +117,30 @@ function buildWorld() {
   /* segnaposto della destinazione */
   const mk = new THREE.Group(), ring = new THREE.Mesh(GEO.ring, new THREE.MeshBasicMaterial({ color:0xffc53d, transparent:true, opacity:.9, depthWrite:false })), arr = new THREE.Mesh(GEO.cone, new THREE.MeshBasicMaterial({ color:0xffc53d }));
   ring.scale.setScalar(1.3); ring.position.y = .15; arr.rotation.x = Math.PI; arr.scale.set(.9, 1.2, .9); arr.position.y = 3.2; mk.add(ring, arr); mk.visible = false; sc.add(mk); R.mk = mk; R.mkRing = ring; R.mkArr = arr;
+  buildInteriors(vc);
   buildGrid();
   const mk2 = mk.clone(); mk2.children.forEach(c => { c.material = c.material.clone(); c.material.color.setHex(0x4fb3ff); }); mk2.visible = false; sc.add(mk2); R.wp = mk2;
 }
 
+/* le stanze interne: pavimento a piastrelle, pareti (quella verso la telecamera è bassa), mobili */
+function buildInteriors(vc) {
+  const M = MB();
+  for (const k in W.ints) { const I = W.ints[k], T = I.T, ox = I.ox, oz = I.oz, hw = T.w / 2, hd = T.d / 2;
+    for (let x = -hw; x < hw; x += 1.5) for (let z = -hd; z < hd; z += 1.5) flat(M, ox + x, oz + z, ox + Math.min(x + 1.5, hw), oz + Math.min(z + 1.5, hd), .02, ((x + z) / 1.5 & 1) ? T.fl : shade(T.fl, .9));
+    flat(M, ox - hw - 6, oz - hd - 6, ox + hw + 6, oz + hd + 8, -.02, 0x1a1420);
+    box(M, ox - hw - .15, 0, oz - hd - .15, ox + hw + .15, 3, oz - hd + .15, T.wl);
+    box(M, ox - hw - .15, 0, oz - hd, ox - hw + .15, 3, oz + hd, shade(T.wl, .92));
+    box(M, ox + hw - .15, 0, oz - hd, ox + hw + .15, 3, oz + hd, shade(T.wl, .92));
+    box(M, ox - hw - .15, 0, oz + hd - .15, ox - 1, 1, oz + hd + .15, shade(T.wl, .85)); box(M, ox + 1, 0, oz + hd - .15, ox + hw + .15, 1, oz + hd + .15, shade(T.wl, .85));
+    box(M, ox - hw - .15, 2.95, oz - hd - .15, ox + hw + .15, 3.1, oz - hd + .2, 0xffffff);
+    for (let x = -hw + 2; x < hw - 1; x += 3.5) { box(M, ox + x - .7, 1.2, oz - hd + .14, ox + x + .7, 2.4, oz - hd + .2, 0x9fd0ef); }
+    flat(M, ox - 1, oz + hd - 1.4, ox + 1, oz + hd + .4, .04, 0x8a3d22);
+    for (const o of T.it) { const [x, z, w, d, h, c, , y0] = o, y = y0 || 0; box(M, ox + x - w / 2, y, oz + z - d / 2, ox + x + w / 2, y + h, oz + z + d / 2, c); }
+    for (const t of T.tb || []) { const x = ox + t[0], z = oz + t[1]; box(M, x - .5, .7, z - .5, x + .5, .78, z + .5, 0xffffff); box(M, x - .07, 0, z - .07, x + .07, .72, z + .07, 0x777777); box(M, x - 1.05, 0, z - .25, x - .55, .45, z + .25, 0xc0563a); box(M, x + .55, 0, z - .25, x + 1.05, .45, z + .25, 0xc0563a); }
+    const s = sprite(signTex(T.n.toUpperCase(), 0x2b3550, '#fff', 256, 48), 1); s.scale.set(5, .95, 1); s.position.set(ox, 3.6, oz - hd); R.scene.add(s);
+  }
+  const m = meshOf(M, vc); m.castShadow = true; m.receiveShadow = true; R.scene.add(m);
+}
 /* un edificio della Bassa: muri, tetto, finestre con persiane, porta, tenda e insegna */
 function buildBld(B, WIN, b) {
   const x0 = b.x - b.w / 2, x1 = b.x + b.w / 2, z0 = b.z - b.d / 2, z1 = b.z + b.d / 2, h = b.h;
@@ -237,6 +257,7 @@ function mkVeh(type, colOver) {
 const SKY_D = new THREE.Color(0x8fd3ff), SKY_N = new THREE.Color(0x0d1630), SKY_S = new THREE.Color(0xff9a6a), _sky = new THREE.Color();
 let nightK = 0;
 function dayLight() {
+  if (P.inside) { R.scene.background.setHex(0x1a1420); R.scene.fog.color.setHex(0x1a1420); R.hemi.intensity = .6; R.hemi.color.setHex(0xfff1d6); R.sun.intensity = .5; R.sun.color.setHex(0xfff1d6); R.sun.position.set(P.x + 6, 30, P.z + 10); R.sun.target.position.set(P.x, 0, P.z); $('night').style.opacity = 0; return; }
   const t = S ? S.t : 600, el = Math.sin(Math.PI * (t - 330) / 900), day = clamp(el * 2.2 + .15, 0, 1);
   nightK = 1 - day;
   const dusk = clamp(1 - Math.abs(el) * 4, 0, 1) * (el > -.1 ? 1 : 0);
@@ -259,6 +280,7 @@ function updCamera(dt) {
   const v = P.veh, tx = v ? v.x : P.x, tz = v ? v.z : P.z;
   if (v && Math.abs(v.spd) > 2 && performance.now() - lastLook > 1200 && look.id == null) CY += angDiff(CY, v.spd > 0 ? v.a : v.a + Math.PI) * Math.min(1, dt * 2.2);
   if (look.id != null) lastLook = performance.now();
+  if (P.inside) { CY = Math.PI; camDist = lerp(camDist, 8.5 * camZoom, Math.min(1, dt * 3)); camT.set(P.x, 1, P.z - 1); camP.set(P.x, 1 + camDist * .95, P.z + camDist * .62); R.cam.position.lerp(camP, Math.min(1, dt * 10)); R.cam.lookAt(camT); return; }
   const want = (v ? (VT[v.type].kind === 'bici' || VT[v.type].kind === 'moto' ? 9.5 : 12.5) : 8.6) * camZoom * opt.cam;
   camDist = lerp(camDist, want, Math.min(1, dt * 3));
   const h = camDist * .64, fx = Math.sin(CY), fz = Math.cos(CY);

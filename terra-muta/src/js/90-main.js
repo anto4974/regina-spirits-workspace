@@ -1,5 +1,5 @@
 /* ================= AVVIO E CICLO PRINCIPALE ================= */
-let shake = 0, tutT = 0;
+let shake = 0, tutT = 0, camSnap = false;
 function titleUI() { $('title').hidden = false; $('newg').hidden = true; $('tCont').hidden = !load(); }
 $('tNew').onclick = () => { $('title').hidden = true; $('newg').hidden = false; };
 $('tCont').onclick = () => { const s = load(); if (s) startGame(s, false); };
@@ -13,7 +13,7 @@ $('ngGo').onclick = () => { if (load() && !confirm('Cominciare da capo? La parti
 function startGame(s, isNew) {
   S = s; for (const k of ['goals', 'robbed', 'st', 'audits']) if (!S[k]) S[k] = k === 'audits' ? [] : {};
   for (const v of [...VEHS]) delVeh(v); for (const p of PEDS) if (p._g) dropRig(p); PEDS.length = 0; for (const c of COPS) if (c._g) dropRig(c); COPS.length = 0;
-  P.x = S.px; P.z = S.pz; P.a = S.pa; P.key = S.look; P.veh = null; JOB = null; HOLD = null; CY = P.a;
+  P.x = S.px; P.z = S.pz; P.a = S.pa; P.key = S.look; P.veh = null; P.inside = null; camSnap = true; JOB = null; HOLD = null; CY = P.a;
   for (const p of W.parks) { if (p.conc) continue; if (srnd() < .6) addVeh(pick(TRAFFIC.filter(t => t !== 'sportiva')), p.x, p.z, p.a, 'park', { col:pick([0xffc53d, 0x4fb3ff, 0xff5d5d, 0xeef3f8, 0x3b4150, 0x4cd27a, 0xa77bff]) }); }
   W.parks.filter(p => p.conc).forEach((p, i) => addVeh(SHOPV[i], p.x, p.z, p.a, 'show'));
   if (S.vehs.length) { const t = S.vehs[S.curV || 0] || S.vehs[0], h = homeDoor(); const o = { x:h.x + 3, z:h.z + 3 }; pushOut(o, 1.5); addVeh(t, o.x, o.z, 0, 'idle', { own:true }); }
@@ -34,7 +34,7 @@ function update(dt) {
   goalT -= dt; if (goalT <= 0) { goalT = 1; checkGoals(); }
   saveT += dt; if (saveT > 60) { saveT = 0; save(); }
   if (S.pizzoDue && S.t > 7 * 60 && S.t < 20 * 60 && !topScreen()) pizzoMorning();
-  if (S.wp && dist(P.x, P.z, S.wp.x, S.wp.z) < 8) { S.wp = null; toast('Sei arrivato.'); }
+  if (S.wp && !P.inside && dist(P.x, P.z, S.wp.x, S.wp.z) < 8) { S.wp = null; toast('Sei arrivato.'); }
   if (S.tut < 3) { tutT += dt; if (S.tut === 0 && (tutT > 75 || S.st.jobs + S.st.crimes > 0 || Object.keys(S.biz).length)) { S.tut = 1; tutT = 0; } else if (S.tut === 1 && tutT > 50) { S.tut = 2; tutT = 0; } else if (S.tut === 2 && tutT > 50) S.tut = 3; }
 }
 
@@ -46,6 +46,7 @@ function syncScene(dt) {
   else { P.y = P.veh ? .35 : 0; P.doing = P.veh ? 'Idle' : HOLD ? 'Punch' : null; P.fall = 0; poseChar(P, dt); P._g.visible = true; if (P.veh) { P._g.position.set(P.veh.x, .45, P.veh.z); P._g.rotation.y = P.veh.a; } }
   for (const p of PEDS) { if (dist(p.x, p.z, px, pz) < 85) poseChar(p, dt); else if (p._g) dropRig(p); }
   for (const c of COPS) poseChar(c, dt);
+  for (const n of W.inpc) { if (P.inside && P.inside.k === n.int) poseChar(n, dt); else if (n._g) dropRig(n); }
   for (const v of VEHS) {
     const D = dist(v.x, v.z, px, pz);
     if (D > 260 && v.g) { R.scene.remove(v.g); v.g = null; continue; }
@@ -58,7 +59,7 @@ function syncScene(dt) {
   if (t) { R.mk.visible = true; R.mk.position.set(t.x, 0, t.z); if (JOB && JOB.k === 'auto' && P.veh !== JOB.v) R.mk.position.y = 1.2; R.mkArr.position.y = 3.2 + Math.sin(now / 250) * .3; R.mkArr.rotation.y = now / 500; } else R.mk.visible = false;
   if (S.wp) { R.wp.visible = true; R.wp.position.set(S.wp.x, 0, S.wp.z); R.wp.children[1].position.y = 3.2 + Math.sin(now / 250) * .3; } else R.wp.visible = false;
   for (const s of R.icons) { const d = dist(s.position.x, s.position.z, px, pz); s.visible = d < 110 && d > 4; }
-  dayLight(); updCamera(dt);
+  dayLight(); if (camSnap) { camSnap = false; updCamera(1); } updCamera(dt);
   if (shake > 0) { shake -= dt; R.cam.position.x += (rnd() - .5) * shake; R.cam.position.y += (rnd() - .5) * shake; }
 }
 
@@ -88,4 +89,4 @@ requestAnimationFrame(frame);
 boot();
 
 /* gancio per i test automatici */
-window.__dz = { get S() { return S; }, P, W, VEHS, PEDS, COPS, get JOB() { return JOB; }, set JOB(j) { JOB = j; }, startGame, fresh, update, context, actDown, toggleVeh, endDay, skipToMorning, doAudit, addWanted, arrest, openLot, openPhone, openMap, openTano, openFab, jobAct, jobTarget, press, get R() { return R; }, get models() { return modelsReady; }, tp:(x, z) => { P.x = x; P.z = z; }, IN, keys };
+window.__dz = { get S() { return S; }, P, W, VEHS, PEDS, COPS, get JOB() { return JOB; }, set JOB(j) { JOB = j; }, startGame, fresh, update, context, actDown, toggleVeh, endDay, skipToMorning, doAudit, addWanted, arrest, openLot, openPhone, enterInt, exitInt, openMap, openTano, openFab, jobAct, jobTarget, press, get R() { return R; }, get models() { return modelsReady; }, tp:(x, z) => { P.x = x; P.z = z; }, IN, keys };

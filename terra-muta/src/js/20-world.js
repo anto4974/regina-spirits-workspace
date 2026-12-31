@@ -75,8 +75,8 @@ function genWorld() {
   W.props.push({ t:'fontana', x:28, z:14 });
   W.piazza = PZ;
   for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; W.tables.push({ x:36 + Math.cos(a) * 4.5 + (i % 2) * 1.5, z:20 + Math.sin(a) * 5 }); }
+  W.tables.forEach(t => W.blds.push({ x:t.x, z:t.z, w:.9, d:.9, h:.8, tree:1 }));
   poi('bar', bar.door.x, bar.door.z, 2.6, { b:bar });
-  poi('tano', bar.x + 1, bar.z + 8.2, 1.8, { b:bar });
   poi('banca', banca.door.x, banca.door.z, 2.6, { b:banca });
   /* bancarelle del mercato */
   const st1 = { x:20, z:4 }, st2 = { x:12, z:10 };
@@ -162,7 +162,6 @@ function genWorld() {
   W.props.push({ t:'taxi', x:9, z:170 });
   poi('taxi', 9, 172, 4);
   /* gratta e vinci in tabaccheria */
-  const tab = W.blds.find(b => b.name === 'Tabaccheria'); if (tab) { const f = tab.face, o = f === 'n' || f === 's' ? [2.6, 0] : [0, 2.6]; poi('gratta', tab.door.x + o[0], tab.door.z + o[1], 1.5, { b:tab }); }
   W.blds.forEach((b, i) => b.id = i);
   const villa = addBld(-60, -128, 16, 12, 7, { face:'s', kind:'lotto', col:0xfff3e0, rc:0x8a3d22 });
   const vl = { id:'L' + W.lots.length, biz:'villa', b:villa, x:villa.door.x, z:villa.door.z }; W.lots.push(vl); poi('lotto', vl.x, vl.z, 2.6, { lot:vl });
@@ -182,6 +181,7 @@ function genWorld() {
   for (const L of W.loops) { if (L.city) continue; for (let k = 0; k < 3; k++) { const s = 12 + srnd() * 36; W.parks.push({ x:L.x0 + s, z:L.z0 + 4, a:Math.PI / 2 }); } }
   for (let i = 0; i < 6; i++) W.parks.push({ x:150 + i * 4.5, z:104, a:0, conc:true });
   W.spawn = { x:nonno.door.x, z:nonno.door.z + 1.5 };
+  genInteriors();
   buildGrid();
 }
 
@@ -196,6 +196,56 @@ function onRoad(x, z, m) { m = m || 0; for (const r of W.roads) if (x > r.x0 - m
 function pushOut(o, r) { let hit = false; for (let it = 0; it < 2; it++) for (const b of near(o.x, o.z)) {
   const dx = o.x - b.x, dz = o.z - b.z, px = b.w / 2 + r - Math.abs(dx), pz = b.d / 2 + r - Math.abs(dz);
   if (px > 0 && pz > 0) { hit = true; if (px < pz) o.x += px * Math.sign(dx || 1); else o.z += pz * Math.sign(dz || 1); } }
-  o.x = clamp(o.x, WMIN, WMAX); o.z = clamp(o.z, ZMIN + 25, ZMAX); return hit; }
+  if (o.x < 1000) { o.x = clamp(o.x, WMIN, WMAX); o.z = clamp(o.z, ZMIN + 25, ZMAX); } return hit; }
 /* il tratto è libero da edifici? (per vedere i testimoni) */
 function clearLine(ax, az, bx, bz) { const d = dist(ax, az, bx, bz), n = Math.ceil(d / 2); for (let i = 1; i < n; i++) { const t = i / n; if (hitBld(lerp(ax, bx, t), lerp(az, bz, t), 0)) return false; } return true; }
+
+/* ================= INTERNI: stanze vere dentro gli edifici (lontane dal mondo, ci si entra dalla porta) =================
+   oggetti: [x, z, largh, prof, alt, colore, solido (0 = no), altezza da terra] */
+const INT_T = {
+  casa:{ n:'Casa del nonno', w:12, d:9, fl:0xb88a5a, wl:0xf0d9b5,
+    it:[[-4.2, -2.6, 2.2, 3, .55, 0x4fb3ff], [-4.2, -3.7, 1.8, .6, .2, 0xffffff, 0, .55], [3, -4.1, 2, .5, .6, 0x6b4428], [3, -4.15, 1.6, .12, .9, 0x1d2433, 0, .6], [3, -1.5, 3, 1, .45, 0xc0563a], [3, -1.05, 3, .3, 1, 0xa84a2a, 0], [-3, 2, 1.8, 1.2, .78, 0x9b6b3c], [5.3, 3, 1, .8, 1.9, 0xeef3f8], [5.3, 1.3, 1, 2, .95, 0xd9d4c4], [0, 0, 3, 2, .03, 0xd94a8c, 0], [-5.4, 3.4, .7, .7, 1.2, 0x3f8f3a]],
+    np:[[-1.9, 2, -1.57, 'sam', 0x9a9a9a]], po:[['i_letto', -2.6, -2.6, 1.4], ['i_nonno', -.7, 2, 1.4]] },
+  villa:{ n:'La tua villa', w:18, d:12, fl:0xeee6d6, wl:0xfff3e0,
+    it:[[-6, -3.6, 2.8, 3, .6, 0xd94a8c], [-6, -4.9, 2.4, .5, .25, 0xffffff, 0, .6], [3, -1, 4.5, 1.1, .45, 0x3b4150], [3, -.5, 4.5, .3, 1, 0x2b3550, 0], [3, -5.6, 3, .2, 1.4, 0x1d2433, 0, .5], [6.8, 3.2, 1.6, 1, 1.1, 0x111111], [-4, 2.5, 2.4, 1.4, .78, 0xffffff], [0, 0, 5, 3.5, .03, 0x4fb3ff, 0], [-8, 4.8, .8, .8, 1.6, 0x3f8f3a], [8, -5, .8, .8, 1.6, 0x3f8f3a], [-1, -5.6, 2.4, .5, 1.2, 0xb5532f]],
+    np:[], po:[['i_letto', -4.2, -3.6, 1.5]] },
+  bar:{ n:'Bar Sport', w:16, d:11, fl:0xd9c7a5, wl:0xe8b86b,
+    it:[[-2.5, -3.4, 8, 1, 1.1, 0x8a5a32], [-2.5, -5.2, 8, .4, 2.4, 0x6b4428], [-4.5, -5, 1, .2, .4, 0x4cd27a, 0, 1.4], [-2.5, -5, 1, .2, .4, 0xff5d5d, 0, 1.4], [-.5, -5, 1, .2, .4, 0xffc53d, 0, 1.4],
+      [4, -3.5, .25, 4, 3, 0xc98f4a], [6.6, -1.5, 2.8, .25, 3, 0xc98f4a], [6.5, -3.4, 1.4, 1, .75, 0x3b2a20], [7.3, 4, .8, .6, 1.6, 0xff5d5d], [-7.3, -4.8, .8, .8, 1.4, 0x3f8f3a]],
+    np:[[-2.5, -4.4, 0, 'matt', 0xffffff], [6.5, -4.4, 0, 'sam', 0x1a1a1a], [-6.4, 1.5, 1.57, 'shaun', null], [3.4, 1.2, -1.57, 'lis', 0x4cd27a]],
+    po:[['i_bancone', -2.5, -2.2, 1.8], ['i_tano', 6.5, -2.3, 1.3]], tb:[[-5.5, 1.5], [-2, 3.2], [2.5, 1.2], [1.5, 3.8]] },
+  banca:{ n:'Banca', w:14, d:10, fl:0xe9e6df, wl:0xf4e3c1,
+    it:[[0, -2.2, 9, .8, 1.2, 0xd9cdb5], [-5.4, -4.6, 2.4, .5, 2.6, 0x8d8f94], [-5.4, -4.3, .9, .2, .9, 0xffc53d, 0, .9], [6.2, 3.8, .6, .6, 1.2, 0x3f8f3a], [3.5, 2, 2.5, .6, .45, 0x6b4428], [-3.5, 2, 2.5, .6, .45, 0x6b4428]],
+    np:[[0, -3.2, 0, 'lis', 0xffffff], [5.6, -1, -1.57, 'shaun', 0x1c2a5a]], po:[['i_sportello', 0, -1.2, 1.8], ['i_caveau', -5.4, -3.5, 1.3]] },
+  posta:{ n:'Ufficio postale', w:12, d:9, fl:0xdcd3c0, wl:0xffe27a,
+    it:[[0, -2, 7, .8, 1.1, 0x2a5bd7], [-4.6, -3.6, 1.2, 1, 1, 0xc9a26b], [-4.6, -3.6, .9, .8, .7, 0xb88a5a, 0, 1], [4.6, -3.5, 1, 1, 1.2, 0xc9a26b], [4.6, 2, 1.4, .8, 1.1, 0xffd84a]],
+    np:[[0, -3, 0, 'matt', 0xffd84a]], po:[['i_posta', 0, -1, 1.8]] },
+  negozio:{ n:'Negozio', w:11, d:8, fl:0xd9cdb5, wl:0xf2d8a7,
+    it:[[2, -2, 4, .8, 1, 0x8a5a32], [-4.6, -.5, .6, 5, 2, 0xc9a26b], [-4.6, -.5, .7, 4.6, .3, 0xff5d5d, 0, 1.3], [-4.6, -.5, .7, 4.6, .3, 0x4fb3ff, 0, .6], [-1.5, -3.6, 4, .6, 2, 0xc9a26b], [-1.5, -3.6, 3.6, .7, .3, 0x4cd27a, 0, 1.3], [-1.5, -3.6, 3.6, .7, .3, 0xffc53d, 0, .6]],
+    np:[[2, -3, 0, 'lis', 0xd94a8c]], po:[['i_cassa', 2.8, -1.1, 1.1], ['i_gratta', .9, -1.1, .9]] },
+  vestiti:{ n:'Boutique Moda', w:12, d:9, fl:0xf0e6e0, wl:0xf7d6e6,
+    it:[[-4, 0, .3, 4, 1.6, 0x888888], [-4, 0, .7, 3.8, 1, 0xd94a8c, 0, .5], [-1.5, 1, .3, 3, 1.6, 0x888888], [-1.5, 1, .7, 2.8, 1, 0x4fb3ff, 0, .5], [3, -2.5, 3, .8, 1, 0xffffff], [4.8, -4.2, 1.4, .15, 2.2, 0x9fd0ef, 0]],
+    np:[[3, -3.4, 0, 'lis', 0xff9ad5]], po:[['i_vestiti', 3, -1.5, 1.6]] },
+  caserma:{ n:'Caserma dei Carabinieri', w:12, d:9, fl:0xc9c6bf, wl:0xe9e2d0,
+    it:[[0, -2, 3, 1.2, .8, 0x6b4428], [-4.8, -1.5, .15, 4, 2.5, 0x30343c], [-5.4, -3.4, 1.2, .15, 2.5, 0x30343c], [-5.4, .4, 1.2, .15, 2.5, 0x30343c], [4.6, -3.8, 1.6, .6, 1.8, 0x4b5563]],
+    np:[[0, -3.1, 0, 'shaun', 0x1c2a5a], [4, 1, -1.57, 'matt', 0x1c2a5a]], po:[['i_caserma', 0, -.8, 1.6]] },
+  biz:{ n:'La tua attività', w:14, d:10, fl:0xe3d6bd, wl:0xf0d0b0,
+    it:[[0, -3, 6, .9, 1.1, 0x8a5a32], [0, -4.6, 8, .4, 2, 0x6b4428], [-6, 4, .7, .7, 1.3, 0x3f8f3a]],
+    np:[[-1.5, -4, 0, 'matt', 0xffffff], [1.8, -4, 0, 'lis', 0xffffff]], po:[['i_biz', 0, -2, 1.8]], tb:[[-4.5, .5], [-1.5, 2.6], [1.5, .5], [4.5, 2.6]] }
+};
+function genInteriors() {
+  W.ints = {}; W.inpc = []; let i = 0;
+  for (const k in INT_T) {
+    const T = INT_T[k], ox = 2000 + i * 50, oz = 2000, I = { k, n:T.n, ox, oz, w:T.w, d:T.d, T, tables:[] }; i++;
+    W.ints[k] = I;
+    const sol = (x, z, w, d, h) => W.blds.push({ x:ox + x, z:oz + z, w, d, h, int:1, tree:1 });
+    sol(0, -T.d / 2, T.w + .6, .3, 3); sol(-T.w / 2, 0, .3, T.d, 3); sol(T.w / 2, 0, .3, T.d, 3);
+    sol(-T.w / 4 - .5, T.d / 2, T.w / 2 - 1, .3, 1); sol(T.w / 4 + .5, T.d / 2, T.w / 2 - 1, .3, 1);
+    for (const o of T.it) if (o[6] !== 0) sol(o[0], o[1], o[2], o[3], o[4]);
+    for (const t of T.tb || []) { sol(t[0], t[1], 1, 1, .75); I.tables.push({ x:ox + t[0], z:oz + t[1] }); }
+    for (const n of T.np) W.inpc.push({ x:ox + n[0], z:oz + n[1], a:n[2], key:n[3], tint:n[4], spd:0, int:k });
+    for (const p of T.po) poi(p[0], ox + p[1], oz + p[2], p[3], { int:k });
+    poi('i_esci', ox, oz + T.d / 2 - .9, 1.3, { int:k });
+    I.in = { x:ox, z:oz + T.d / 2 - 1.8 };
+  }
+}
