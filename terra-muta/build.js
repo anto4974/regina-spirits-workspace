@@ -29,6 +29,7 @@ const USED = ['Characters_Lis_SingleWeapon', 'Characters_Matt_SingleWeapon', 'Ch
 fs.rmSync(path.join(__dirname, 'www', 'assets'), { recursive: true, force: true });
 fs.mkdirSync(path.join(__dirname, 'www', 'assets'), { recursive: true });
 for (const f of ['ubc_Male.glb', 'ubc_Female.glb']) fs.copyFileSync(path.join(__dirname, 'assets', f), path.join(__dirname, 'www', 'assets', f));
-fs.copyFileSync(path.join(__dirname, 'assets', 'cars.json'), path.join(__dirname, 'www', 'assets', 'cars.json'));
+for (const f of ['cars.json', 'guns.json']) fs.copyFileSync(path.join(__dirname, 'assets', f), path.join(__dirname, 'www', 'assets', f));
+if (fs.existsSync(path.join(__dirname, 'assets', 'voci'))) { fs.mkdirSync(path.join(__dirname, 'www', 'assets', 'voci'), { recursive:true }); for (const f of fs.readdirSync(path.join(__dirname, 'assets', 'voci'))) fs.copyFileSync(path.join(__dirname, 'assets', 'voci', f), path.join(__dirname, 'www', 'assets', 'voci', f)); }
 for (const n of USED) fs.copyFileSync(path.join(__dirname, 'assets', n + '.gltf'), path.join(__dirname, 'www', 'assets', n + '.json')); // il glTF è JSON: servito con questa estensione
 console.log('montato: src/game.html (' + Math.round(page.length / 1024) + ' KB) e www/');

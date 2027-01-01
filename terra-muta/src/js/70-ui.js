@@ -16,7 +16,9 @@ function dlg(title, html, btns) {
 function closeDlg() { $('dlg').hidden = true; if (DLGQ.length) { const q = DLGQ.shift(); setTimeout(() => dlg(q[0], q[1], q[2]), 60); } }
 function topScreen() { for (const id of ['opt', 'dlg', 'phone', 'mapS']) if (!$(id).hidden) return $(id); return null; }
 function closeTop() { const s = topScreen(); if (!s) return; if (s.id === 'dlg') closeDlg(); else s.hidden = true; if (s.id === 'opt' && !playing) $('title').hidden = false; }
-function openPause() { if (topScreen()) return; dlg('⏸ Pausa', '<p>Giorno ' + S.day + ', ore ' + hhmm(S.t) + '. Il gioco si salva da solo ogni giorno e quando esci.</p>', [{ t:'▶ Riprendi', c:'g' }, { t:'⚙️ Opzioni e comandi', fn:openOpt }, { t:'💾 Salva', fn:() => { save(); toast('Partita salvata.'); } }, { t:'🏠 Menu principale', c:'r', fn:() => { save(); playing = false; $('hud').hidden = true; titleUI(); } }]); }
+function openPause() { if (topScreen()) return;
+  if (PRO) return dlg('⏸ Pausa', '<p>Prologo: ' + esc(PRO.when) + '.</p>', [{ t:'▶ Riprendi', c:'g' }, { t:'⚙️ Opzioni e comandi', fn:openOpt }, { t:'⏭️ Salta il prologo', fn:() => endPrologue(true) }, { t:'🏠 Menu principale', c:'r', fn:() => endPrologue(false) }]);
+  dlg('⏸ Pausa', '<p>Giorno ' + S.day + ', ore ' + hhmm(S.t) + '. Il gioco si salva da solo ogni giorno e quando esci.</p>', [{ t:'▶ Riprendi', c:'g' }, { t:'⚙️ Opzioni e comandi', fn:openOpt }, { t:'💾 Salva', fn:() => { save(); toast('Partita salvata.'); } }, { t:'🏠 Menu principale', c:'r', fn:() => { save(); playing = false; $('hud').hidden = true; titleUI(); } }]); }
 
 /* ---------- HUD ---------- */
 let hudT = 0;
@@ -25,16 +27,20 @@ function hud(dt) {
   if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) $('banner').style.opacity = 0; }
   const hb = $('holdB'); hb.hidden = !HOLD; if (HOLD) hb.firstChild.style.width = Math.min(100, HOLD.t / HOLD.c.hold * 100) + '%';
   hudT -= dt; if (hudT > 0) return; hudT = .15;
-  $('money').innerHTML = eur(S.cash) + (S.bank ? ' <small>🏦 ' + eur(S.bank) + '</small>' : '');
-  $('clock').textContent = (S.t >= 20 * 60 || S.t < 6 * 60 ? '🌙' : '☀️') + ' Giorno ' + S.day + ' · ' + hhmm(S.t);
+  $('money').innerHTML = PRO ? '🎩 ' + esc(PRO.when) : eur(S.cash) + (S.bank ? ' <small>🏦 ' + eur(S.bank) + '</small>' : '');
+  $('clock').textContent = PRO ? '🕰️ ' + PRO.clock : (S.t >= 20 * 60 || S.t < 6 * 60 ? '🌙' : '☀️') + ' Giorno ' + S.day + ' · ' + hhmm(S.t);
+  $('enI').parentElement.hidden = !!PRO;
+  const showHp = P.gun && CMB.on || PRO && PRO.step === 'inside'; $('hpB').hidden = !showHp; if (showHp) { $('hpI').style.width = Math.max(0, P.hp) + '%'; }
+  $('hurt').style.opacity = CMB.flash > 0 ? Math.min(.55, CMB.flash) : P.hp < 35 && showHp ? .25 : 0;
+  document.body.classList.toggle('armed', !!(P.gun && !P.veh));
   $('enI').style.width = S.energy + '%'; $('enT').textContent = S.energy < 15 ? 'Energia: sei stanco!' : 'Energia';
   const w = $('wanted'); w.textContent = S.wanted ? '★'.repeat(S.wanted) + '☆'.repeat(5 - S.wanted) : ''; w.classList.toggle('flash', S.wanted > 0);
-  $('task').innerHTML = JOB ? jobText() : S.tut < 3 ? tutText() : '';
+  $('task').innerHTML = PRO ? PRO.obj : JOB ? jobText() : S.tut < 3 ? tutText() : '';
   const c = context(), K = dev === 'kb' ? keyName(opt.kb.act) : dev === 'pad' ? PADN[opt.pb.act] : '';
   let ct = c ? (K ? '<kbd>' + K + '</kbd> ' : '') + (c.hold ? 'tieni premuto: ' : '') + '<b>' + c.label + '</b>' + (c.crime ? ' 🕶️' : '') : '';
-  if (!P.veh) { const v = nearVeh(); if (v && !v.pol) { const KV = dev === 'kb' ? keyName(opt.kb.veh) : dev === 'pad' ? PADN[opt.pb.veh] : ''; ct += (ct ? ' &nbsp; ' : '') + (KV ? '<kbd>' + KV + '</kbd> ' : '') + (v.own ? 'Sali sul tuo mezzo' : '<b>Ruba</b> ' + VT[v.type].n.toLowerCase() + ' 🕶️'); } }
+  if (!P.veh) { const v = nearVeh(); if (v && !v.pol && (!PRO || v.own)) { const KV = dev === 'kb' ? keyName(opt.kb.veh) : dev === 'pad' ? PADN[opt.pb.veh] : ''; ct += (ct ? ' &nbsp; ' : '') + (KV ? '<kbd>' + KV + '</kbd> ' : '') + (v.own ? 'Sali sul tuo mezzo' : '<b>Ruba</b> ' + VT[v.type].n.toLowerCase() + ' 🕶️'); } }
   $('ctx').innerHTML = ct;
-  $('vehI').textContent = P.veh ? VT[P.veh.type].e + ' ' + Math.round(Math.abs(P.veh.spd) * 3.6) + ' km/h' + (P.veh.stolen ? ' · rubata' : '') : '';
+  $('vehI').textContent = P.gun && !P.veh ? '🔫 ' + GUNS[P.gun].n + ' · ' + (CMB.rel > 0 ? 'ricarica…' : CMB.ammo + '/' + GUNS[P.gun].mag) + (P.duck ? ' · 🛡️ al riparo' : '') : P.veh ? VT[P.veh.type].e + ' ' + Math.round(Math.abs(P.veh.spd) * 3.6) + ' km/h' + (P.veh.stolen ? ' · rubata' : '') : '';
   $('bVeh').style.opacity = P.veh || nearVeh() ? 1 : .45;
 }
 function tutText() { const p = S.path;
@@ -106,7 +112,7 @@ function drawMap() {
 
 /* ---------- telefono ---------- */
 let phTab = 'home';
-function openPhone(tab) { if (topScreen() && $('phone').hidden) return; if (tab) phTab = tab; $('phone').hidden = false; phoneUI(); }
+function openPhone(tab) { if (PRO) { toast('Nel 1930 il telefono era attaccato al muro 😉'); return; } if (topScreen() && $('phone').hidden) return; if (tab) phTab = tab; $('phone').hidden = false; phoneUI(); }
 function phoneUI() {
   const tabs = [['home', '💶 Soldi'], ['biz', '🏪 Attività'], ['car', '⭐ Carriere'], ['jobs', '🛠️ Lavori'], ['goals', '🏆 Obiettivi'], ['garage', '🚗 Mezzi']];
   let h = '<div class="tabs">' + tabs.map(([k, n]) => '<button data-t="' + k + '" class="' + (phTab === k ? 'on' : '') + '">' + n + '</button>').join('') + '<button data-t="x">✕</button></div>';

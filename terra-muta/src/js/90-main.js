@@ -8,9 +8,10 @@ $('ngBack').onclick = titleUI;
 let ngLook = 'lis', ngPath = 'op';
 document.querySelectorAll('.who button').forEach(b => b.onclick = () => { ngLook = b.dataset.w; document.querySelectorAll('.who button').forEach(q => q.classList.toggle('on', q === b)); });
 document.querySelectorAll('#ngPath button').forEach(b => b.onclick = () => { ngPath = b.dataset.p; document.querySelectorAll('#ngPath button').forEach(q => q.classList.toggle('on', q === b)); });
-$('ngGo').onclick = () => { if (load() && !confirm('Cominciare da capo? La partita salvata verrà sovrascritta.')) return; const st = fresh(ngLook, ngPath); st.name = ($('ngName').value || '').trim().slice(0, 16); startGame(st, true); };
+$('ngGo').onclick = () => { if (load() && !confirm('Cominciare da capo? La partita salvata verrà sovrascritta.')) return; const st = fresh(ngLook, ngPath); st.name = ($('ngName').value || '').trim().slice(0, 16); if ($('ngPro').checked) startPrologue(st); else startGame(st, true); };
+$('tPro').onclick = () => startPrologue(null);
 
-function startGame(s, isNew) {
+function startGame(s, isNew, fromPro) {
   S = s; for (const k of ['goals', 'robbed', 'st', 'audits']) if (!S[k]) S[k] = k === 'audits' ? [] : {};
   for (const v of [...VEHS]) delVeh(v); for (const p of PEDS) if (p._g) dropRig(p); PEDS.length = 0; for (const c of COPS) if (c._g) dropRig(c); COPS.length = 0;
   P.x = S.px; P.z = S.pz; P.a = S.pa; P.key = S.look; P.veh = null; P.inside = null; camSnap = true; JOB = null; HOLD = null; CY = P.a;
@@ -24,13 +25,16 @@ function startGame(s, isNew) {
     const p = S.path, tgt = p === 'op' ? W.pois.find(q => q.k === 'fabbrica') : p === 'imp' ? W.pois.find(q => q.k === 'lotto') : W.pois.find(q => q.k === 'bar');
     S.wp = { x:tgt.x, z:tgt.z };
     const nm = S.name ? esc(S.name) : 'nipote';
-    dlg('📅 Londra, 1985', '<p>Cinquantacinque anni fa tuo nonno, <b>Warren Blackwood</b>, era il re del whisky nel porto di Londra. Poi la famiglia Caruso gli ha portato via tutto.</p><p>Oggi Warren ha 80 anni e vive in un appartamento nell\'East End. Tu hai vent\'anni, dormi sul suo divano e in tasca non hai niente.</p>', [{ t:'Avanti', c:'g', fn:() => setTimeout(() =>
-    dlg('👴 Nonno Warren', '<p>"Sveglia, ' + nm + '. Io non ti posso mantenere per sempre, ma <b>50 sterline</b> te le lascio sul tavolo ogni mattina. Il resto lo devi trovare tu."</p><p>"Al pub The Old Anchor cercano camerieri, al porto prendono scaricatori, all\'ufficio postale servono corrieri e agli orti di Hackney si raccolgono verdure. Basta che sia onesto. Io onesto non lo sono stato abbastanza."</p><p class="mute">Ti ho segnato una destinazione sulla mappa (pallino blu). Muoviti con ' + (dev === 'touch' ? 'il joystick a sinistra' : dev === 'pad' ? 'la levetta sinistra' : 'WASD o le frecce') + ', interagisci con <b>Azione</b>. A Londra si guida a <b>sinistra</b>!</p>', [{ t:'Grazie nonno!', c:'g' }]), 250) }]);
+    const first = fromPro ? null : '<p>Cinquantacinque anni fa tuo nonno, <b>Warren Blackwood</b>, era il re del whisky nel porto di Londra. Poi la famiglia Caruso gli ha portato via tutto.</p><p>Oggi Warren ha 80 anni e vive in un appartamento nell\'East End. Tu hai vent\'anni, dormi sul suo divano e in tasca non hai niente.</p>';
+    const nonnoDlg = () =>
+    dlg('👴 Nonno Warren', '<p>"Sveglia, ' + nm + '. Io non ti posso mantenere per sempre, ma <b>50 sterline</b> te le lascio sul tavolo ogni mattina. Il resto lo devi trovare tu."</p><p>"Al pub The Old Anchor cercano camerieri, al porto prendono scaricatori, all\'ufficio postale servono corrieri e agli orti di Hackney si raccolgono verdure. Basta che sia onesto. Io onesto non lo sono stato abbastanza."</p><p class="mute">Ti ho segnato una destinazione sulla mappa (pallino blu). Muoviti con ' + (dev === 'touch' ? 'il joystick a sinistra' : dev === 'pad' ? 'la levetta sinistra' : 'WASD o le frecce') + ', interagisci con <b>Azione</b>. A Londra si guida a <b>sinistra</b>!</p>', [{ t:'Grazie nonno!', c:'g' }]);
+    if (first) dlg('📅 Londra, 1985', first, [{ t:'Avanti', c:'g', fn:() => setTimeout(nonnoDlg, 250) }]); else nonnoDlg();
   } else notify('Bentornato! Giorno ' + S.day + ', ' + hhmm(S.t) + '.', 'g');
 }
 
 function update(dt) {
   simT += dt;
+  if (PRO) { if (!cardOn()) { if (P.hp > 0) proUpdate(dt); else { updVehs(dt); updGun(dt); } } return; }
   tickTime(dt);
   updPlayer(dt); updVehs(dt); updPeds(dt); updPolice(dt); jobTick(dt); holdTick(dt);
   goalT -= dt; if (goalT <= 0) { goalT = 1; checkGoals(); }
@@ -45,7 +49,7 @@ function syncScene(dt) {
   const px = P.veh ? P.veh.x : P.x, pz = P.veh ? P.veh.z : P.z, now = performance.now();
   const vk = P.veh && VT[P.veh.type].kind;
   if (P.veh && vk !== 'bici' && vk !== 'moto') { if (P._g) P._g.visible = false; }
-  else { P.y = P.veh ? .35 : 0; P.doing = P.veh ? 'Idle' : HOLD ? 'Punch' : null; P.fall = 0; poseChar(P, dt); P._g.visible = true; if (P.veh) { P._g.position.set(P.veh.x, .45, P.veh.z); P._g.rotation.y = P.veh.a; } }
+  else { P.y = P.veh ? .35 : 0; P.doing = P.veh ? 'Idle' : HOLD ? 'Punch' : null; P.fall = P.hp <= 0 ? 1 : 0; poseChar(P, dt); P._g.visible = true; if (P.veh) { P._g.position.set(P.veh.x, .45, P.veh.z); P._g.rotation.y = P.veh.a; } }
   for (const p of PEDS) { if (dist(p.x, p.z, px, pz) < 85) poseChar(p, dt); else if (p._g) dropRig(p); }
   for (const c of COPS) poseChar(c, dt);
   for (const n of W.inpc) { if (P.inside && P.inside.k === n.int) poseChar(n, dt); else if (n._g) dropRig(n); }
@@ -63,7 +67,8 @@ function syncScene(dt) {
   const t = jobTarget();
   if (t) { R.mk.visible = true; R.mk.position.set(t.x, 0, t.z); if (JOB && JOB.k === 'auto' && P.veh !== JOB.v) R.mk.position.y = 1.2; R.mkArr.position.y = 3.2 + Math.sin(now / 250) * .3; R.mkArr.rotation.y = now / 500; } else R.mk.visible = false;
   if (S.wp) { R.wp.visible = true; R.wp.position.set(S.wp.x, 0, S.wp.z); R.wp.children[1].position.y = 3.2 + Math.sin(now / 250) * .3; } else R.wp.visible = false;
-  for (const s of R.icons) { const d = dist(s.position.x, s.position.z, px, pz); s.visible = d < 110 && d > 4; }
+  for (const s of R.icons) { const d = dist(s.position.x, s.position.z, px, pz); s.visible = !PRO && d < 110 && d > 4; }
+  if (PRO) proSync(dt);
   dayLight(); if (camSnap) { camSnap = false; updCamera(1); } updCamera(dt);
   if (shake > 0) { shake -= dt; R.cam.position.x += (rnd() - .5) * shake; R.cam.position.y += (rnd() - .5) * shake; }
 }
@@ -86,6 +91,7 @@ function boot() {
   R.cam.position.set(60, 60, 120); R.cam.lookAt(20, 0, 10);
   refreshHints(); titleUI(); booted = true;
   $('tLoad').textContent = 'Carico i personaggi…';
+  loadGuns();
   loadCars(() => { for (const v of VEHS) if (v.g) { R.scene.remove(v.g); v.g = null; } });
   loadModels(() => { for (const e of [...R.live]) dropRig(e); R.pool = {}; loadPeople(() => { for (const e of [...R.live]) dropRig(e); R.pool = {}; }); });
   addEventListener('beforeunload', () => { if (playing) save(); });
@@ -95,4 +101,4 @@ requestAnimationFrame(frame);
 boot();
 
 /* gancio per i test automatici */
-window.__dz = { get S() { return S; }, addVeh, get cars() { return !!CARD; }, get CY() { return CY; }, P, W, VEHS, PEDS, COPS, get JOB() { return JOB; }, set JOB(j) { JOB = j; }, startGame, fresh, update, context, actDown, toggleVeh, endDay, skipToMorning, doAudit, addWanted, arrest, openLot, openPhone, enterInt, exitInt, gratta, openMap, openTano, openFab, jobAct, jobTarget, press, get R() { return R; }, get models() { return modelsReady; }, get people() { return !!UBC.Male; }, tp:(x, z) => { P.x = x; P.z = z; }, IN, keys };
+window.__dz = { get S() { return S; }, get HOLD() { return HOLD; }, get PRO() { return PRO; }, startPrologue, endPrologue, proMission, FOES, CMB, playerFire, toggleDuck, GUNFIX, HATFIX, FX, addVeh, get cars() { return !!CARD; }, get CY() { return CY; }, P, W, VEHS, PEDS, COPS, get JOB() { return JOB; }, set JOB(j) { JOB = j; }, startGame, fresh, update, context, actDown, toggleVeh, endDay, skipToMorning, doAudit, addWanted, arrest, openLot, openPhone, enterInt, exitInt, gratta, openMap, openTano, openFab, jobAct, jobTarget, press, get R() { return R; }, get models() { return modelsReady; }, get people() { return !!UBC.Male; }, tp:(x, z) => { P.x = x; P.z = z; }, IN, keys };

@@ -62,6 +62,7 @@ function doAudit(id) {
 
 /* ---------- lavori ---------- */
 function jobTarget() {
+  if (PRO) return PRO.tgt || null;
   if (!JOB) return null; const j = JOB;
   if (j.k === 'bar') return j.ph === 'pick' ? { x:ipoi('i_bancone').x, z:ipoi('i_bancone').z, r:2, label:'Prepara l\'ordinazione al bancone', hold:1.5 } : { x:j.tb.x, z:j.tb.z, r:1.8, label:j.ph === 'order' ? 'Prendi l\'ordinazione' : 'Servi il tavolo' };
   if (j.k === 'campo') { if (!j.left.length) { const c = W.pois.find(p => p.k === 'caporale'); return { x:c.x, z:c.z, r:2.6, label:'Consegna le cassette al custode' }; } const p = W.plants[j.left[0]]; return { x:p.x, z:p.z, r:1.6, label:'Raccogli le verdure', hold:.8 }; }
@@ -175,6 +176,7 @@ function poiActions(p) {
 /* cosa succede premendo Azione qui? */
 function context() {
   if (!S) return null;
+  if (PRO) return proContext();
   const jt = jobTarget();
   if (P.veh) {
     if (jt && jt.car && dist(P.x, P.z, jt.x, jt.z) < jt.r + 4) return { label:jt.label, fn:() => jobAct(jt) };

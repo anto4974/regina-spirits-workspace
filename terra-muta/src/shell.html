@@ -120,6 +120,18 @@ body.touch .kbonly{display:none}
 .kr button{min-width:92px;font-family:var(--display);font-size:13px;border:2px solid var(--line);border-radius:8px;padding:3px 8px;background:#fff}
 .kr button.cap{background:var(--sun)}
 input[type=range]{width:160px}
+
+#subs{position:absolute;left:50%;bottom:21%;transform:translateX(-50%);max-width:min(760px,88vw);background:rgba(10,10,14,.72);color:#fff8e7;padding:8px 14px;border-radius:10px;font-size:17px;line-height:1.35;text-align:center;pointer-events:none;transition:opacity .25s;z-index:6}
+#subs b{color:#ffd27a}
+#card{position:absolute;inset:0;background:#0b0a09;color:#f2e6c8;display:flex;align-items:center;justify-content:center;text-align:center;z-index:30;transition:opacity .6s;cursor:pointer;padding:24px}
+#card h2{font-family:var(--display);font-size:clamp(34px,7vw,64px);margin:0 0 14px;letter-spacing:1px}
+#card p{font-size:clamp(16px,2.4vw,22px);max-width:720px;margin:0 auto;line-height:1.45;font-style:italic;opacity:.92}
+#hurt{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 45%,rgba(160,0,0,.85) 100%);opacity:0;transition:opacity .15s;z-index:5}
+.bar.hp i{background:linear-gradient(90deg,#c0392b,#ff6b5a)}
+.ab.gun{display:none}
+body.armed .ab.gun{display:flex}
+.chk{display:flex;gap:8px;align-items:flex-start;margin:10px 0 4px;font-size:14px;cursor:pointer;text-align:left}
+.chk input{width:20px;height:20px;margin-top:1px;flex:none}
 </style>
 <div id="app">
   <canvas id="cv"></canvas>
@@ -131,6 +143,7 @@ input[type=range]{width:160px}
         <div id="money" class="chip">£ 0</div>
         <div id="clock" class="chip">Giorno 1 · 07:00</div>
         <div class="bar"><i id="enI"></i><span id="enT">Energia</span></div>
+        <div class="bar hp" id="hpB" hidden><i id="hpI"></i><span>Salute</span></div>
         <div id="wanted"></div>
         <div id="fps" class="chip" hidden></div>
       </div>
@@ -154,9 +167,14 @@ input[type=range]{width:160px}
         <button class="ab" id="bVeh"><span class="e">🚗</span>Mezzo</button>
         <button class="ab" id="bHorn"><span class="e">📯</span>Clacson</button>
         <button class="ab" id="bAct"><span class="e">✋</span>Azione</button>
+        <button class="ab gun" id="bCover"><span class="e">🛡️</span>Riparati</button>
+        <button class="ab gun" id="bFire"><span class="e">🔫</span>Spara</button>
       </div>
     </div>
   </div>
+  <div id="hurt"></div>
+  <div id="subs" style="opacity:0"></div>
+  <div id="card" hidden></div>
   <div id="toast" style="opacity:0"></div>
   <div id="banner" style="opacity:0"></div>
 
@@ -165,6 +183,7 @@ input[type=range]{width:160px}
       <h1 class="logo">DA ZERO<br>A IMPERO<small>Londra, 1985 · i soldi del nonno</small></h1>
       <button class="btn g" id="tCont" hidden>▶ Continua</button>
       <button class="btn" id="tNew">✨ Nuova partita</button>
+      <button class="btn w" id="tPro">🎬 Prologo 1930</button>
       <button class="btn w" id="tOpt">⚙️ Opzioni e comandi</button>
       <div id="tLoad"></div>
     </div>
@@ -183,6 +202,7 @@ input[type=range]{width:160px}
       <h3>Che strada vuoi provare per prima?</h3>
       <p class="mute">Puoi cambiare quando vuoi: è solo un consiglio per cominciare.</p>
       <div class="seg" id="ngPath"><button data-p="op" class="on">👷 Operaio</button><button data-p="imp">💼 Imprenditore</button><button data-p="maf">🕶️ Mafioso</button></div>
+      <label class="chk"><input type="checkbox" id="ngPro" checked> 🎬 Gioca prima il <b>prologo del 1930</b> con nonno Warren da giovane (circa 15 minuti)</label>
       <div class="btns"><button class="btn g" id="ngGo">Inizia!</button><button class="btn w" id="ngBack">Indietro</button></div>
     </div>
   </div>

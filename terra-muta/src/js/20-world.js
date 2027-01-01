@@ -236,6 +236,14 @@ const INT_T = {
   caserma:{ n:'Stazione di Polizia', w:12, d:9, fl:0xc9c6bf, wl:0xe9e2d0,
     it:[[0, -2, 3, 1.2, .8, 0x6b4428], [-4.8, -1.5, .15, 4, 2.5, 0x30343c], [-5.4, -3.4, 1.2, .15, 2.5, 0x30343c], [-5.4, .4, 1.2, .15, 2.5, 0x30343c], [4.6, -3.8, 1.6, .6, 1.8, 0x4b5563]],
     np:[[0, -3.1, 0, 'shaun', 0x1c2a5a], [4, 1, -1.57, 'matt', 0x1c2a5a]], po:[['i_caserma', 0, -.8, 1.6]] },
+  /* solo per il prologo del 1930 */
+  rist30:{ n:'Ristorante da Salvatore', w:16, d:11, fl:0x6e2a2a, wl:0xe8d9b8,
+    it:[[-3, -4.9, 8, .5, 2.2, 0x5a3a24], [-3, -4.6, 7.6, .3, .35, 0x3f6b46, 0, 1.2], [-3, -4.6, 7.6, .3, .35, 0x7a2e3a, 0, .6], [5.5, -4.6, 3, .8, 1.1, 0x4a2e1c], [-7.3, 4.4, .8, .8, 1.6, 0x3f8f3a], [7.3, 4.4, .8, .8, 1.6, 0x3f8f3a], [0, -1.2, 3.4, 1.6, .78, 0xf4efe4]],
+    np:[[0, -2.5, 0, 'sam', null, 'don'], [-2.6, -2.9, .3, 'matt', null, 'caruso'], [2.6, -2.9, -.3, 'shaun', null, 'caruso'], [5.5, -3.8, 0, 'sam', null, 'cameriere']],
+    po:[['i_salv', 0, .4, 1.6]], tb:[[-5, 1.6], [-5, -1.5], [5, 1.6], [4.5, -1.2]] },
+  mag30:{ n:'Magazzino Warren & Sons', w:24, d:16, fl:0x5a4a3a, wl:0x7a3e2e,
+    it:[[-8, -4, 5, 2, 1.8, 0xa9773f], [-8, 1, 5, 2, 2.6, 0x9a6a36], [-1, -4, 4, 2, 2.2, 0xa9773f], [-1, 2.5, 4, 1.6, 1.4, 0x9a6a36], [5.5, -1.5, .3, 9, 3, 0x6a4a34], [8.5, 3.1, 6.2, .3, 3, 0x6a4a34], [9.5, -5.5, 2.2, 1, .8, 0x4a2e1c], [-10.5, 5.5, 1.6, 1.6, 1.2, 0x6b4a2e]],
+    np:[], po:[], tb:[] },
   biz:{ n:'La tua attività', w:14, d:10, fl:0xe3d6bd, wl:0xf0d0b0,
     it:[[0, -3, 6, .9, 1.1, 0x8a5a32], [0, -4.6, 8, .4, 2, 0x6b4428], [-6, 4, .7, .7, 1.3, 0x3f8f3a]],
     np:[[-1.5, -4, 0, 'matt', 0xffffff], [1.8, -4, 0, 'lis', 0xffffff]], po:[['i_biz', 0, -2, 1.8]], tb:[[-4.5, .5], [-1.5, 2.6], [1.5, .5], [4.5, 2.6]] }
@@ -250,7 +258,7 @@ function genInteriors() {
     sol(-T.w / 4 - .5, T.d / 2, T.w / 2 - 1, .3, 1); sol(T.w / 4 + .5, T.d / 2, T.w / 2 - 1, .3, 1);
     for (const o of T.it) if (o[6] !== 0) sol(o[0], o[1], o[2], o[3], o[4]);
     for (const t of T.tb || []) { sol(t[0], t[1], 1, 1, .75); I.tables.push({ x:ox + t[0], z:oz + t[1] }); }
-    for (const n of T.np) W.inpc.push({ x:ox + n[0], z:oz + n[1], a:n[2], key:n[3], tint:n[4], spd:0, int:k });
+    for (const n of T.np) W.inpc.push({ x:ox + n[0], z:oz + n[1], a:n[2], key:n[3], tint:n[4], fit:n[5], spd:0, int:k });
     for (const p of T.po) poi(p[0], ox + p[1], oz + p[2], p[3], { int:k });
     poi('i_esci', ox, oz + T.d / 2 - .9, 1.3, { int:k });
     I.in = { x:ox, z:oz + T.d / 2 - 1.8 };

@@ -4,7 +4,7 @@ const VEHS = [], PEDS = [], COPS = [];
 let playing = false, JOB = null, HOLD = null, vid = 0, lostT = 0, sirenT = 0, goalT = 0, saveT = 0, simT = 0;
 const MIN_PER_SEC = 2.5;
 const nowAbs = () => S.day * 1440 + S.t;
-const pedMax = () => opt.gfx === 'bassa' ? 10 : opt.gfx === 'alta' ? 22 : 16;
+const pedMax = () => PRO ? 0 : opt.gfx === 'bassa' ? 10 : opt.gfx === 'alta' ? 22 : 16;
 const carMax = () => opt.gfx === 'bassa' ? 8 : opt.gfx === 'alta' ? 16 : 12;
 
 /* ---------- mezzi ---------- */
@@ -83,6 +83,7 @@ function updVehs(dt) {
       if (a === P.veh || b === P.veh) { const o = a === P.veh ? b : a; if (Math.abs(P.veh.spd) > 7) { sfx('bump'); shake = .3; if (o.mode !== 'cop' && o.mode !== 'show') o.spd = P.veh.spd * .5; } P.veh.spd *= .5; }
       else { a.spd *= .7; b.spd *= .7; } } }
   /* traffico intorno al giocatore */
+  if (PRO) return;
   const ai = VEHS.filter(v => v.mode === 'ai' && !v.pol).length;
   if (ai < carMax()) spawnTraffic(px, pz, false);
   if (!VEHS.some(v => v.pol === 1 && v.mode === 'ai') && rnd() < .01) spawnTraffic(px, pz, true);
@@ -179,6 +180,8 @@ function toggleVeh() {
   if (P.veh) { const v = P.veh; if (Math.abs(v.spd) > 4) { toast('Rallenta prima di scendere!'); return; } P.veh = null; v.spd = 0; v.mode = 'idle';
     const sx = -Math.cos(v.a), sz = Math.sin(v.a); P.x = v.x - sx * (vR(v) + 1); P.z = v.z - sz * (vR(v) + 1); const o = { x:P.x, z:P.z }; pushOut(o, .4); P.x = o.x; P.z = o.z; P.a = v.a; return; }
   const v = nearVeh(); if (!v) { toast('Nessun mezzo qui vicino.'); return; }
+  if (PRO && !v.own) { toast('Non è il momento di rubare auto.'); return; }
+  if (P.duck) P.duck = false;
   if (v.pol) { toast('Rubare una gazzella? Meglio di no…'); return; }
   if (!v.own) {
     if (v.mode === 'ai' && v.driver) { addWanted(1, 'Hai rubato un\'auto con il guidatore dentro!'); const p = { x:v.x + Math.cos(v.a) * 2, z:v.z - Math.sin(v.a) * 2, a:v.a, spd:0, key:pick(PEDK), tint:pick(PEDT), L:pick(W.loops), ci:0, tci:0, ws:1.4, fall:0, flee:8, robbed:true, talk:0 }; p.L = W.loops.reduce((b, L) => dist(L.c[0][0], L.c[0][1], v.x, v.z) < dist(b.c[0][0], b.c[0][1], v.x, v.z) ? L : b); PEDS.push(p); }

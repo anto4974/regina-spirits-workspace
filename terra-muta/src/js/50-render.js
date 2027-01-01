@@ -248,8 +248,8 @@ function loadModels(cb) { if (!THREE.GLTFLoader || !THREE.SkeletonUtils) { cb();
   const done = () => { left--; $('tLoad').textContent = left > 0 ? 'Carico i personaggi… ' + Math.round((1 - left / keys.length) * 100) + '%' : ''; if (left === 0) { modelsReady = !!MODELS.lis; cb(); } };
   for (const k of keys) L.load('assets/' + MDEF[k] + '.json', g => { g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; if (o.isSkinnedMesh) o.frustumCulled = false; } }); const b = new THREE.Box3().setFromObject(g.scene); g.h = b.max.y - b.min.y; MODELS[k] = g; done(); }, undefined, done); }
 function tintRig(inner, tint) { if (tint == null) return; const tc = new THREE.Color(tint); inner.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.color.lerp(tc, .55); } }); }
-function mkChar(key, tint) {
-  if (UBC.Male && UBC.Female) { let h = 7; for (const c of key + '|' + tint) h = (h * 31 + c.charCodeAt(0)) >>> 0; return mkPerson(key, tint, h); }
+function mkChar(key, tint, fit) {
+  if (UBC.Male && UBC.Female) { let h = 7; for (const c of key + '|' + tint) h = (h * 31 + c.charCodeAt(0)) >>> 0; return mkPerson(key, tint, h, fit); }
   const m = modelsReady && MODELS[key];
   if (!m) { const g = new THREE.Group(), body = new THREE.Mesh(GEO.cyl, mat(tint || 0x4fb3ff)); body.scale.set(.6, 1.1, .5); body.position.y = .8; const head = new THREE.Mesh(GEO.sph, mat(0xffd9b0)); head.scale.setScalar(.5); head.position.y = 1.6; g.add(body, head); g.userData = { blob:1 }; return g; }
   const inner = THREE.SkeletonUtils.clone(m.scene), g = new THREE.Group(); inner.scale.setScalar(1.75 / m.h); g.add(inner);
@@ -259,18 +259,21 @@ function mkChar(key, tint) {
   g.userData = { mixer, acts, cur:null }; return g;
 }
 function anim(g, name, once, speed) { const u = g.userData; if (!u.acts) return; const a = u.acts[name]; if (!a) return; a.timeScale = speed || 1; if (u.cur === name) return; if (u.cur && u.acts[u.cur]) u.acts[u.cur].fadeOut(.25); a.reset(); a.fadeIn(.25); a.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity); a.clampWhenFinished = !!once; a.play(); u.cur = name; }
-function rigOf(e) { const pk = e.key + '|' + (e.tint == null ? '' : e.tint); if (e._g && e._g.userData.pk === pk) return e._g; if (e._g) dropRig(e);
-  let g = (R.pool[pk] || []).pop(); if (!g) { g = mkChar(e.key, e.tint); g.userData.pk = pk; } else if (g.userData.mixer) { g.userData.mixer.stopAllAction(); g.userData.cur = null; }
+function rigOf(e) { const pk = e.key + '|' + (e.tint == null ? '' : e.tint) + '|' + (e.fit || ''); if (e._g && e._g.userData.pk === pk) return e._g; if (e._g) dropRig(e);
+  let g = (R.pool[pk] || []).pop(); if (!g) { g = mkChar(e.key, e.tint, e.fit); g.userData.pk = pk; } else if (g.userData.mixer) { g.userData.mixer.stopAllAction(); g.userData.cur = null; }
   g.visible = true; R.scene.add(g); e._g = g; R.live.add(e); return g; }
 function dropRig(e) { const g = e._g; if (!g) return; R.scene.remove(g); (R.pool[g.userData.pk] || (R.pool[g.userData.pk] = [])).push(g); e._g = null; R.live.delete(e); }
 /* animazione di un personaggio in base a quello che sta facendo */
 function poseChar(e, dt) { const g = rigOf(e); g.position.set(e.x, e.y || 0, e.z); g.rotation.y = e.a;
   const u = g.userData; if (!u.acts) { g.position.y += Math.abs(Math.sin(performance.now() / 120)) * (e.spd > .5 ? .15 : 0); return; }
+  gear(g, e); const G = e.gun && !e.veh ? '_Gun' : '';
   if (e.fall > 0) anim(g, 'Death', true, 1.4);
   else if (e.doing) anim(g, e.doing, e.once, 1.2);
-  else if (e.spd > 4.2) anim(g, 'Run', false, clamp(e.spd / 6, .8, 1.5));
-  else if (e.spd > .3) anim(g, 'Walk', false, clamp(e.spd / 1.8, .6, 1.8));
-  else anim(g, 'Idle');
+  else if (e.hitT > 0) anim(g, 'HitReact', true, 1.3);
+  else if (e.duck) anim(g, 'Duck', false, 1);
+  else if (e.spd > 4.2) anim(g, 'Run' + G, false, clamp(e.spd / 6, .8, 1.5));
+  else if (e.spd > .3) anim(g, 'Walk' + G, false, clamp(e.spd / 1.8, .6, 1.8));
+  else anim(g, G ? 'Idle_Gun' : 'Idle');
   u.mixer.update(dt); }
 
 /* ---------- auto vere (pacchetto CC0 di Quaternius): carrozzeria ricolorabile e lucida, ruote che girano ---------- */
@@ -311,6 +314,20 @@ function mkVeh(type, colOver) {
     wheels.push(P(GEO.wheel, dark, .12, r * 2, r * 2, 0, r, L * .36), P(GEO.wheel, dark, .12, r * 2, r * 2, 0, r, -L * .36));
     if (d.kind === 'moto') { P(GEO.box, body, .5, .45, L * .75, 0, .65, -.05); P(GEO.box, dark, .4, .15, .7, 0, .95, -.25); P(GEO.box, body, .45, .6, .2, 0, .9, .62); }
     else { P(GEO.box, body, .08, .08, L * .7, 0, .7, 0); P(GEO.box, body, .08, .6, .08, 0, .55, -.2); P(GEO.box, dark, .25, .08, .35, 0, .92, -.25); P(GEO.box, chrome, .6, .05, .05, 0, 1.05, L * .3); }
+  } else if (d.kind === 'epoca' || d.kind === 'camion30') {
+    /* anni '30: parafanghi separati, predellino, fari tondi, ruote a raggi grandi */
+    const tr = d.kind === 'camion30', Wd = tr ? 2 : 1.7, wr = tr ? .46 : .4, blk = mat(0x141414), crm = mat(0xc9c2b0);
+    const cabZ = tr ? L * .2 : -L * .1, cabL = tr ? 1.5 : L * .42, hoodL = tr ? 1.5 : L * .34, hoodZ = tr ? L / 2 - .8 : L / 2 - hoodL / 2 - .25;
+    P(GEO.box, body, Wd * .62, .75, hoodL, 0, wr + .55, hoodZ); P(GEO.box, crm, Wd * .58, .8, .08, 0, wr + .55, hoodZ + hoodL / 2 + .02);
+    P(GEO.box, body, Wd, tr ? 1.5 : 1.25, cabL, 0, wr + (tr ? 1.05 : .9), cabZ); P(GEO.box, blk, Wd + .04, .1, cabL + .08, 0, wr + (tr ? 1.82 : 1.55), cabZ);
+    P(GEO.box, glass, Wd + .02, .45, cabL * .7, 0, wr + (tr ? 1.35 : 1.15), cabZ); P(GEO.box, glass, Wd * .8, .45, .05, 0, wr + (tr ? 1.35 : 1.15), cabZ + cabL / 2 + .01);
+    if (!tr) { P(GEO.box, body, Wd * .9, .6, L * .28, 0, wr + .6, -L / 2 + L * .14 + .1); wheels.push(P(GEO.wheel, blk, .22, .7, .7, 0, wr + .6, -L / 2 - .05)); }
+    for (const sx of [-1, 1]) { P(GEO.box, blk, .34, .26, L * .84, sx * (Wd / 2 + .05), wr + .05, 0); P(GEO.box, blk, .4, .12, L * .62, sx * (Wd / 2 + .12), wr * .55, -.05);
+      P(GEO.sph, crm, .32, .32, .22, sx * Wd * .3, wr + .95, hoodZ + hoodL / 2 + .1); }
+    for (const [sx, sz] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) { wheels.push(P(GEO.wheel, blk, .2, wr * 2, wr * 2, sx * (Wd / 2 + .02), wr, sz * L * .33)); P(GEO.wheel, crm, .22, wr * .8, wr * .8, sx * (Wd / 2 + .04), wr, sz * L * .33); }
+    if (tr) { P(GEO.box, mat(0x6b4a2e), Wd + .1, .16, L * .52, 0, wr + .55, -L * .22); for (const sx of [-1, 1]) P(GEO.box, mat(0x6b4a2e), .08, .5, L * .52, sx * (Wd / 2 + .05), wr + .85, -L * .22);
+      g.userData.crates = [0, 1, 2].map(i => { const c = P(GEO.box, mat(0xa9773f), .85, .7, .85, (i % 2 ? .45 : -.45), wr + 1, -L * .06 - i * .8); c.visible = false; return c; }); }
+    if (d.pol) { const lb = P(GEO.box, mat(0x2a6bff, { emissive:0x0a1a66 }), .3, .25, .3, 0, wr + 1.72, cabZ + .2); g.userData.bar = lb; P(GEO.box, crm, Wd * .9, .22, .05, 0, wr + 1.5, cabZ + cabL / 2 + .03); }
   } else if (d.kind === 'bus') {
     /* autobus rosso a due piani */
     const Wd = 2.5, cream = mat(0xf2e6c8);

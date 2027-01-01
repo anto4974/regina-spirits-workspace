@@ -37,6 +37,9 @@ const VT = {
   sportiva:  { n:'Sportiva rossa',    e:'🏎️', p:160000, v:42, acc:16, turn:2.0, kind:'sport',len:4.3, col:0xd8202a, val:15000 },
   taxi:      { n:'Black cab',         e:'🚕', p:0,      v:25, acc:9,  turn:1.9, kind:'auto', len:4.3, col:0x18191c, val:1500 },
   bus:       { n:'Autobus a due piani', e:'🚌', p:0,    v:17, acc:4,  turn:1.2, kind:'bus',  len:9.5, col:0xc41e24, val:2500 },
+  auto30:    { n:'Auto d\'epoca',     e:'🚘', p:0,      v:19, acc:6,  turn:1.7, kind:'epoca', len:4.3, col:0x1d1f24, val:0 },
+  camion30:  { n:'Camion del whisky', e:'🚚', p:0,      v:15, acc:4.6, turn:1.5, kind:'camion30', len:5.6, col:0x3b4a36, val:0 },
+  pol30:     { n:'Polizia del porto', e:'🚓', p:0,      v:18, acc:6,  turn:1.7, kind:'epoca', len:4.3, col:0x141a2e, val:0, pol:3 },
   cc:        { n:'Volante della Polizia', e:'🚓', p:0, v:31, acc:13, turn:2.0, kind:'auto', len:4.4, col:0xeeeeee, val:0, pol:1 },
   gdf:       { n:'Auto del Fisco', e:'🚔', p:0, v:26, acc:9, turn:1.8, kind:'auto', len:4.4, col:0x6f7f3a, val:0, pol:2 }
 };
@@ -75,7 +78,7 @@ function fresh(look, path) {
     op:{ rank:0, shifts:0 }, maf:{ rank:0, resp:0, met:false }, biz:{}, vehs:[], goals:{}, robbed:{}, week:0, pizzoOk:0,
     st:{ jobs:0, crimes:0, stolen:0, earned:0, taxes:0, fines:0, auditsOk:0, arrests:0 }, audits:[], wp:null, fish:[], px:W.spawn.x, pz:W.spawn.z, pa:Math.PI, tut:0 };
 }
-function save() { if (!S) return; try { const q = P.inside ? P.back : P; S.px = q.x; S.pz = q.z; S.pa = P.a; localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {} }
+function save() { if (!S || PRO) return; try { const q = P.inside ? P.back : P; S.px = q.x; S.pz = q.z; S.pa = P.a; localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {} }
 function load() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (s && s.v === 1) return s; } catch (e) {} return null; }
 function bizValue(b) { return BIZ[b.k].p * (1 + .5 * (b.lvl - 1)); }
 function worth(s) { let w = s.cash + s.bank; for (const id in s.biz) w += bizValue(s.biz[id]); for (const v of s.vehs) w += VT[v].p * .5; return w; }

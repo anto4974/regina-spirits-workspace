@@ -103,13 +103,46 @@ function loadPeople(cb) {
     if (--left === 0) cb();
   }, undefined, () => { if (--left === 0) cb(); });
 }
-function mkPerson(key, tint, seed) {
-  const fem = key === 'lis' || (key !== 'matt' && key !== 'sam' && key !== 'shaun' && (seed & 1)), m = UBC[fem ? 'Female' : 'Male'];
-  const inner = THREE.SkeletonUtils.clone(m.scene), g = new THREE.Group(), o = outfitFor(key, tint, seed);
+/* vestiti d'epoca e divise: sovrascrivono i colori casuali */
+const FITS = {
+  warren:{ shirt:0xe6dfcf, jack:0x5a4632, pants:0x3a3026, shoes:0x2a1a10, skin:0xf3dccb, hair:0x3a2416, sleeve:.7, hat:'cap', hatc:0x4a3a2a },
+  frankie:{ shirt:0xd9d2c0, jack:0x5c5f66, pants:0x3a3d44, shoes:0x1a1a1a, skin:0xe0b897, hair:0x1a1a1a, sleeve:.7, hat:'cap', hatc:0x3a3d44 },
+  caruso:{ shirt:0xeeeeee, jack:0x1b1b1d, pants:0x1b1b1d, shoes:0x111111, skin:0xe0b897, hair:0x1a1a1a, sleeve:.7, hat:'fedora', hatc:0x1f1f22 },
+  don:{ shirt:0xf2efe6, jack:0x2a2530, pants:0x2a2530, shoes:0x111111, skin:0xd9ae8a, hair:0x8c8c8c, sleeve:.7, hat:'fedora', hatc:0xd8d2c0 },
+  bobby:{ shirt:0x1a2238, jack:0x1a2238, pants:0x1a2238, shoes:0x111111, skin:0xf3dccb, hair:0x4a3020, sleeve:.7, hat:'bobby', hatc:0x1a2238 },
+  margaret:{ shirt:0x7a2e3a, pants:0x7a2e3a, shoes:0x2a1a10, skin:0xf3dccb, hair:0xb08850, sleeve:.7, hat:'cloche', hatc:0x3a2a2a },
+  ospite:{ shirt:0xe6dfcf, jack:0x3b3f4a, pants:0x2b2b30, shoes:0x1a1a1a, skin:0xe0b897, hair:0x4a3020, sleeve:.7, hat:'fedora', hatc:0x5a4a3a },
+  ospiteF:{ shirt:0x2b4a5a, pants:0x2b4a5a, shoes:0x1a1a1a, skin:0xf3dccb, hair:0x2b1d14, sleeve:.7, hat:'cloche', hatc:0x2b2b30 },
+  cameriere:{ shirt:0xffffff, jack:0xffffff, pants:0x111111, shoes:0x111111, skin:0xe0b897, hair:0x1a1a1a, sleeve:.7 }
+};
+const FEMFIT = { margaret:1, ospiteF:1 };
+/* cappelli: cerchiamo l'osso della testa e ci appendiamo sopra un cappello semplice */
+function hatMesh(kind, col) {
+  const g = new THREE.Group(), m = new THREE.MeshLambertMaterial({ color:col }), band = new THREE.MeshLambertMaterial({ color:0x111111 });
+  const C = (rt, rb, h, y, mm) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, 18), mm || m); o.position.y = y; o.castShadow = true; g.add(o); return o; };
+  if (kind === 'fedora') { C(.19, .19, .015, 0); C(.105, .118, .13, .07); C(.119, .119, .03, .025, band); }
+  else if (kind === 'cap') { const top = C(.125, .118, .07, .03); top.scale.z = 1.08; const v = new THREE.Mesh(new THREE.CylinderGeometry(.1, .1, .012, 14, 1, false, -Math.PI / 2, Math.PI), m); v.position.set(0, .005, .1); g.add(v); }
+  else if (kind === 'bobby') { C(.13, .125, .02, 0); const d = new THREE.Mesh(new THREE.SphereGeometry(.12, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2), m); d.scale.set(1, 1.9, 1.08); d.position.y = .01; g.add(d); const k = new THREE.Mesh(new THREE.SphereGeometry(.025, 8, 6), new THREE.MeshLambertMaterial({ color:0xc9c2b0 })); k.position.y = .24; g.add(k); }
+  else if (kind === 'cloche') { const d = new THREE.Mesh(new THREE.SphereGeometry(.118, 14, 10, 0, Math.PI * 2, 0, Math.PI / 1.8), m); d.position.y = -.02; g.add(d); C(.14, .14, .012, -.03); }
+  return g;
+}
+function gear(g, e) {
+  const u = g.userData; if (!u.inner) return;
+  if (u.gunK !== (e.gun || null)) { if (u.gunM) { u.gunM.parent && u.gunM.parent.remove(u.gunM); u.gunM = null; } u.gunK = e.gun || null;
+    if (e.gun && u.hand) { const G = GUNS[e.gun], m = gunMesh(e.gun), w = new THREE.Vector3(); g.updateMatrixWorld(true); u.hand.getWorldScale(w); const s = G.s / w.x; m.scale.setScalar(s); m.position.set(GUNFIX.p[0] / w.x, GUNFIX.p[1] / w.x, GUNFIX.p[2] / w.x); m.rotation.set(GUNFIX.r[0], GUNFIX.r[1], GUNFIX.r[2]); u.hand.add(m); u.gunM = m; } }
+  if (u.gunM) u.gunM.visible = !e.veh && !e.fall;
+}
+const GUNFIX = { p:[.029, .071, -.015], r:[.06, .6, 1.572] };
+function mkPerson(key, tint, seed, fit) {
+  const fem = fit ? !!FEMFIT[fit] : key === 'lis' || (key !== 'matt' && key !== 'sam' && key !== 'shaun' && (seed & 1)), m = UBC[fem ? 'Female' : 'Male'];
+  const inner = THREE.SkeletonUtils.clone(m.scene), g = new THREE.Group(), o = fit && FITS[fit] ? Object.assign({ short:false }, FITS[fit]) : outfitFor(key, tint, seed);
   inner.scale.setScalar(1.78 / m.h * (fem ? .97 : 1)); g.add(inner);
   inner.traverse(q => { if (!q.isMesh) return;
     if (/Body/.test(q.name)) q.material = dressMat(q.material, o);
     else if (/Hair|Eyebrow/.test(q.name)) { const k = q.material.uuid + o.hair; q.material = DMAT[k] || (DMAT[k] = new THREE.MeshPhongMaterial({ map:q.material.map, normalMap:q.material.normalMap, color:new THREE.Color(o.hair), shininess:30, specular:0x222222, skinning:true, side:q.material.side })); } });
   const mixer = new THREE.AnimationMixer(inner), acts = {}; for (const c of m.animations) acts[c.name] = mixer.clipAction(c);
-  g.userData = { mixer, acts, cur:null }; return g;
+  let head = null, hand = null; inner.traverse(q => { if (q.isBone && q.name === 'Head') head = q; if (q.isBone && q.name === 'hand_l') hand = q; });
+  if (o.hat && head) { g.updateMatrixWorld(true); const w = new THREE.Vector3(); head.getWorldScale(w); const h = hatMesh(o.hat, o.hatc); h.scale.setScalar(.82 / w.x); h.position.set(HATFIX[0] / w.x, HATFIX[1] / w.x, HATFIX[2] / w.x); h.rotation.set(HATFIX[3], HATFIX[4], HATFIX[5]); head.add(h); }
+  g.userData = { mixer, acts, cur:null, inner, hand }; return g;
 }
+const HATFIX = [0, .125, -.005, -.03, 0, 0];

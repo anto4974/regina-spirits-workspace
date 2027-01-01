@@ -2,15 +2,15 @@
 const isTouchDev = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 0 && !matchMedia('(pointer:fine)').matches);
 let dev = isTouchDev ? 'touch' : 'kb', CY = Math.PI, capture = null;
 const OPT_KEY = 'da-zero-a-impero-opts';
-const KB0 = { fwd:'w', back:'s', left:'a', right:'d', run:'shift', act:'e', veh:'f', horn:'h', phone:'tab', map:'m', camL:'q', camR:'r', pause:'escape' };
-const PB0 = { act:0, back:1, veh:2, phone:3, run:4, horn:5, map:8, pause:9 };
-const ACTN = { fwd:'Avanti / accelera', back:'Indietro / frena', left:'Sinistra', right:'Destra', run:'Corri (tieni premuto)', act:'Azione (parla, compra, lavora, ruba)', veh:'Sali e scendi dal mezzo', horn:'Clacson', phone:'Telefono', map:'Mappa', camL:'Ruota la visuale a sinistra', camR:'Ruota la visuale a destra', pause:'Pausa', back:'Indietro / chiudi' };
+const KB0 = { fwd:'w', back:'s', left:'a', right:'d', run:'shift', act:'e', veh:'f', horn:'h', fire:' ', cover:'c', phone:'tab', map:'m', camL:'q', camR:'r', pause:'escape' };
+const PB0 = { act:0, back:1, veh:2, phone:3, run:4, horn:5, cover:6, fire:7, map:8, pause:9 };
+const ACTN = { fwd:'Avanti / accelera', back:'Indietro / frena', left:'Sinistra', right:'Destra', run:'Corri (tieni premuto)', act:'Azione (parla, compra, lavora, ruba)', veh:'Sali e scendi dal mezzo', horn:'Clacson', fire:'Spara (quando hai un\'arma)', cover:'Riparati / alzati', phone:'Telefono', map:'Mappa', camL:'Ruota la visuale a sinistra', camR:'Ruota la visuale a destra', pause:'Pausa', back:'Indietro / chiudi' };
 const PADN = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'Select', 'Start', 'L3', 'R3', 'Su', 'Giù', 'Sinistra', 'Destra'];
 const opt = { kb:Object.assign({}, KB0), pb:Object.assign({}, PB0), sens:1, gfx:isTouchDev ? 'bassa' : 'media', cam:1, sound:true, gps:true, fps:false };
 try { const o = JSON.parse(localStorage.getItem(OPT_KEY) || 'null'); if (o) { Object.assign(opt.kb, o.kb); Object.assign(opt.pb, o.pb); for (const k of ['sens', 'gfx', 'cam', 'sound', 'gps', 'fps']) if (o[k] != null) opt[k] = o[k]; } } catch (e) {}
 const saveOpt = () => { try { localStorage.setItem(OPT_KEY, JSON.stringify(opt)); } catch (e) {} };
 const keyName = k => !k ? '—' : k === ' ' ? 'Spazio' : k.length === 1 ? k.toUpperCase() : k.startsWith('arrow') ? 'Freccia ' + ({ up:'su', down:'giù', left:'sx', right:'dx' })[k.slice(5)] : k === 'shift' ? 'Maiusc' : k === 'escape' ? 'Esc' : k[0].toUpperCase() + k.slice(1);
-const keys = {}, IN = { mx:0, my:0, run:false, act:false, gas:0, brake:0 }, joy = { id:null, ox:0, oy:0, x:0, y:0 }, look = { id:null, x:0, y:0 }, pad = { prev:[], fi:0 };
+const keys = {}, IN = { mx:0, my:0, run:false, act:false, gas:0, brake:0, fire:false }, joy = { id:null, ox:0, oy:0, x:0, y:0 }, look = { id:null, x:0, y:0 }, pad = { prev:[], fi:0 };
 let touchRun = false, camZoom = 1;
 function refreshHints() { document.body.className = dev; for (const k of document.querySelectorAll('kbd[data-h]')) { const a = k.dataset.h; k.textContent = dev === 'kb' ? keyName(opt.kb[a]) : dev === 'pad' ? (PADN[opt.pb[a]] || '') : ''; } }
 function setDev(d) { if (dev === d) return; dev = d; refreshHints(); }
@@ -18,7 +18,7 @@ function setDev(d) { if (dev === d) return; dev = d; refreshHints(); }
 const cv = $('cv');
 cv.addEventListener('contextmenu', e => e.preventDefault());
 cv.addEventListener('pointerdown', e => {
-  if (e.pointerType === 'mouse') { setDev('kb'); look.id = e.pointerId; look.x = e.clientX; look.y = e.clientY; cv.setPointerCapture(e.pointerId); return; }
+  if (e.pointerType === 'mouse') { setDev('kb'); if (S && playing && P.gun && CMB.on && !topScreen()) { if (e.button === 0) { IN.fire = true; playerFire(); } else if (e.button === 2) toggleDuck(); } look.id = e.pointerId; look.x = e.clientX; look.y = e.clientY; cv.setPointerCapture(e.pointerId); return; }
   setDev('touch');
   const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
   if (x < r.width * .45 && joy.id == null) { joy.id = e.pointerId; joy.ox = x; joy.oy = y; joy.x = x; joy.y = y; }
@@ -29,7 +29,7 @@ cv.addEventListener('pointermove', e => {
   if (e.pointerId === joy.id) { const r = cv.getBoundingClientRect(); joy.x = e.clientX - r.left; joy.y = e.clientY - r.top; }
   else if (e.pointerId === look.id) { const dx = e.clientX - look.x; look.x = e.clientX; look.y = e.clientY; CY -= dx * .006 * opt.sens; }
 });
-const endPtr = e => { if (e.pointerId === joy.id) { joy.id = null; joy.x = joy.ox; joy.y = joy.oy; } if (e.pointerId === look.id) look.id = null; };
+const endPtr = e => { if (e.pointerType === 'mouse') IN.fire = false; if (e.pointerId === joy.id) { joy.id = null; joy.x = joy.ox; joy.y = joy.oy; } if (e.pointerId === look.id) look.id = null; };
 cv.addEventListener('pointerup', endPtr); cv.addEventListener('pointercancel', endPtr);
 cv.addEventListener('wheel', e => { camZoom = clamp(camZoom + Math.sign(e.deltaY) * .1, .6, 1.8); }, { passive:true });
 
@@ -45,18 +45,20 @@ addEventListener('keydown', e => {
   for (const a in opt.kb) if (opt.kb[a] === k) press(a, true);
 });
 addEventListener('keyup', e => { const k = normKey(e); keys[k] = false; for (const a in opt.kb) if (opt.kb[a] === k) press(a, false); });
-addEventListener('blur', () => { for (const k in keys) keys[k] = false; IN.act = false; holdEnd(); });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; IN.act = false; IN.fire = false; holdEnd(); });
 
 /* un'azione premuta (da qualsiasi dispositivo) */
 function press(a, down) {
   if (!S || !playing) return;
   if (a === 'act') { IN.act = down; if (down) actDown(); else holdEnd(); return; }
+  if (a === 'fire') { IN.fire = down; if (down) playerFire(); return; }
   if (!down) return;
   if (a === 'veh') toggleVeh();
   else if (a === 'phone') openPhone();
   else if (a === 'map') openMap();
   else if (a === 'pause') openPause();
   else if (a === 'horn') horn();
+  else if (a === 'cover') toggleDuck();
 }
 
 /* pulsanti a schermo */
@@ -64,7 +66,7 @@ function tbtn(id, a, toggle) { const b = $(id);
   b.addEventListener('pointerdown', e => { e.preventDefault(); setDev('touch'); b.classList.add('dn'); if (toggle) { touchRun = !touchRun; b.classList.toggle('on', touchRun); } else press(a, true); });
   const up = () => { b.classList.remove('dn'); if (!toggle) press(a, false); };
   b.addEventListener('pointerup', up); b.addEventListener('pointerleave', up); b.addEventListener('pointercancel', up); }
-tbtn('bAct', 'act'); tbtn('bVeh', 'veh'); tbtn('bHorn', 'horn'); tbtn('bRun', 'run', true);
+tbtn('bAct', 'act'); tbtn('bVeh', 'veh'); tbtn('bHorn', 'horn'); tbtn('bRun', 'run', true); tbtn('bFire', 'fire'); tbtn('bCover', 'cover');
 $('bPhone').onclick = () => openPhone(); $('bMap').onclick = () => openMap(); $('bPause').onclick = () => openPause();
 
 /* lettura continua: movimento, corsa, visuale, controller */
