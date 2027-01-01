@@ -143,6 +143,7 @@ function mkPerson(key, tint, seed, fit) {
   inner.scale.setScalar(1.78 / m.h * (fem ? .97 : 1)); g.add(inner);
   inner.traverse(q => { if (!q.isMesh) return;
     if (/Body/.test(q.name)) q.material = dressMat(q.material, o);
+    else if (o.bald && /Hair/.test(q.name) && !/Eyebrow/.test(q.name)) q.visible = false;
     else if (/Hair|Eyebrow/.test(q.name)) { const k = q.material.uuid + o.hair; q.material = DMAT[k] || (DMAT[k] = new THREE.MeshPhongMaterial({ map:q.material.map, normalMap:q.material.normalMap, color:new THREE.Color(o.hair), shininess:30, specular:0x222222, skinning:true, side:q.material.side })); } });
   const mixer = new THREE.AnimationMixer(inner), acts = {}; for (const c of m.animations) acts[c.name] = mixer.clipAction(c);
   let head = null, hand = null; inner.traverse(q => { if (q.isBone && q.name === 'Head') head = q; if (q.isBone && q.name === 'hand_l') hand = q; });

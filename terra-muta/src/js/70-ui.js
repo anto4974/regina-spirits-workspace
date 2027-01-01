@@ -117,7 +117,7 @@ function phoneUI() {
   const tabs = [['home', '💶 Soldi'], ['biz', '🏪 Attività'], ['car', '⭐ Carriere'], ['jobs', '🛠️ Lavori'], ['goals', '🏆 Obiettivi'], ['garage', '🚗 Mezzi'], ['nonno', '👴 Nonno']];
   let h = '<div class="tabs">' + tabs.map(([k, n]) => '<button data-t="' + k + '" class="' + (phTab === k ? 'on' : '') + '">' + n + '</button>').join('') + '<button data-t="x">✕</button></div>';
   if (phTab === 'home') {
-    h += '<h2>📱 ' + (S.look === 'lis' ? 'Lisa' : S.look === 'matt' ? 'Antonio' : S.look === 'sam' ? 'Sam' : 'Shaun') + '</h2><div class="kr"><span>Contanti</span><b>' + eur(S.cash) + '</b></div><div class="kr"><span>In banca</span><b>' + eur(S.bank) + '</b></div><div class="kr"><span>Patrimonio totale</span><b>' + eur(worth(S)) + '</b></div>';
+    h += '<h2>📱 ' + esc(S.name || 'Il tuo telefono') + '</h2><div class="kr"><span>Contanti</span><b>' + eur(S.cash) + '</b></div><div class="kr"><span>In banca</span><b>' + eur(S.bank) + '</b></div><div class="kr"><span>Patrimonio totale</span><b>' + eur(worth(S)) + '</b></div>';
     h += '<div class="kr"><span>Giorno</span><b>' + S.day + ' · ' + hhmm(S.t) + '</b></div><div class="kr"><span>Fedina penale</span><b>' + (S.fedina ? S.fedina + ' precedenti' : 'pulita') + '</b></div><div class="kr"><span>Guadagnati in tutto</span><b>' + eur(S.st.earned) + '</b></div><div class="kr"><span>Rubati in tutto</span><b>' + eur(S.st.stolen) + '</b></div><div class="kr"><span>Tasse pagate / multe</span><b>' + eur(S.st.taxes) + ' / ' + eur(S.st.fines) + '</b></div>';
     h += '<p class="mute">I contanti li perdi in parte se ti arrestano o se crolli dal sonno per strada. I soldi in banca no. Il nonno ti lascia 50 £ ogni notte.</p>';
     if (JOB) h += '<div class="btns"><button class="btn r" id="phQuit">Abbandona il lavoro in corso</button></div>';
@@ -222,8 +222,13 @@ function openBank() { dlg('🏦 Banca', '<p>Contanti: <b>' + eur(S.cash) + '</b>
   { t:'Versa tutti i contanti', c:'g', dis:S.cash <= 0, fn:() => { S.bank += S.cash; S.cash = 0; bumpMoney(); openBank(); } },
   { t:'Preleva 100 £', dis:S.bank < 100, fn:() => { S.bank -= 100; S.cash += 100; bumpMoney(); openBank(); } },
   { t:'Preleva tutto', dis:S.bank <= 0, fn:() => { S.cash += S.bank; S.bank = 0; bumpMoney(); openBank(); } }, { t:'Esci' }]); }
-function openClothes() { const L = [['lis', 'Lisa'], ['matt', 'Antonio'], ['sam', 'Sam'], ['shaun', 'Shaun']];
-  dlg('👕 Boutique Moda', '<p>Cambia look per 40 £. Se sei ricercato, cambiarti ti aiuta a sparire (-1 stella).</p>', [...L.filter(l => l[0] !== S.look).map(([k, n]) => ({ t:'Look di ' + n, c:'b', dis:S.cash < 40, fn:() => { S.cash -= 40; S.look = k; P.key = k; bumpMoney(); if (S.wanted && !COPS.some(c => dist(c.x, c.z, P.x, P.z) < 40)) { S.wanted--; toast('Nuovo look: non ti riconoscono!'); } else toast('Stai benissimo.'); } })), { t:'Esci' }]); }
+function openClothes() {
+  const av = JSON.parse(JSON.stringify(S.av || avDefault(S.look))), price = 40;
+  dlg('👕 Boutique Fashion', '<p>Vestiti, capelli e cappello nuovi: <b>' + eur(price) + '</b>. Se sei ricercato, cambiare look ti aiuta a sparire (−1 stella).</p><div id="avShop"></div>', [
+    { t:'🛍️ Compra il look (' + eur(price) + ')', c:'g', dis:S.cash < price, fn:() => { S.cash -= price; S.av = av; applyAv(); bumpMoney(); if (S.wanted && !COPS.some(c => dist(c.x, c.z, P.x, P.z) < 40)) { S.wanted--; toast('Nuovo look: non ti riconoscono!'); } else toast('Stai benissimo.'); } },
+    { t:'Esci' }]);
+  avEditor($('avShop'), av, { body:false });
+}
 function openCaserma() { const fee = 3000;
   dlg('🚓 Stazione di Polizia', '<p>L\'ispettore ti guarda storto.</p>' + (S.fedina ? '<p>Un avvocato qui fuori: "Per ' + eur(fee) + ' ti sistemo un precedente sulla fedina."</p>' : '<p>La tua fedina è pulita. Continua così.</p>'), [
     ...(S.fedina ? [{ t:'Paga l\'avvocato (' + eur(fee) + ')', c:'g', dis:S.cash + S.bank < fee, fn:() => { payAny(fee); S.fedina--; toast('Un precedente in meno.'); } }] : []),

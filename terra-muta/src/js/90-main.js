@@ -1,20 +1,20 @@
 /* ================= AVVIO E CICLO PRINCIPALE ================= */
 let shake = 0, tutT = 0, camSnap = false;
 function titleUI() { $('title').hidden = false; $('newg').hidden = true; $('tCont').hidden = !load(); }
-$('tNew').onclick = () => { $('title').hidden = true; $('newg').hidden = false; };
+$('tNew').onclick = () => { $('title').hidden = true; $('newg').hidden = false; avEditor($('ngAv'), ngAv); };
 $('tCont').onclick = () => { const s = load(); if (s) startGame(s, false); };
 $('tOpt').onclick = openOpt;
 $('ngBack').onclick = titleUI;
-let ngLook = 'lis', ngPath = 'op';
+let ngAv = avDefault('lis'), ngPath = 'op';
 document.querySelectorAll('.who button').forEach(b => b.onclick = () => { ngLook = b.dataset.w; document.querySelectorAll('.who button').forEach(q => q.classList.toggle('on', q === b)); });
 document.querySelectorAll('#ngPath button').forEach(b => b.onclick = () => { ngPath = b.dataset.p; document.querySelectorAll('#ngPath button').forEach(q => q.classList.toggle('on', q === b)); });
-$('ngGo').onclick = () => { if (load() && !confirm('Cominciare da capo? La partita salvata verrà sovrascritta.')) return; const st = fresh(ngLook, ngPath); st.name = ($('ngName').value || '').trim().slice(0, 16); if ($('ngPro').checked) startPrologue(st); else startGame(st, true); };
+$('ngGo').onclick = () => { if (load() && !confirm('Cominciare da capo? La partita salvata verrà sovrascritta.')) return; const st = fresh(ngAv.fem ? 'lis' : 'matt', ngPath); st.av = JSON.parse(JSON.stringify(ngAv)); st.name = ($('ngName').value || '').trim().slice(0, 16); if ($('ngPro').checked) startPrologue(st); else startGame(st, true); };
 $('tPro').onclick = () => startPrologue(null);
 
 function startGame(s, isNew, fromPro) {
   S = s; for (const k of ['goals', 'robbed', 'st', 'audits']) if (!S[k]) S[k] = k === 'audits' ? [] : {}; nn(); if (NC) nonnoHome(); if (DN) danDespawn();
   for (const v of [...VEHS]) delVeh(v); for (const p of PEDS) if (p._g) dropRig(p); PEDS.length = 0; for (const c of COPS) if (c._g) dropRig(c); COPS.length = 0;
-  P.x = S.px; P.z = S.pz; P.a = S.pa; P.key = S.look; P.veh = null; P.inside = null; camSnap = true; JOB = null; HOLD = null; CY = P.a;
+  P.x = S.px; P.z = S.pz; P.a = S.pa; P.key = S.look; applyAv(); P.veh = null; P.inside = null; camSnap = true; JOB = null; HOLD = null; CY = P.a;
   for (const p of W.parks) { if (p.conc) continue; if (srnd() < .6) addVeh(pick(TRAFFIC.filter(t => t !== 'sportiva')), p.x, p.z, p.a, 'park', { col:pick([0xffc53d, 0x4fb3ff, 0xff5d5d, 0xeef3f8, 0x3b4150, 0x4cd27a, 0xa77bff]) }); }
   W.parks.filter(p => p.conc).forEach((p, i) => addVeh(SHOPV[i], p.x, p.z, p.a, 'show'));
   if (S.vehs.length) { const t = S.vehs[S.curV || 0] || S.vehs[0], h = homeDoor(); const o = { x:h.x + 3, z:h.z + 3 }; pushOut(o, 1.5); addVeh(t, o.x, o.z, 0, 'idle', { own:true }); }
