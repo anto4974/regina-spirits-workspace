@@ -24,6 +24,7 @@ function skipToMorning(t) { let html = ''; if (S.t >= 5 * 60) { const rep = endD
 function endDay() {
   let bankIn = 0, cashIn = 0, lines = '', fin = 0;
   S.cash += 50; cashIn += 50; lines += '<div class="kr"><span>👴 I soldi del nonno</span><b class="green">+' + eur(50) + '</b></div>';
+  if (S.fin && S.fin.done) { S.bank += 900; bankIn += 900; lines += '<div class="kr"><span>🏭 Warren &amp; Sons</span><b class="green">+' + eur(900) + '</b></div>'; }
   if (S.quote) { const dv = S.quote * 15; S.bank += dv; bankIn += dv; lines += '<div class="kr"><span>📈 Dividendi Caruso Spirits (' + S.quote + ' quote)</span><b class="green">+' + eur(dv) + '</b></div>'; }
   lines += gangNight();
   { const N = nn(); if (S.day - N.last >= 7) { N.last = S.day; stima(-5, 'non lo vai a trovare da una settimana'); lines += '<div class="kr"><span>👴 Il nonno si sente solo</span><b class="red">−5 stima</b></div>'; } }
@@ -67,6 +68,7 @@ function doAudit(id) {
 /* ---------- lavori ---------- */
 function jobTarget() {
   if (PRO) return PRO.tgt || null;
+  if (FIN) return FIN.tgt || null;
   if (!JOB && danOn()) return danTarget();
   if (!JOB) return null; const j = JOB;
   if (j.k === 'bar') return j.ph === 'pick' ? { x:ipoi('i_bancone').x, z:ipoi('i_bancone').z, r:2, label:'Prepara l\'ordinazione al bancone', hold:1.5 } : { x:j.tb.x, z:j.tb.z, r:1.8, label:j.ph === 'order' ? 'Prendi l\'ordinazione' : 'Servi il tavolo' };
@@ -189,6 +191,7 @@ function poiActions(p) {
 function context() {
   if (!S) return null;
   if (PRO) return proContext();
+  if (FIN) { const fc = finCtx(); if (fc) return fc; }
   const jt = jobTarget();
   if (P.veh) {
     if (jt && jt.car && dist(P.x, P.z, jt.x, jt.z) < jt.r + 4) return { label:jt.label, fn:() => jobAct(jt) };

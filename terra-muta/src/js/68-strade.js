@@ -56,6 +56,7 @@ function finaleCard() {
   const G = pathGoals(), st = nn().st, any = G.some(g => g.v.every(Boolean));
   let h = '<h3>🏁 Verso il finale</h3><p class="mute">Per riprenderti la Warren &amp; Sons servono la <b>stima del nonno a 100</b> (ora ' + st + ') e il traguardo di <b>almeno una strada</b>. Puoi seguirle tutte insieme.</p><div class="list">';
   h += G.map(g => { const ok = g.v.every(Boolean); return '<div class="it' + (ok ? ' done' : '') + '"><div class="h"><span>' + g.e + ' ' + g.n + '</span><span>' + (ok ? '✅ ' + g.fin : '') + '</span></div><div class="s">' + g.t + '.<br>' + g.p + '</div></div>'; }).join('') + '</div>';
-  if (any && st >= 100) h += '<p><b>Sei pronto.</b> Il finale arriverà con un prossimo aggiornamento del gioco.</p>';
+  if (S.fin && S.fin.done) h += '<p><b>✅ Ti sei ripreso la Warren &amp; Sons.</b></p>';
+  else if (any && st >= 100) h += '<p><b>Sei pronto.</b> Torna a casa e parla col nonno: « Riprendiamoci la Warren &amp; Sons ».</p>';
   return h;
 }

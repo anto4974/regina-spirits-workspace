@@ -62,7 +62,8 @@ function hurtFoe(f, dmg) {
 }
 function hurtPlayer(dmg) {
   if (P.hp <= 0) return; P.hp = Math.max(0, P.hp - dmg); CMB.regenT = 4; CMB.flash = .5; P.hitT = .3; shake = Math.max(shake, .25); sfx('hurt'); bloodFx(P.x, 1.3, P.z, 6);
-  if (P.hp <= 0 && window.proDied) proDied('Sei stato colpito troppe volte.');
+  if (P.hp <= 0 && FIN) finDied();
+  else if (P.hp <= 0 && window.proDied) proDied('Sei stato colpito troppe volte.');
 }
 /* un nemico spara al giocatore */
 function foeFire(f) {

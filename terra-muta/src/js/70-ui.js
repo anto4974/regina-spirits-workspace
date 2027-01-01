@@ -18,6 +18,7 @@ function topScreen() { for (const id of ['opt', 'dlg', 'phone', 'mapS']) if (!$(
 function closeTop() { const s = topScreen(); if (!s) return; if (s.id === 'dlg') closeDlg(); else s.hidden = true; if (s.id === 'opt' && !playing) $('title').hidden = false; }
 function openPause() { if (topScreen()) return;
   if (PRO) return dlg('⏸ Pausa', '<p>Prologo: ' + esc(PRO.when) + '.</p>', [{ t:'▶ Riprendi', c:'g' }, { t:'⚙️ Opzioni e comandi', fn:openOpt }, PRO.memory ? { t:'⏭️ Esci dal ricordo', fn:() => endPrologue(false) } : { t:'⏭️ Salta il prologo', fn:() => endPrologue(true) }, ...(PRO.memory ? [] : [{ t:'🏠 Menu principale', c:'r', fn:() => endPrologue(false) }])]);
+  if (FIN) return dlg('⏸ Pausa', '<p>Sei nel finale.</p>', [{ t:'▶ Riprendi', c:'g' }, { t:'⚙️ Opzioni e comandi', fn:openOpt }, { t:'🏳️ Rinuncia per ora', c:'r', fn:finAbort }]);
   dlg('⏸ Pausa', '<p>Giorno ' + S.day + ', ore ' + hhmm(S.t) + '. Il gioco si salva da solo ogni giorno e quando esci.</p>', [{ t:'▶ Riprendi', c:'g' }, { t:'⚙️ Opzioni e comandi', fn:openOpt }, { t:'💾 Salva', fn:() => { save(); toast('Partita salvata.'); } }, { t:'🏠 Menu principale', c:'r', fn:() => { save(); playing = false; $('hud').hidden = true; titleUI(); } }]); }
 
 /* ---------- HUD ---------- */
@@ -35,7 +36,7 @@ function hud(dt) {
   document.body.classList.toggle('armed', !!(P.gun && !P.veh));
   $('enI').style.width = S.energy + '%'; $('enT').textContent = S.energy < 15 ? 'Energia: sei stanco!' : 'Energia';
   const w = $('wanted'); w.textContent = S.wanted ? '★'.repeat(S.wanted) + '☆'.repeat(5 - S.wanted) : ''; w.classList.toggle('flash', S.wanted > 0);
-  $('task').innerHTML = PRO ? PRO.obj : JOB ? jobText() : danOn() ? danTask() : S.tut < 3 ? tutText() : '';
+  $('task').innerHTML = PRO ? PRO.obj : FIN ? FIN.obj : JOB ? jobText() : danOn() ? danTask() : S.tut < 3 ? tutText() : '';
   const c = context(), K = dev === 'kb' ? keyName(opt.kb.act) : dev === 'pad' ? PADN[opt.pb.act] : '';
   let ct = c ? (K ? '<kbd>' + K + '</kbd> ' : '') + (c.hold ? 'tieni premuto: ' : '') + '<b>' + c.label + '</b>' + (c.crime ? ' 🕶️' : '') : '';
   if (!P.veh) { const v = nearVeh(); if (v && !v.pol && (!PRO || v.own)) { const KV = dev === 'kb' ? keyName(opt.kb.veh) : dev === 'pad' ? PADN[opt.pb.veh] : ''; ct += (ct ? ' &nbsp; ' : '') + (KV ? '<kbd>' + KV + '</kbd> ' : '') + (v.own ? 'Sali sul tuo mezzo' : '<b>Ruba</b> ' + VT[v.type].n.toLowerCase() + ' 🕶️'); } }

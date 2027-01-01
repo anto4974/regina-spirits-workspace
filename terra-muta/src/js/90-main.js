@@ -12,7 +12,7 @@ $('ngGo').onclick = () => { if (load() && !confirm('Cominciare da capo? La parti
 $('tPro').onclick = () => startPrologue(null);
 
 function startGame(s, isNew, fromPro) {
-  S = s; for (const k of ['goals', 'robbed', 'st', 'audits']) if (!S[k]) S[k] = k === 'audits' ? [] : {}; nn(); if (NC) nonnoHome(); if (DN) danDespawn();
+  S = s; for (const k of ['goals', 'robbed', 'st', 'audits']) if (!S[k]) S[k] = k === 'audits' ? [] : {}; nn(); if (NC) nonnoHome(); if (DN) danDespawn(); if (FIN) { finClearScene(); FIN = null; } finSign();
   for (const v of [...VEHS]) delVeh(v); for (const p of PEDS) if (p._g) dropRig(p); PEDS.length = 0; for (const c of COPS) if (c._g) dropRig(c); COPS.length = 0;
   P.x = S.px; P.z = S.pz; P.a = S.pa; P.key = S.look; applyAv(); P.veh = null; P.inside = null; camSnap = true; JOB = null; HOLD = null; CY = P.a;
   for (const p of W.parks) { if (p.conc) continue; if (srnd() < .6) addVeh(pick(TRAFFIC.filter(t => t !== 'sportiva')), p.x, p.z, p.a, 'park', { col:pick([0xffc53d, 0x4fb3ff, 0xff5d5d, 0xeef3f8, 0x3b4150, 0x4cd27a, 0xa77bff]) }); }
@@ -35,9 +35,10 @@ function startGame(s, isNew, fromPro) {
 function update(dt) {
   simT += dt;
   if (PRO) { if (!cardOn()) { if (P.hp > 0) proUpdate(dt); else { updVehs(dt); updGun(dt); } } return; }
+  if (FIN && cardOn()) return;
   updNonno(dt); updDaniel(dt);
   tickTime(dt);
-  updPlayer(dt); updVehs(dt); updPeds(dt); updPolice(dt); jobTick(dt); holdTick(dt);
+  updPlayer(dt); updVehs(dt); updPeds(dt); updPolice(dt); jobTick(dt); holdTick(dt); finUpdate(dt);
   goalT -= dt; if (goalT <= 0) { goalT = 1; checkGoals(); }
   saveT += dt; if (saveT > 60) { saveT = 0; save(); }
   if (S.pizzoDue && S.t > 7 * 60 && S.t < 20 * 60 && !topScreen()) pizzoMorning();
@@ -71,7 +72,7 @@ function syncScene(dt) {
   if (t) { R.mk.visible = true; R.mk.position.set(t.x, 0, t.z); if (JOB && JOB.k === 'auto' && P.veh !== JOB.v) R.mk.position.y = 1.2; R.mkArr.position.y = 3.2 + Math.sin(now / 250) * .3; R.mkArr.rotation.y = now / 500; } else R.mk.visible = false;
   if (S.wp) { R.wp.visible = true; R.wp.position.set(S.wp.x, 0, S.wp.z); R.wp.children[1].position.y = 3.2 + Math.sin(now / 250) * .3; } else R.wp.visible = false;
   for (const s of R.icons) { const d = dist(s.position.x, s.position.z, px, pz); s.visible = !PRO && d < 110 && d > 4; }
-  if (PRO) proSync(dt);
+  if (PRO) proSync(dt); else if (FIN) finSync(dt);
   dayLight(); if (camSnap) { camSnap = false; updCamera(1); } updCamera(dt);
   if (shake > 0) { shake -= dt; R.cam.position.x += (rnd() - .5) * shake; R.cam.position.y += (rnd() - .5) * shake; }
 }
@@ -104,4 +105,4 @@ requestAnimationFrame(frame);
 boot();
 
 /* gancio per i test automatici */
-window.__dz = { get S() { return S; }, openRecruit, heist, gangNight, coverSaves, gangPhone, phoneUI, arrest, ladXp, openQuote, pathGoals, openCarusoMan, jobAct, finaleCard, get DN() { return DN; }, danStart, interrogate, frankieDaniel, haleClue, tanoClue, danGrab, get NC() { return NC; }, stima, nonnoOut, talkNonno, startMemory, openFrankie, get HOLD() { return HOLD; }, get PRO() { return PRO; }, startPrologue, endPrologue, proMission, FOES, CMB, playerFire, toggleDuck, GUNFIX, HATFIX, FX, addVeh, get cars() { return !!CARD; }, get CY() { return CY; }, P, W, VEHS, PEDS, COPS, get JOB() { return JOB; }, set JOB(j) { JOB = j; }, startGame, fresh, update, context, actDown, toggleVeh, endDay, skipToMorning, doAudit, addWanted, arrest, openLot, openPhone, enterInt, exitInt, gratta, openMap, openTano, openFab, jobAct, jobTarget, press, get R() { return R; }, get models() { return modelsReady; }, get people() { return !!UBC.Male; }, tp:(x, z) => { P.x = x; P.z = z; }, IN, keys };
+window.__dz = { get S() { return S; }, get FIN() { return FIN; }, finStart, finReady, finChoose, opStrike, impMeeting, impVote, ladLoot, mafWave1, finDocs, finFrankie, finNonno, finEnd, finFail, talkNonno, updFoes, foeAlive, hurtFoe, openRecruit, heist, gangNight, coverSaves, gangPhone, phoneUI, arrest, ladXp, openQuote, pathGoals, openCarusoMan, jobAct, finaleCard, get DN() { return DN; }, danStart, interrogate, frankieDaniel, haleClue, tanoClue, danGrab, get NC() { return NC; }, stima, nonnoOut, talkNonno, startMemory, openFrankie, get HOLD() { return HOLD; }, get PRO() { return PRO; }, startPrologue, endPrologue, proMission, FOES, CMB, playerFire, toggleDuck, GUNFIX, HATFIX, FX, addVeh, get cars() { return !!CARD; }, get CY() { return CY; }, P, W, VEHS, PEDS, COPS, get JOB() { return JOB; }, set JOB(j) { JOB = j; }, startGame, fresh, update, context, actDown, toggleVeh, endDay, skipToMorning, doAudit, addWanted, arrest, openLot, openPhone, enterInt, exitInt, gratta, openMap, openTano, openFab, jobAct, jobTarget, press, get R() { return R; }, get models() { return modelsReady; }, get people() { return !!UBC.Male; }, tp:(x, z) => { P.x = x; P.z = z; }, IN, keys };

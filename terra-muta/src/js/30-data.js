@@ -78,7 +78,7 @@ function fresh(look, path) {
     op:{ rank:0, shifts:0 }, maf:{ rank:0, resp:0, met:false }, biz:{}, vehs:[], goals:{}, robbed:{}, week:0, pizzoOk:0,
     st:{ jobs:0, crimes:0, stolen:0, earned:0, taxes:0, fines:0, auditsOk:0, arrests:0 }, audits:[], wp:null, fish:[], lad:{ xp:0, rank:0 }, quote:0, gang:{ m:[], cand:null, greedy:false, n:0 }, nonno:{ st:5, last:1, did:{}, shown:{}, bag:0, told:{}, diary:[] }, px:W.spawn.x, pz:W.spawn.z, pa:Math.PI, tut:0 };
 }
-function save() { if (!S || PRO) return; try { const q = P.inside ? P.back : P; S.px = q.x; S.pz = q.z; S.pa = P.a; localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {} }
+function save() { if (!S || PRO || FIN) return; try { const q = P.inside ? P.back : P; S.px = q.x; S.pz = q.z; S.pa = P.a; localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {} }
 function load() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (s && s.v === 1) return s; } catch (e) {} return null; }
 function bizValue(b) { return BIZ[b.k].p * (1 + .5 * (b.lvl - 1)); }
 function worth(s) { let w = s.cash + s.bank; for (const id in s.biz) w += bizValue(s.biz[id]); for (const v of s.vehs) w += VT[v].p * .5; return w; }

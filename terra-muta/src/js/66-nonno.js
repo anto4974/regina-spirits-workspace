@@ -34,6 +34,7 @@ function talkNonno(skipDue) {
   const due = !skipDue && NONNO_UNL.find(([v]) => N.st >= v && !N.told[v]);
   if (due) return nonnoTell(due[0]);
   const B = [{ t:'🚶 Nonno, esci con me', c:'g', fn:nonnoOut }];
+  if (finReady() && !FIN) B.unshift({ t:'🏭 Riprendiamoci la Warren & Sons', c:'r', fn:finChoose });
   if (N.bag) B.push({ t:'🛒 Dagli la spesa', c:'g', fn:() => { N.bag = 0; setTimeout(() => dlg('👴 Nonno Warren', '<p>"La spesa? E chi te l\'ha chiesta… Grazie, ' + esc(S.name || 'ragazzo') + '. Il tè l\'hai preso quello buono?"</p>', [{ t:'Figurati', c:'g' }]), 50); stima(3, 'gli hai portato la spesa'); } });
   B.push({ t:'💬 Chiacchiera', fn:() => setTimeout(() => { const first = oggi('chat'); dlg('👴 Nonno Warren', '<p>' + pick(NONNO) + '</p>', [{ t:'Ok', c:'g' }]); if (first) stima(1, 'due chiacchiere'); }, 50) });
   B.push({ t:'Niente' });
