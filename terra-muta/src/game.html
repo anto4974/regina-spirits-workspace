@@ -1243,6 +1243,8 @@ function loadPeople(cb) {
 const FITS = {
   nonno:{ shirt:0xd8d2c4, jack:0x7a6650, pants:0x4a4a52, shoes:0x2a1a10, skin:0xf0d2c0, hair:0xdedede, sleeve:.7, hat:'cap', hatc:0x5a4a3a },
   frankieV:{ shirt:0xe8e2d2, jack:0x3c3f46, pants:0x2e3036, shoes:0x1a1a1a, skin:0xdcb08e, hair:0xcfcfcf, sleeve:.7, hat:'cap', hatc:0x3a3d44 },
+  daniel:{ shirt:0xe9e9e9, jack:0x2a2a2e, pants:0x2b3550, shoes:0x1a1a1a, skin:0xf0d2c0, hair:0x2a1a10, sleeve:1 },
+  gorilla:{ shirt:0x2a2a2a, jack:0x1b1b1d, pants:0x1b1b1d, shoes:0x111111, skin:0xdcb08e, hair:0x111111, sleeve:1 },
   warren:{ shirt:0xe6dfcf, jack:0x5a4632, pants:0x3a3026, shoes:0x2a1a10, skin:0xf3dccb, hair:0x3a2416, sleeve:.7, hat:'cap', hatc:0x4a3a2a },
   frankie:{ shirt:0xd9d2c0, jack:0x5c5f66, pants:0x3a3d44, shoes:0x1a1a1a, skin:0xe0b897, hair:0x1a1a1a, sleeve:.7, hat:'cap', hatc:0x3a3d44 },
   caruso:{ shirt:0xeeeeee, jack:0x1b1b1d, pants:0x1b1b1d, shoes:0x111111, skin:0xe0b897, hair:0x1a1a1a, sleeve:.7, hat:'fedora', hatc:0x1f1f22 },
@@ -1610,7 +1612,7 @@ function arrest() {
   const lost = Math.round(S.cash * .3); S.cash -= lost; S.fedina++; S.st.arrests++; S.wanted = 0; JOB = null; HOLD = null;
   if (P.veh) { const v = P.veh; P.veh = null; if (!v.own) delVeh(v); else { v.mode = 'idle'; v.spd = 0; } }
   for (const c of COPS) if (c._g) dropRig(c); COPS.length = 0; for (const v of [...VEHS]) if (v.mode === 'cop') delVeh(v);
-  leaveInt(); nonnoHome(); stima(-10, 'ti hanno arrestato'); setTimeout(() => say('A07', 'Nonno Warren', 'Ti hanno arrestato? Io in prigione non ti vengo a trovare.'), 900); const b = W.caserma; P.x = b.door.x; P.z = b.door.z + 1.5;
+  leaveInt(); nonnoHome(); if (S.dan && S.dan.ph === 'porta') { S.dan.ph = 'cerca'; S.dan.next = S.day + 1; danDespawn(); } stima(-10, 'ti hanno arrestato'); setTimeout(() => say('A07', 'Nonno Warren', 'Ti hanno arrestato? Io in prigione non ti vengo a trovare.'), 900); const b = W.caserma; P.x = b.door.x; P.z = b.door.z + 1.5;
   const rep = skipToMorning(8 * 60);
   sfx('bad');
   dlg('🚔 Arrestato!', '<p>La Polizia ti ha preso. Notte in cella.</p><p>Hai perso <b class="red">' + eur(lost) + '</b> in contanti (multa e spese). Ora hai <b>' + S.fedina + '</b> ' + (S.fedina === 1 ? 'precedente' : 'precedenti') + ' sulla fedina penale.</p>' + (S.fedina >= 1 && S.op.rank >= 1 ? '<p class="mute">Con la fedina sporca al porto non ti promuovono oltre Gruista. Un avvocato (alla stazione di polizia) può sistemarla.</p>' : '') + rep, [{ t:'Ok', c:'g' }]);
@@ -1683,6 +1685,7 @@ function doAudit(id) {
 /* ---------- lavori ---------- */
 function jobTarget() {
   if (PRO) return PRO.tgt || null;
+  if (!JOB && danOn()) return danTarget();
   if (!JOB) return null; const j = JOB;
   if (j.k === 'bar') return j.ph === 'pick' ? { x:ipoi('i_bancone').x, z:ipoi('i_bancone').z, r:2, label:'Prepara l\'ordinazione al bancone', hold:1.5 } : { x:j.tb.x, z:j.tb.z, r:1.8, label:j.ph === 'order' ? 'Prendi l\'ordinazione' : 'Servi il tavolo' };
   if (j.k === 'campo') { if (!j.left.length) { const c = W.pois.find(p => p.k === 'caporale'); return { x:c.x, z:c.z, r:2.6, label:'Consegna le cassette al custode' }; } const p = W.plants[j.left[0]]; return { x:p.x, z:p.z, r:1.6, label:'Raccogli le verdure', hold:.8 }; }
@@ -1809,6 +1812,7 @@ function context() {
     return null;
   }
   if (jt && jt.r && !jt.onlyCar && dist(P.x, P.z, jt.x, jt.z) < jt.r) return { label:jt.label, hold:jt.hold, fn:() => jobAct(jt) };
+  { const dc = danCtx(); if (dc) return dc; }
   let best = null, bd = 1e9; for (const p of W.pois) { const d = dist(P.x, P.z, p.x, p.z); if (d < p.r && d < bd) { bd = d; best = p; } }
   if (best) { const A = poiActions(best); if (A.length) return A[0]; }
   for (const p of PEDS) { if (p.fall > 0 || p.flee > 0 || p.robbed) continue; if (dist(p.x, p.z, P.x, P.z) < 1.7) return { label:'Borseggia il passante', crime:true, fn:() => pickpocket(p) }; }
@@ -1882,14 +1886,14 @@ function nonnoTell(v) {
   if (v === 40) { done(); diary('Frankie “Due Dita” era il socio e l\'autista del nonno. Oggi ha 78 anni e lo trovi al pub The Old Anchor.'); const b = W.pois.find(p => p.k === 'bar'); S.wp = { x:b.x, z:b.z };
     return dlg('🍺 Frankie “Due Dita”', '<p>"Sai chi ti può aiutare? <b>Frankie</b>. Il mio vecchio socio. Guidava i camion per me, era il migliore di Londra."</p><p>"Lo chiamano Due Dita per via di un incidente al porto. Adesso passa le giornate al pub <b>The Old Anchor</b>. Digli che ti mando io: ha sempre qualche lavoretto, e sa tutto di tutti."</p><p class="mute">Ti ho segnato il pub sulla mappa.</p>', [{ t:'Ci vado', c:'g' }]); }
   if (v === 60) { done(); diary('Il nonno ha un altro nipote: Daniel, 26 anni, figlio di sua figlia. Lavora per Don Vito Caruso.');
-    return dlg('👤 Il cugino', '<p>Il nonno tira fuori una fotografia sbiadita: una ragazza con un vestito a fiori.</p><p>"Questa è mia figlia. La sorella di tuo padre. Abbiamo litigato tanti anni fa e se n\'è andata. Non l\'ho più vista."</p><p>"Ha un figlio, <b>Daniel</b>. Ha sei anni più di te. E sai per chi lavora? Per <b>Don Vito Caruso</b>. Il braccio destro, dicono. Il mio sangue che lavora per quelli che mi hanno rovinato."</p><p>"Non so se lui sa chi sono. Forse no. Forse è meglio così."</p>', [{ t:'Lo troverò, nonno', c:'g' }]); }
+    return dlg('👤 Il cugino', '<p>Il nonno tira fuori una fotografia sbiadita: una ragazza con un vestito a fiori.</p><p>"Questa è mia figlia. La sorella di tuo padre. Abbiamo litigato tanti anni fa e se n\'è andata. Non l\'ho più vista."</p><p>"Ha un figlio, <b>Daniel</b>. Ha sei anni più di te. E sai per chi lavora? Per <b>Don Vito Caruso</b>. Il braccio destro, dicono. Il mio sangue che lavora per quelli che mi hanno rovinato."</p><p>"Non so se lui sa chi sono. Forse no. Forse è meglio così."</p><p>"Se lo vuoi trovare, chiedi a Frankie. Lui sa sempre dove trovare tutti."</p>', [{ t:'Lo troverò, nonno', c:'g' }]); }
   if (v === 80) { done(); N.reg = 1; diary('Il nonno ti ha dato il registro della Warren & Sons del 1933: la firma sui documenti di vendita non è la sua.');
     return dlg('📒 Il registro', '<p>Il nonno apre un cassetto chiuso a chiave e tira fuori un quaderno nero, con i bordi bruciati.</p><p>"Il registro della ditta. Margaret lo aveva in mano quella notte. È l\'unica cosa che abbiamo salvato dal fuoco."</p><p>"Guarda l\'ultima pagina. Il 5 dicembre 1933. La ditta venduta ai Caruso per una sterlina. E la firma… <b>quella non è la mia firma</b>. Non l\'ho mai firmato, quel foglio."</p><p>"Tienilo tu. Con questo, un avvocato bravo potrebbe riaprire tutto."</p>', [{ t:'📒 Prendi il registro', c:'g' }]); }
   if (v === 100) { done(); S.goals.finale = 1; diary('Il nonno ti ha chiesto di riprenderti la Warren & Sons.');
     return dlg('🏭 La Warren & Sons', '<p>Il nonno si alza dalla poltrona, va alla finestra e guarda verso il porto.</p><p>"Per cinquant\'anni mi sono detto che era finita. Che era meglio lasciar perdere."</p><p>"Poi sei arrivato tu. Con le tue mani, i tuoi soldi, la tua testa dura. Uguale a me alla tua età."</p><p>"<b>Riprenditi la Warren &amp; Sons</b>, ' + esc(S.name || 'ragazzo') + '. Non per me. Per te. E rimetti l\'insegna giusta sopra quella porta."</p><p class="mute">Il finale della storia arriverà in un prossimo aggiornamento del gioco.</p>', [{ t:'Te lo prometto', c:'g' }]); }
 }
 /* il ricordo a 20: si rigioca la sera da Don Salvatore (1931), poi si torna al 1985 */
-function startMemory() { if (NC) nonnoHome(); save(); startPrologue(S, { mission:2, memory:true }); }
+function startMemory() { if (NC) nonnoHome(); if (DN) danDespawn(); save(); startPrologue(S, { mission:2, memory:true }); }
 function afterMemory() {
   const N = nn(); N.told[20] = 1; diary('Nel 1931 Don Salvatore Caruso chiese a Warren metà della ditta. Warren rifiutò e i suoi uomini gli spararono addosso.');
   diary('Quella sera Frankie arrivò al ristorante con un\'ora di ritardo. Disse che aveva bucato una gomma.');
@@ -1952,6 +1956,7 @@ function openFrankie() {
   const info = N.st >= 60 ? FRK_INFO.concat(['"Daniel? Sì, lo conosco. Un bravo ragazzo finito con la gente sbagliata. Non gli hanno mai detto chi era suo nonno."']) : FRK_INFO;
   dlg('🍺 Frankie “Due Dita”', '<p>"Tu hai gli occhi di Warren. Entra, ti offro da bere."</p><p class="mute">Frankie ha 78 anni e conosce tutta Londra.</p>', [
     { t:'🗞️ Cosa si dice in giro?', fn:() => setTimeout(() => dlg('🍺 Frankie', '<p>' + pick(info) + '</p>', [{ t:'Grazie', c:'g' }]), 50) },
+    ...((N.told[60] || S.maf.rank >= 2) && !dan().ph && !dan().res ? [{ t:'👤 Parlami di Daniel', c:'g', fn:frankieDaniel }] : []),
     { t:'📦 Hai un lavoretto per me?', c:'g', fn:frkJob },
     { t:'🔥 Com\'era la notte del 1933?', fn:() => setTimeout(() => dlg('🍺 Frankie', '<p>Frankie smette di sorridere. Guarda il bicchiere.</p><p>"Brutta notte. Una trave mi è caduta addosso, tuo nonno mi ha tirato fuori. Non… non mi va di parlarne, ragazzo."</p>', [{ t:'Ok' }]), 50) },
     { t:'Ciao Frankie' }]);
@@ -1970,9 +1975,146 @@ function nonnoPhone() {
   const N = nn(); let h = '<h2>👴 Nonno Warren</h2><div class="kr"><span>Stima</span><b>' + N.st + '/100</b></div><div class="prog"><i style="width:' + N.st + '%"></i></div><p class="mute">' + nonnoMood(N.st) + '.' + (NC ? ' Adesso è fuori con te.' : '') + '</p>';
   h += '<h3>Cosa ti racconta</h3><div class="list">' + NONNO_UNL.map(([v, t, s]) => '<div class="it' + (N.told[v] ? ' done' : '') + '"><div class="h"><span>' + (N.st >= v ? t : '🔒 ' + v + ' di stima') + '</span><span>' + (N.told[v] ? '✅' : N.st >= v ? '👉 vai a casa' : '') + '</span></div>' + (N.st >= v ? '<div class="s">' + s + '</div>' : '') + '</div>').join('') + '</div>';
   h += '<h3>Come farla salire (o scendere)</h3><div class="list">' + NONNO_WAYS.map(([e, t, v]) => '<div class="it"><div class="h"><span>' + e + ' ' + t + '</span><span>' + v + '</span></div></div>').join('') + '</div>';
+  const Dn = S.dan; if (Dn && (Dn.ph || Dn.res)) { const R_ = { pent:'si è pentito ed è dalla tua parte', inf:'è un infiltrato di Scotland Yard, alleato segreto', trad:'ha scelto i Caruso' }, F_ = { libero:' · lasciato andare', polizia:' · consegnato a Hale', via:' · su una nave per Buenos Aires' };
+    h += '<h3>👤 Il cugino Daniel</h3><div class="list"><div class="it' + (Dn.res ? ' done' : '') + '"><div class="h"><span>' + (Dn.res ? 'Daniel ' + R_[Dn.res] + (F_[Dn.fate] || '') : Dn.ph === 'porta' ? 'Portalo al vecchio molo' : 'Trovalo la sera davanti alla Caruso Spirits') + '</span></div><div class="s">Indizi: ' + [['pent', 'Frankie'], ['inf', 'l\'ispettore Hale'], ['trad', 'Zio Tano']].map(([k, w]) => (Dn.clues[k] ? '✅ ' : '▫️ ') + w).join(' · ') + '</div></div></div>'; }
   if (N.diary.length) h += '<h3>📓 Quello che hai scoperto</h3><div class="list">' + N.diary.map(t => '<div class="it"><div class="s">' + esc(t) + '</div></div>').join('') + '</div>';
   return h;
 }
+
+/* ================= IL CUGINO DANIEL =================
+   Si sblocca con la stima del nonno a 60 (Frankie ti dice dove trovarlo) o da mafioso (Zio Tano).
+   Fasi: trovarlo la sera vicino alla Caruso Spirits, immobilizzarlo senza farsi vedere dalla guardia,
+   portarlo al vecchio molo e interrogarlo. La verità (pentito, infiltrato, traditore) dipende dagli
+   indizi raccolti prima e da come conduci l'interrogatorio. */
+let DN = null; // scena viva: { d, g, car, cone, ... }
+function dan() { if (!S.dan) S.dan = { ph:'', clues:{}, res:'', next:0 }; return S.dan; }
+const danOn = () => S && S.dan && (S.dan.ph === 'cerca' || S.dan.ph === 'porta');
+function danSpot() { const b = W.caruso, D = b.door, o = { x:D.x - 14, z:D.z + 9 }; pushOut(o, 1.5); return o; }
+function danStart(from) {
+  const Dn = dan(); if (Dn.res || Dn.ph) return;
+  Dn.ph = 'cerca'; const s = danSpot(); S.wp = { x:s.x, z:s.z };
+  notify('👤 <b>Il cugino</b>: trova Daniel davanti alla Caruso Spirits, la sera tra le 19 e mezzanotte. Avvicinati <b>alle spalle</b>, senza farti vedere dalla sua guardia.', 'y');
+  if (from !== 'tano') Dn.clues.pent = 1;
+}
+function danTask() {
+  const Dn = S.dan; if (!Dn) return '';
+  if (Dn.ph === 'cerca') return DN ? (DN.got ? '' : '👤 Avvicinati a <b>Daniel</b> alle spalle e immobilizzalo. Resta fuori dalla luce della guardia!') : '👤 <b>Il cugino</b>: Daniel passa davanti alla Caruso Spirits la sera, dalle 19 a mezzanotte.';
+  if (Dn.ph === 'porta') return '👤 Porta Daniel al <b>vecchio molo</b> sul Tamigi, senza attirare la polizia.';
+  return '';
+}
+function danTarget() { const Dn = S.dan; if (!Dn) return null; if (Dn.ph === 'cerca') { const s = DN ? DN.d : danSpot(); return { x:s.x, z:s.z }; } if (Dn.ph === 'porta') { const m = W.pois.find(p => p.k === 'pesca'); return { x:m.x, z:m.z + 4 }; } return null; }
+
+function danSpawn() {
+  const s = danSpot(), a = Math.PI / 2;
+  const car = addVeh('berlina', s.x + 3.2, s.z + .6, 0, 'park', { col:0x121212 });
+  const d = { x:s.x, z:s.z, a, spd:0, key:'matt', fit:'daniel', tint:null };
+  const g = { x:s.x + 12, z:s.z - .5, a:0, spd:0, key:'sam', fit:'gorilla', tint:null, s:0, dir:1 };
+  DN = { d, g, car, cone:coneMesh(9, .5), dCone:coneMesh(6, .7), look:0, lookT:4, got:false };
+}
+function danDespawn() { if (!DN) return; for (const n of [DN.d, DN.g]) if (n && n._g) dropRig(n); if (DN.cone) R.scene.remove(DN.cone); if (DN.dCone) R.scene.remove(DN.dCone); if (DN.car && VEHS.includes(DN.car) && P.veh !== DN.car) delVeh(DN.car); DN = null; }
+function danFail(msg) { const Dn = dan(); danDespawn(); Dn.ph = 'cerca'; Dn.next = S.day + 1; sfx('bad'); dlg('👤 Daniel è scappato', '<p>' + msg + '</p><p class="mute">Riprova domani sera.</p>', [{ t:'Ok' }]); }
+
+function updDaniel(dt) {
+  const Dn = S.dan; if (!Dn || !Dn.ph || Dn.res) { if (DN) danDespawn(); return; }
+  if (Dn.ph === 'cerca') {
+    const s = danSpot(), eve = S.t >= 19 * 60 || S.t < 30, near = dist(P.x, P.z, s.x, s.z) < 110 && !P.inside;
+    if (!DN && eve && near && S.day >= Dn.next) danSpawn();
+    if (DN && (!eve || dist(P.x, P.z, s.x, s.z) > 160)) danDespawn();
+    if (!DN) return;
+    const d = DN.d, g = DN.g;
+    /* la guardia fa avanti e indietro lungo il marciapiede */
+    if (!DN.freeze) g.s += g.dir * dt * 1.3 / 10; if (g.s > 1) { g.s = 1; g.dir = -1; } if (g.s < 0) { g.s = 0; g.dir = 1; }
+    const want = g.dir > 0 ? Math.PI / 2 : -Math.PI / 2; g.a += angDiff(g.a, want) * Math.min(1, dt * 3);
+    g.x = s.x + 8 + g.s * 10; g.z = s.z - .5; g.spd = DN.freeze ? 0 : 1.3;
+    /* Daniel fuma appoggiato all'auto e ogni tanto si guarda intorno */
+    DN.lookT -= dt; if (DN.lookT <= 0) { DN.look = DN.look ? 0 : 1; DN.lookT = DN.look ? 2.5 : 5 + rnd() * 3; }
+    const da = DN.look ? Math.PI * 1.5 : Math.PI / 2; d.a += angDiff(d.a, da) * Math.min(1, dt * 2.5);
+    DN.cone.position.set(g.x + Math.sin(g.a) * .3, 0, g.z + Math.cos(g.a) * .3); DN.cone.rotation.y = g.a;
+    DN.dCone.position.set(d.x, 0, d.z); DN.dCone.rotation.y = d.a;
+    if (P.veh) { if (dist(P.veh.x, P.veh.z, d.x, d.z) < 14) danFail('Hai fatto troppo rumore con la macchina. Daniel è salito sulla sua auto ed è sparito.'); return; }
+    const seen = (n, r, half) => { const dd = dist(n.x, n.z, P.x, P.z); if (dd > r) return false; return Math.abs(angDiff(n.a, Math.atan2(P.x - n.x, P.z - n.z))) < half && clearLine(n.x, n.z, P.x, P.z); };
+    DN.alert = Math.max(0, (DN.alert || 0) - dt * .4);
+    if (seen(g, 9, .5) || seen(d, 6, .7)) DN.alert += dt * 1.6;
+    if (DN.alert > .2) toast('👀 Ti stanno notando… ' + '▮'.repeat(Math.ceil(DN.alert * 5)));
+    if (DN.alert >= 1) danFail('"Ehi, tu! Che vuoi?" La guardia ti ha visto e Daniel è scappato in macchina.');
+    return;
+  }
+  if (Dn.ph === 'porta') {
+    if (!DN) { const o = { x:P.x + 1.5, z:P.z }; pushOut(o, .4); DN = { d:{ x:o.x, z:o.z, a:P.a, spd:0, key:'matt', fit:'daniel', tint:null, tied:1 }, got:true }; }
+    const d = DN.d;
+    if (S.wanted && COPS.some(c => dist(c.x, c.z, P.x, P.z) < 18)) { if (d._g) dropRig(d); DN = null; Dn.ph = 'cerca'; Dn.next = S.day + 1; sfx('bad'); return dlg('👤 Daniel è scappato', '<p>Nella confusione con la polizia Daniel si è liberato ed è sparito tra i vicoli.</p><p class="mute">Riprova domani sera davanti alla Caruso Spirits.</p>', [{ t:'Ok' }]); }
+    if (!P.veh && !d.car && dist(d.x, d.z, P.x, P.z) > 25) { const o = { x:P.x + 1.3, z:P.z }; pushOut(o, .4); d.x = o.x; d.z = o.z; }
+    if (P.veh) { d.car = 1; d.x = P.veh.x; d.z = P.veh.z; }
+    else { if (d.car) { d.car = 0; d.x = P.x + Math.cos(P.a) * 1.3; d.z = P.z - Math.sin(P.a) * 1.3; }
+      const tx = P.x + Math.cos(P.a) * 1.1 - Math.sin(P.a) * .3, tz = P.z - Math.sin(P.a) * 1.1 - Math.cos(P.a) * .3, dd = dist(d.x, d.z, tx, tz);
+      if (dd > .4) { d.a = Math.atan2(tx - d.x, tz - d.z); const sp = Math.min(dd * 2.2, 5); d.x += Math.sin(d.a) * sp * dt; d.z += Math.cos(d.a) * sp * dt; d.spd = sp; } else { d.spd = 0; d.a += angDiff(d.a, P.a) * Math.min(1, dt * 3); }
+      const o = { x:d.x, z:d.z }; pushOut(o, .3); d.x = o.x; d.z = o.z; }
+    const m = danTarget(), px = P.veh ? P.veh.x : P.x, pz = P.veh ? P.veh.z : P.z;
+    if (dist(px, pz, m.x, m.z) < (P.veh ? 9 : 4) && !DN.talking) { DN.talking = 1; if (P.veh) { P.veh.spd = 0; } interrogate(); }
+  }
+}
+function danSync(dt) {
+  if (!DN) return;
+  if (DN.g) poseChar(DN.g, dt);
+  if (DN.d.car || P.inside) { if (DN.d._g) DN.d._g.visible = false; return; }
+  poseChar(DN.d, dt); DN.d._g.visible = true;
+}
+function danCtx() {
+  if (!DN || DN.got || P.veh || S.dan.ph !== 'cerca') return null;
+  const d = DN.d; if (dist(P.x, P.z, d.x, d.z) > 1.8) return null;
+  const behind = Math.abs(angDiff(d.a, Math.atan2(P.x - d.x, P.z - d.z))) > 1.9;
+  if (!behind) return { label:'Daniel ti vede arrivare…', fn:() => danFail('Sei arrivato di fronte: Daniel ti ha visto, ha buttato la sigaretta ed è scappato in macchina.') };
+  return { label:'Immobilizza Daniel', hold:1.6, fn:danGrab };
+}
+function danGrab() {
+  const Dn = dan(); DN.got = true; if (DN.g._g) dropRig(DN.g); R.scene.remove(DN.cone); R.scene.remove(DN.dCone); DN.g = null;
+  if (DN.car && VEHS.includes(DN.car)) delVeh(DN.car); DN.car = null;
+  Dn.ph = 'porta'; DN.d.tied = 1; sfx('pick'); const m = danTarget(); S.wp = { x:m.x, z:m.z };
+  say('', 'Daniel', 'Ma che fai?! Lo sai per chi lavoro? Sei un uomo morto!');
+  notify('👤 Hai preso Daniel. La sua guardia non si è accorta di niente. Portalo al <b>vecchio molo</b> (segnato sulla mappa): a piedi o in macchina.', 'y');
+}
+
+/* ---------- l'interrogatorio ---------- */
+function interrogate() {
+  const Dn = dan(), N = nn(), Q = { T:0, U:0, n:0, inf:false, used:{} };
+  const shown = x => { Q.used[x] = 1; Q.n++; };
+  say('A09', 'Daniel', 'Non so chi sia questo Warren. Io lavoro per Don Vito, e basta.');
+  const ask = (html) => setTimeout(() => {
+    if (Q.n >= 6) return danVerdict(Q);
+    const B = [];
+    if (!Q.used.warren) B.push({ t:'❓ "Sai chi è Warren Blackwood?"', fn:() => { shown('warren'); ask('<p>"Il vecchio del porto? Uno che Don Vito nomina quando ha bevuto. Dice che era un ladro."</p>'); } });
+    if (!Q.used.foto && (N.told[60] || N.reg)) B.push({ t:'📷 Mostragli la foto di sua madre' + (N.reg ? ' e il registro' : ''), c:'g', fn:() => { shown('foto'); Q.U += N.reg ? 3 : 2; ask('<p>Daniel guarda la foto a lungo. La voce gli si abbassa.</p><p>"Questa… mia madre aveva la stessa foto, sul comodino. Non mi ha mai detto chi fosse l\'uomo accanto a lei."</p>' + (N.reg ? '<p>Sfoglia il registro fino all\'ultima pagina. "Questa firma… la conosco. È sui contratti vecchi della Caruso."</p>' : '')); } });
+    if (!Q.used.padre) B.push({ t:'👨 "E tuo padre chi era?"', fn:() => { shown('padre'); diary('Daniel non ha mai conosciuto suo padre. Sua madre diceva solo che era "il figlio di un autista".'); ask('<p>"Mio padre? Non l\'ho mai conosciuto. Mia madre diceva solo che era il figlio di un autista. Uno che guidava i camion al porto, prima della guerra."</p>'); } });
+    if (!Q.used.hale && Dn.clues.inf) B.push({ t:'🕵️ "Chi ti protegge a Scotland Yard?"', fn:() => { shown('hale'); if (Q.T < 3) { Q.inf = true; ask('<p>Daniel diventa bianco. Guarda la porta, poi te.</p><p>"…Chi te l\'ha detto? Hale? Sei pazzo a dirlo ad alta voce. Se Don Vito lo scopre sono morto."</p>'); } else ask('<p>"Scotland Yard? Non so di cosa parli." Si chiude a riccio: l\'hai spaventato troppo.</p>'); } });
+    if (!Q.used.jag && Dn.clues.trad) B.push({ t:'🚘 "La Jaguar nuova te l\'ha regalata Don Vito?"', fn:() => { shown('jag'); Q.T += 1; Q.U -= 1; ask('<p>Daniel sorride storto. "Ognuno si sceglie da che parte stare, cugino. Io ho scelto quella che paga."</p>'); } });
+    B.push({ t:'📢 Alza la voce', c:'b', fn:() => { shown('v' + Q.n); Q.T += 1; ask('<p>Gli urli in faccia. Daniel stringe i denti. "Non mi fai paura."</p>'); } });
+    B.push({ t:'😠 Minaccialo', c:'r', fn:() => { shown('m' + Q.n); Q.T += 2; Q.U -= 1; ask('<p>"Fai pure. Tanto non ti dico niente." Adesso ti odia.</p>'); } });
+    B.push({ t:'✋ Basta domande', fn:() => danVerdict(Q) });
+    dlg('👤 Interrogatorio al vecchio molo', (html || '') + '<p class="mute">Domande fatte: ' + Q.n + '/6 · Tensione: ' + '🔥'.repeat(Math.min(5, Q.T)) + (Q.T ? '' : 'calma') + '</p>', B);
+  }, 80);
+  dlg('👤 Il vecchio molo', '<p>Lo fai sedere su una cassa nel magazzino abbandonato. Fuori si sente solo il Tamigi.</p><p>"Non so chi sia questo Warren. Io lavoro per Don Vito, e basta."</p>', [{ t:'Cominciamo', c:'g', fn:() => ask('') }]);
+}
+function danVerdict(Q) {
+  const Dn = dan(), res = Q.inf ? 'inf' : Q.U >= 2 && Q.T < 3 ? 'pent' : 'trad'; Dn.res = res; Dn.ph = 'fatto'; S.wp = null;
+  const bye = () => { if (DN && DN.d._g) dropRig(DN.d); DN = null; };
+  setTimeout(() => {
+    if (res === 'pent') { bye(); Dn.ally = 1; diary('Daniel non sapeva niente del nonno. Adesso sta dalla tua parte: nel finale ti aprirà i cancelli della distilleria.'); stima(5, 'hai ritrovato Daniel');
+      dlg('👤 Daniel si è pentito', '<p>Daniel si passa le mani sulla faccia. "Per tutta la vita mi hanno detto che i Caruso erano la mia famiglia. E la mia famiglia era qui, a due strade di distanza."</p><p>"Slegami. Non scappo. Quando vorrai riprenderti la ditta, <b>i cancelli della distilleria te li apro io</b>."</p><p class="mute">Daniel è tuo alleato.</p>', [{ t:'🤝 Stringigli la mano', c:'g' }]); }
+    else if (res === 'inf') { bye(); Dn.ally = 2; diary('Daniel lavora sotto copertura per Scotland Yard: è l\'uomo dell\'ispettore Hale dentro la famiglia Caruso.'); stima(3, 'hai ritrovato Daniel');
+      dlg('👤 Daniel è un infiltrato', '<p>"Lavoro per l\'ispettore Hale da quattro anni. Sto raccogliendo prove contro Don Vito: estorsioni, contrabbando, tutto."</p><p>"Se mi hai preso tu, possono prendermi anche loro. Lasciami andare e non parlarne con nessuno. <b>Quando sarà il momento ti passerò quello che so</b>."</p><p class="mute">Daniel è tuo alleato, ma se la sua copertura salta è in pericolo.</p>', [{ t:'🤫 Lascialo andare', c:'g' }]); }
+    else { diary('Daniel sa tutto del nonno e ha scelto i Caruso per i soldi.');
+      dlg('👤 Daniel ha scelto i Caruso', '<p>"Sì, lo so chi era Warren. Lo so da anni. E allora? Lui ha perso, i Caruso hanno vinto. Io sto con chi vince."</p><p>Cosa fai di lui?</p>', [
+        { t:'🚶 Lascialo andare', fn:() => { bye(); Dn.fate = 'libero'; diary('Hai lasciato andare Daniel. Prima o poi tornerà.'); notify('👤 Daniel se ne va senza voltarsi. "Ci rivedremo, cugino."', 'y'); } },
+        { t:'🚓 Consegnalo all\'ispettore Hale', c:'b', fn:() => { bye(); Dn.fate = 'polizia'; const had = S.fedina > 0; if (had) S.fedina--; diary('Hai consegnato Daniel all\'ispettore Hale.'); notify('🚓 Hale: "Con quello che sa, Don Vito ha le ore contate. Ti devo un favore."' + (had ? ' Un precedente in meno sulla fedina.' : ''), 'g'); } },
+        { t:'🚢 Fallo sparire da Londra', c:'r', fn:() => { bye(); Dn.fate = 'via'; S.maf.resp += 5; diary('Hai messo Daniel su una nave da carico per Buenos Aires.'); stima(-5, 'era comunque il suo sangue'); notify('🚢 Una nave da carico per Buenos Aires parte all\'alba. Daniel è a bordo, chiuso in una cabina.', 'y'); } }]); }
+  }, 80);
+}
+
+/* indizi dagli altri personaggi */
+function haleClue() { const Dn = dan(); Dn.clues.inf = 1; diary('L\'ispettore Hale ti ha detto di lasciar stare Daniel. "È… complicato."'); setTimeout(() => dlg('🕵️ Ispettore Hale', '<p>L\'ispettore chiude la porta dell\'ufficio.</p><p>"Daniel? Lascia stare quel ragazzo. Non toccarlo. È… complicato. Te lo dico per il tuo bene, e per il suo."</p>', [{ t:'Ok' }]), 50); }
+function tanoClue() { const Dn = dan(); Dn.clues.trad = 1; diary('Zio Tano dice che Daniel si è comprato una Jaguar nuova coi soldi dei Caruso.'); if (!Dn.ph && !Dn.res) danStart('tano'); setTimeout(() => dlg('🕶️ Zio Tano', '<p>"Daniel, quello dei Caruso? Il mese scorso si è comprato una Jaguar nuova, rossa. Coi soldi di Don Vito si vive bene."</p><p>"La sera lo trovi sempre davanti alla Caruso Spirits, a fumare vicino alla macchina. Con una guardia sola, perché si crede intoccabile."</p>', [{ t:'Grazie, zio', c:'g' }]), 50); }
+function frankieDaniel() { const Dn = dan(); danStart('frk'); diary('Frankie dice che Daniel è un bravo ragazzo finito con la gente sbagliata, e che nessuno gli ha mai detto chi era suo nonno.');
+  setTimeout(() => dlg('🍺 Frankie', '<p>Frankie abbassa la voce. "Daniel… Sì, lo conosco. Un bravo ragazzo finito con la gente sbagliata. Nessuno gli ha mai detto chi era suo nonno."</p><p>"La sera fuma davanti alla Caruso Spirits, vicino alla sua macchina. Ha una guardia sola. Se vuoi parlargli davvero, <b>prendilo alle spalle</b> e portalo dove nessuno vi sente. Il vecchio molo va bene."</p><p>Si guarda la mano con due dita sole. "E non fargli del male. Te lo chiedo io."</p>', [{ t:'Va bene', c:'g' }]), 50); }
 
 /* ================= INTERFACCIA: HUD, avvisi, finestre, telefono, mappe, opzioni ================= */
 function notify(t, c) { const f = $('feed'), d = document.createElement('div'); d.className = 'nt ' + (c || ''); d.innerHTML = t; f.prepend(d); while (f.children.length > 5) f.lastChild.remove(); setTimeout(() => d.remove(), 7000); if (c !== 'r') sfx('note'); }
@@ -2011,7 +2153,7 @@ function hud(dt) {
   document.body.classList.toggle('armed', !!(P.gun && !P.veh));
   $('enI').style.width = S.energy + '%'; $('enT').textContent = S.energy < 15 ? 'Energia: sei stanco!' : 'Energia';
   const w = $('wanted'); w.textContent = S.wanted ? '★'.repeat(S.wanted) + '☆'.repeat(5 - S.wanted) : ''; w.classList.toggle('flash', S.wanted > 0);
-  $('task').innerHTML = PRO ? PRO.obj : JOB ? jobText() : S.tut < 3 ? tutText() : '';
+  $('task').innerHTML = PRO ? PRO.obj : JOB ? jobText() : danOn() ? danTask() : S.tut < 3 ? tutText() : '';
   const c = context(), K = dev === 'kb' ? keyName(opt.kb.act) : dev === 'pad' ? PADN[opt.pb.act] : '';
   let ct = c ? (K ? '<kbd>' + K + '</kbd> ' : '') + (c.hold ? 'tieni premuto: ' : '') + '<b>' + c.label + '</b>' + (c.crime ? ' 🕶️' : '') : '';
   if (!P.veh) { const v = nearVeh(); if (v && !v.pol && (!PRO || v.own)) { const KV = dev === 'kb' ? keyName(opt.kb.veh) : dev === 'pad' ? PADN[opt.pb.veh] : ''; ct += (ct ? ' &nbsp; ' : '') + (KV ? '<kbd>' + KV + '</kbd> ' : '') + (v.own ? 'Sali sul tuo mezzo' : '<b>Ruba</b> ' + VT[v.type].n.toLowerCase() + ' 🕶️'); } }
@@ -2183,6 +2325,7 @@ function openTano() {
   if (!S.maf.met) { if (S.st.crimes < 2) return dlg('🕶️ Il tavolo in fondo', '<p>Ti avvicini al tavolo in fondo al bar. Un tizio in giacca scura ti squadra.</p><p>"Non ti conosco. Torna quando ti sei fatto un nome in strada."</p><p class="mute">Fai almeno 2 colpi (borseggi, casse, auto).</p>', [{ t:'Ok' }]); S.maf.met = true; S.maf.resp += 1; }
   const r = S.maf.rank, busy = S.maf.next && nowAbs() < S.maf.next;
   dlg('🕶️ Zio Tano', '<p>"' + (r ? 'Eccoti, ' + R_MAF[r][0].toLowerCase() + '.' : 'Ho sentito parlare di te. Qui si lavora per la famiglia.') + ' Ho delle cose da fare."</p>' + (busy ? '<p><b>"Per adesso niente. Torna verso le ' + hhmm(S.maf.next % 1440) + '."</b></p>' : '') + '<p class="mute">Rispetto: ' + Math.floor(S.maf.resp) + ' · Grado: ' + R_MAF[r][0] + (S.pizzoDue ? ' · Devi ancora ' + eur(S.pizzoDue) + ' di pizzo per le tue attività' : '') + '</p>', [
+    ...((S.maf.rank >= 2 || dan().ph) && !dan().clues.trad && !dan().res ? [{ t:'👤 Conosci un certo Daniel?', c:'g', fn:tanoClue }] : []),
     { t:'💰 Riscuoti il pizzo da 3 negozi', c:'b', dis:busy, fn:() => { quitJob(); const shops = W.pois.filter(p => p.k === 'cassa').map(p => p.b).sort(() => rnd() - .5).slice(0, 3); JOB = { k:'pizzo', left:shops, got:0 }; } },
     { t:'📦 Consegna un pacco (tempo limitato)', c:'b', dis:busy, fn:() => { quitJob(); const dests = [{ x:-232, z:30 }, { x:290, z:90 }, { x:-60, z:290 }, { x:80, z:300 }, { x:-280, z:-140 }, { x:200, z:-140 }]; const d = pick(dests), D = dist(P.x, P.z, d.x, d.z); JOB = { k:'pacco', dest:d, dl:simT + D / 9 + 30 }; notify('📦 Porta il pacco a destinazione prima che scada il tempo. Ti serve un mezzo.', 'b'); } },
     { t:'🚗 Ruba un\'auto su commissione', c:'b', dis:busy, fn:() => { quitJob(); const pk = W.parks.filter(p => !p.conc && dist(p.x, p.z, P.x, P.z) > 60 && !VEHS.some(v => dist(v.x, v.z, p.x, p.z) < 3)); const p = pick(pk); const v = addVeh(pick(['suv', 'berlina', 'sportiva']), p.x, p.z, p.a, 'park', { col:0x111111, target:true }); JOB = { k:'auto', v }; notify('🚗 Una ' + VT[v.type].n + ' nera è parcheggiata in paese. Portala allo sfasciacarrozze di Tonino.', 'b'); } },
@@ -2202,6 +2345,7 @@ function openClothes() { const L = [['lis', 'Lisa'], ['matt', 'Antonio'], ['sam'
 function openCaserma() { const fee = 3000;
   dlg('🚓 Stazione di Polizia', '<p>L\'ispettore ti guarda storto.</p>' + (S.fedina ? '<p>Un avvocato qui fuori: "Per ' + eur(fee) + ' ti sistemo un precedente sulla fedina."</p>' : '<p>La tua fedina è pulita. Continua così.</p>'), [
     ...(S.fedina ? [{ t:'Paga l\'avvocato (' + eur(fee) + ')', c:'g', dis:S.cash + S.bank < fee, fn:() => { payAny(fee); S.fedina--; toast('Un precedente in meno.'); } }] : []),
+    ...(dan().ph && !dan().clues.inf && !dan().res ? [{ t:'🕵️ Chiedi all\'ispettore Hale di Daniel', c:'b', fn:haleClue }] : []),
     ...(S.wanted ? [{ t:'Costituisciti', c:'r', fn:() => { S.wanted = Math.max(1, S.wanted); COPS.push({ x:P.x, z:P.z, a:0, spd:0, key:'shaun', tint:0x1c2a5a, t:0 }); arrest(); } }] : []), { t:'Esci' }]); }
 function openFab() {
   if (S.op.last === S.day) return dlg('⚓ Porto di Londra', '<p>"Il tuo turno di oggi l\'hai già fatto. Torna domattina!"</p><p class="mute">Grado: ' + R_OP[S.op.rank][0] + ' · ' + S.op.shifts + ' turni completi.</p>', [{ t:'Ok' }]);
@@ -2585,7 +2729,7 @@ $('ngGo').onclick = () => { if (load() && !confirm('Cominciare da capo? La parti
 $('tPro').onclick = () => startPrologue(null);
 
 function startGame(s, isNew, fromPro) {
-  S = s; for (const k of ['goals', 'robbed', 'st', 'audits']) if (!S[k]) S[k] = k === 'audits' ? [] : {}; nn(); if (NC) nonnoHome();
+  S = s; for (const k of ['goals', 'robbed', 'st', 'audits']) if (!S[k]) S[k] = k === 'audits' ? [] : {}; nn(); if (NC) nonnoHome(); if (DN) danDespawn();
   for (const v of [...VEHS]) delVeh(v); for (const p of PEDS) if (p._g) dropRig(p); PEDS.length = 0; for (const c of COPS) if (c._g) dropRig(c); COPS.length = 0;
   P.x = S.px; P.z = S.pz; P.a = S.pa; P.key = S.look; P.veh = null; P.inside = null; camSnap = true; JOB = null; HOLD = null; CY = P.a;
   for (const p of W.parks) { if (p.conc) continue; if (srnd() < .6) addVeh(pick(TRAFFIC.filter(t => t !== 'sportiva')), p.x, p.z, p.a, 'park', { col:pick([0xffc53d, 0x4fb3ff, 0xff5d5d, 0xeef3f8, 0x3b4150, 0x4cd27a, 0xa77bff]) }); }
@@ -2608,7 +2752,7 @@ function startGame(s, isNew, fromPro) {
 function update(dt) {
   simT += dt;
   if (PRO) { if (!cardOn()) { if (P.hp > 0) proUpdate(dt); else { updVehs(dt); updGun(dt); } } return; }
-  updNonno(dt);
+  updNonno(dt); updDaniel(dt);
   tickTime(dt);
   updPlayer(dt); updVehs(dt); updPeds(dt); updPolice(dt); jobTick(dt); holdTick(dt);
   goalT -= dt; if (goalT <= 0) { goalT = 1; checkGoals(); }
@@ -2627,6 +2771,7 @@ function syncScene(dt) {
   for (const p of PEDS) { if (dist(p.x, p.z, px, pz) < 85) poseChar(p, dt); else if (p._g) dropRig(p); }
   for (const c of COPS) poseChar(c, dt);
   for (const n of W.inpc) { if (P.inside && P.inside.k === n.int && !(NC && n.fit === 'nonno')) poseChar(n, dt); else if (n._g) dropRig(n); }
+  if (!PRO) danSync(dt);
   if (NC && !NC.car && !PRO) { poseChar(NC, dt); NC._g.visible = true; } else if (NC && NC._g) NC._g.visible = false;
   for (const v of VEHS) {
     const D = dist(v.x, v.z, px, pz);
@@ -2676,7 +2821,7 @@ requestAnimationFrame(frame);
 boot();
 
 /* gancio per i test automatici */
-window.__dz = { get S() { return S; }, get NC() { return NC; }, stima, nonnoOut, talkNonno, startMemory, openFrankie, get HOLD() { return HOLD; }, get PRO() { return PRO; }, startPrologue, endPrologue, proMission, FOES, CMB, playerFire, toggleDuck, GUNFIX, HATFIX, FX, addVeh, get cars() { return !!CARD; }, get CY() { return CY; }, P, W, VEHS, PEDS, COPS, get JOB() { return JOB; }, set JOB(j) { JOB = j; }, startGame, fresh, update, context, actDown, toggleVeh, endDay, skipToMorning, doAudit, addWanted, arrest, openLot, openPhone, enterInt, exitInt, gratta, openMap, openTano, openFab, jobAct, jobTarget, press, get R() { return R; }, get models() { return modelsReady; }, get people() { return !!UBC.Male; }, tp:(x, z) => { P.x = x; P.z = z; }, IN, keys };
+window.__dz = { get S() { return S; }, get DN() { return DN; }, danStart, interrogate, frankieDaniel, haleClue, tanoClue, danGrab, get NC() { return NC; }, stima, nonnoOut, talkNonno, startMemory, openFrankie, get HOLD() { return HOLD; }, get PRO() { return PRO; }, startPrologue, endPrologue, proMission, FOES, CMB, playerFire, toggleDuck, GUNFIX, HATFIX, FX, addVeh, get cars() { return !!CARD; }, get CY() { return CY; }, P, W, VEHS, PEDS, COPS, get JOB() { return JOB; }, set JOB(j) { JOB = j; }, startGame, fresh, update, context, actDown, toggleVeh, endDay, skipToMorning, doAudit, addWanted, arrest, openLot, openPhone, enterInt, exitInt, gratta, openMap, openTano, openFab, jobAct, jobTarget, press, get R() { return R; }, get models() { return modelsReady; }, get people() { return !!UBC.Male; }, tp:(x, z) => { P.x = x; P.z = z; }, IN, keys };
 
 })();
 </script>

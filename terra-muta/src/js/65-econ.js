@@ -65,6 +65,7 @@ function doAudit(id) {
 /* ---------- lavori ---------- */
 function jobTarget() {
   if (PRO) return PRO.tgt || null;
+  if (!JOB && danOn()) return danTarget();
   if (!JOB) return null; const j = JOB;
   if (j.k === 'bar') return j.ph === 'pick' ? { x:ipoi('i_bancone').x, z:ipoi('i_bancone').z, r:2, label:'Prepara l\'ordinazione al bancone', hold:1.5 } : { x:j.tb.x, z:j.tb.z, r:1.8, label:j.ph === 'order' ? 'Prendi l\'ordinazione' : 'Servi il tavolo' };
   if (j.k === 'campo') { if (!j.left.length) { const c = W.pois.find(p => p.k === 'caporale'); return { x:c.x, z:c.z, r:2.6, label:'Consegna le cassette al custode' }; } const p = W.plants[j.left[0]]; return { x:p.x, z:p.z, r:1.6, label:'Raccogli le verdure', hold:.8 }; }
@@ -191,6 +192,7 @@ function context() {
     return null;
   }
   if (jt && jt.r && !jt.onlyCar && dist(P.x, P.z, jt.x, jt.z) < jt.r) return { label:jt.label, hold:jt.hold, fn:() => jobAct(jt) };
+  { const dc = danCtx(); if (dc) return dc; }
   let best = null, bd = 1e9; for (const p of W.pois) { const d = dist(P.x, P.z, p.x, p.z); if (d < p.r && d < bd) { bd = d; best = p; } }
   if (best) { const A = poiActions(best); if (A.length) return A[0]; }
   for (const p of PEDS) { if (p.fall > 0 || p.flee > 0 || p.robbed) continue; if (dist(p.x, p.z, P.x, P.z) < 1.7) return { label:'Borseggia il passante', crime:true, fn:() => pickpocket(p) }; }

@@ -35,7 +35,7 @@ function hud(dt) {
   document.body.classList.toggle('armed', !!(P.gun && !P.veh));
   $('enI').style.width = S.energy + '%'; $('enT').textContent = S.energy < 15 ? 'Energia: sei stanco!' : 'Energia';
   const w = $('wanted'); w.textContent = S.wanted ? '★'.repeat(S.wanted) + '☆'.repeat(5 - S.wanted) : ''; w.classList.toggle('flash', S.wanted > 0);
-  $('task').innerHTML = PRO ? PRO.obj : JOB ? jobText() : S.tut < 3 ? tutText() : '';
+  $('task').innerHTML = PRO ? PRO.obj : JOB ? jobText() : danOn() ? danTask() : S.tut < 3 ? tutText() : '';
   const c = context(), K = dev === 'kb' ? keyName(opt.kb.act) : dev === 'pad' ? PADN[opt.pb.act] : '';
   let ct = c ? (K ? '<kbd>' + K + '</kbd> ' : '') + (c.hold ? 'tieni premuto: ' : '') + '<b>' + c.label + '</b>' + (c.crime ? ' 🕶️' : '') : '';
   if (!P.veh) { const v = nearVeh(); if (v && !v.pol && (!PRO || v.own)) { const KV = dev === 'kb' ? keyName(opt.kb.veh) : dev === 'pad' ? PADN[opt.pb.veh] : ''; ct += (ct ? ' &nbsp; ' : '') + (KV ? '<kbd>' + KV + '</kbd> ' : '') + (v.own ? 'Sali sul tuo mezzo' : '<b>Ruba</b> ' + VT[v.type].n.toLowerCase() + ' 🕶️'); } }
@@ -207,6 +207,7 @@ function openTano() {
   if (!S.maf.met) { if (S.st.crimes < 2) return dlg('🕶️ Il tavolo in fondo', '<p>Ti avvicini al tavolo in fondo al bar. Un tizio in giacca scura ti squadra.</p><p>"Non ti conosco. Torna quando ti sei fatto un nome in strada."</p><p class="mute">Fai almeno 2 colpi (borseggi, casse, auto).</p>', [{ t:'Ok' }]); S.maf.met = true; S.maf.resp += 1; }
   const r = S.maf.rank, busy = S.maf.next && nowAbs() < S.maf.next;
   dlg('🕶️ Zio Tano', '<p>"' + (r ? 'Eccoti, ' + R_MAF[r][0].toLowerCase() + '.' : 'Ho sentito parlare di te. Qui si lavora per la famiglia.') + ' Ho delle cose da fare."</p>' + (busy ? '<p><b>"Per adesso niente. Torna verso le ' + hhmm(S.maf.next % 1440) + '."</b></p>' : '') + '<p class="mute">Rispetto: ' + Math.floor(S.maf.resp) + ' · Grado: ' + R_MAF[r][0] + (S.pizzoDue ? ' · Devi ancora ' + eur(S.pizzoDue) + ' di pizzo per le tue attività' : '') + '</p>', [
+    ...((S.maf.rank >= 2 || dan().ph) && !dan().clues.trad && !dan().res ? [{ t:'👤 Conosci un certo Daniel?', c:'g', fn:tanoClue }] : []),
     { t:'💰 Riscuoti il pizzo da 3 negozi', c:'b', dis:busy, fn:() => { quitJob(); const shops = W.pois.filter(p => p.k === 'cassa').map(p => p.b).sort(() => rnd() - .5).slice(0, 3); JOB = { k:'pizzo', left:shops, got:0 }; } },
     { t:'📦 Consegna un pacco (tempo limitato)', c:'b', dis:busy, fn:() => { quitJob(); const dests = [{ x:-232, z:30 }, { x:290, z:90 }, { x:-60, z:290 }, { x:80, z:300 }, { x:-280, z:-140 }, { x:200, z:-140 }]; const d = pick(dests), D = dist(P.x, P.z, d.x, d.z); JOB = { k:'pacco', dest:d, dl:simT + D / 9 + 30 }; notify('📦 Porta il pacco a destinazione prima che scada il tempo. Ti serve un mezzo.', 'b'); } },
     { t:'🚗 Ruba un\'auto su commissione', c:'b', dis:busy, fn:() => { quitJob(); const pk = W.parks.filter(p => !p.conc && dist(p.x, p.z, P.x, P.z) > 60 && !VEHS.some(v => dist(v.x, v.z, p.x, p.z) < 3)); const p = pick(pk); const v = addVeh(pick(['suv', 'berlina', 'sportiva']), p.x, p.z, p.a, 'park', { col:0x111111, target:true }); JOB = { k:'auto', v }; notify('🚗 Una ' + VT[v.type].n + ' nera è parcheggiata in paese. Portala allo sfasciacarrozze di Tonino.', 'b'); } },
@@ -226,6 +227,7 @@ function openClothes() { const L = [['lis', 'Lisa'], ['matt', 'Antonio'], ['sam'
 function openCaserma() { const fee = 3000;
   dlg('🚓 Stazione di Polizia', '<p>L\'ispettore ti guarda storto.</p>' + (S.fedina ? '<p>Un avvocato qui fuori: "Per ' + eur(fee) + ' ti sistemo un precedente sulla fedina."</p>' : '<p>La tua fedina è pulita. Continua così.</p>'), [
     ...(S.fedina ? [{ t:'Paga l\'avvocato (' + eur(fee) + ')', c:'g', dis:S.cash + S.bank < fee, fn:() => { payAny(fee); S.fedina--; toast('Un precedente in meno.'); } }] : []),
+    ...(dan().ph && !dan().clues.inf && !dan().res ? [{ t:'🕵️ Chiedi all\'ispettore Hale di Daniel', c:'b', fn:haleClue }] : []),
     ...(S.wanted ? [{ t:'Costituisciti', c:'r', fn:() => { S.wanted = Math.max(1, S.wanted); COPS.push({ x:P.x, z:P.z, a:0, spd:0, key:'shaun', tint:0x1c2a5a, t:0 }); arrest(); } }] : []), { t:'Esci' }]); }
 function openFab() {
   if (S.op.last === S.day) return dlg('⚓ Porto di Londra', '<p>"Il tuo turno di oggi l\'hai già fatto. Torna domattina!"</p><p class="mute">Grado: ' + R_OP[S.op.rank][0] + ' · ' + S.op.shifts + ' turni completi.</p>', [{ t:'Ok' }]);

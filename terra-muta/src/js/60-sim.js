@@ -199,7 +199,7 @@ function arrest() {
   const lost = Math.round(S.cash * .3); S.cash -= lost; S.fedina++; S.st.arrests++; S.wanted = 0; JOB = null; HOLD = null;
   if (P.veh) { const v = P.veh; P.veh = null; if (!v.own) delVeh(v); else { v.mode = 'idle'; v.spd = 0; } }
   for (const c of COPS) if (c._g) dropRig(c); COPS.length = 0; for (const v of [...VEHS]) if (v.mode === 'cop') delVeh(v);
-  leaveInt(); nonnoHome(); stima(-10, 'ti hanno arrestato'); setTimeout(() => say('A07', 'Nonno Warren', 'Ti hanno arrestato? Io in prigione non ti vengo a trovare.'), 900); const b = W.caserma; P.x = b.door.x; P.z = b.door.z + 1.5;
+  leaveInt(); nonnoHome(); if (S.dan && S.dan.ph === 'porta') { S.dan.ph = 'cerca'; S.dan.next = S.day + 1; danDespawn(); } stima(-10, 'ti hanno arrestato'); setTimeout(() => say('A07', 'Nonno Warren', 'Ti hanno arrestato? Io in prigione non ti vengo a trovare.'), 900); const b = W.caserma; P.x = b.door.x; P.z = b.door.z + 1.5;
   const rep = skipToMorning(8 * 60);
   sfx('bad');
   dlg('🚔 Arrestato!', '<p>La Polizia ti ha preso. Notte in cella.</p><p>Hai perso <b class="red">' + eur(lost) + '</b> in contanti (multa e spese). Ora hai <b>' + S.fedina + '</b> ' + (S.fedina === 1 ? 'precedente' : 'precedenti') + ' sulla fedina penale.</p>' + (S.fedina >= 1 && S.op.rank >= 1 ? '<p class="mute">Con la fedina sporca al porto non ti promuovono oltre Gruista. Un avvocato (alla stazione di polizia) può sistemarla.</p>' : '') + rep, [{ t:'Ok', c:'g' }]);
