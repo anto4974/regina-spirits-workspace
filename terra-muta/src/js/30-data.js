@@ -76,7 +76,7 @@ let S = null;
 function fresh(look, path) {
   return { v:1, look, path, day:1, t:7 * 60, cash:50, bank:0, energy:100, wanted:0, fedina:0,
     op:{ rank:0, shifts:0 }, maf:{ rank:0, resp:0, met:false }, biz:{}, vehs:[], goals:{}, robbed:{}, week:0, pizzoOk:0,
-    st:{ jobs:0, crimes:0, stolen:0, earned:0, taxes:0, fines:0, auditsOk:0, arrests:0 }, audits:[], wp:null, fish:[], nonno:{ st:5, last:1, did:{}, shown:{}, bag:0, told:{}, diary:[] }, px:W.spawn.x, pz:W.spawn.z, pa:Math.PI, tut:0 };
+    st:{ jobs:0, crimes:0, stolen:0, earned:0, taxes:0, fines:0, auditsOk:0, arrests:0 }, audits:[], wp:null, fish:[], lad:{ xp:0, rank:0 }, quote:0, nonno:{ st:5, last:1, did:{}, shown:{}, bag:0, told:{}, diary:[] }, px:W.spawn.x, pz:W.spawn.z, pa:Math.PI, tut:0 };
 }
 function save() { if (!S || PRO) return; try { const q = P.inside ? P.back : P; S.px = q.x; S.pz = q.z; S.pa = P.a; localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {} }
 function load() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (s && s.v === 1) return s; } catch (e) {} return null; }

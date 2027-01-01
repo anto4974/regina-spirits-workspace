@@ -44,7 +44,7 @@ function hud(dt) {
   $('bVeh').style.opacity = P.veh || nearVeh() ? 1 : .45;
 }
 function tutText() { const p = S.path;
-  if (S.tut === 0) return p === 'op' ? '👷 Per iniziare: <b>vai al porto (i docks a est, sul Tamigi) o al pub The Old Anchor in piazza</b> e lavora.' : p === 'imp' ? '💼 Per iniziare: <b>metti da parte 300 £ e compra la bancarella in piazza</b>. Intanto lavora al bar o in posta.' : '🕶️ Per iniziare: <b>borseggia qualche passante da dietro</b> o svaligia una cassa, poi cerca <b>Zio Tano</b> in fondo al pub The Old Anchor.';
+  if (S.tut === 0) return p === 'op' ? '👷 Per iniziare: <b>vai al porto (i docks a est, sul Tamigi) o al pub The Old Anchor in piazza</b> e lavora.' : p === 'imp' ? '💼 Per iniziare: <b>metti da parte 300 £ e compra la bancarella in piazza</b>. Intanto lavora al bar o in posta.' : p === 'lad' ? '🦹 Per iniziare: <b>borseggia i passanti da dietro</b>, svaligia le casse dei negozi, ruba un\'auto e vendila a <b>Tonino lo sfasciacarrozze</b>. Attento alla Polizia.' : '🕶️ Per iniziare: <b>borseggia qualche passante da dietro</b> o svaligia una cassa, poi cerca <b>Zio Tano</b> in fondo al pub The Old Anchor.';
   if (S.tut === 1) return '📱 Il <b>telefono</b> mostra soldi, attività, carriere e obiettivi. La <b>mappa</b> ti fa mettere una destinazione.';
   return '🔍 Ricorda: ogni attività ha <b>1 possibilità su 100 al giorno</b> di un controllo del Fisco. In nero si guadagna di più… finché non ti beccano.'; }
 
@@ -90,10 +90,10 @@ function drawMap() {
   for (const r of W.roads) { c.fillStyle = '#e8e2d0'; c.fillRect(r.x0, r.z0, r.x1 - r.x0, r.z1 - r.z0); }
   for (const b of W.blds) { if (b.tree) continue; c.fillStyle = b.kind === 'casa' ? '#b7a78d' : b.kind === 'lotto' ? '#ffd27a' : '#e6c27a'; c.fillRect(b.x - b.w / 2, b.z - b.d / 2, b.w, b.d); }
   c.font = 'bold ' + Math.round(13 / s) + 'px Nunito, Arial'; c.textAlign = 'center';
-  const IC = { casa:'🏠', bar:'☕', tano:'🕶️', banca:'🏦', posta:'📦', vestiti:'👕', caserma:'🚓', fabbrica:'🏭', conc:'🚗', sfascia:'🔩', caporale:'🥬', cassa:'🏪', cantiere:'🧱', pesca:'🎣', pescheria:'🐟', taxi:'🚕', gratta:'🎟️' };
+  const IC = { casa:'🏠', bar:'☕', tano:'🕶️', banca:'🏦', posta:'📦', vestiti:'👕', caserma:'🚓', fabbrica:'🏭', conc:'🚗', sfascia:'🔩', caporale:'🥬', cassa:'🏪', cantiere:'🧱', pesca:'🎣', pescheria:'🐟', taxi:'🚕', gratta:'🎟️', carusoP:'🥃' };
   for (const p of W.pois) { if (p.k === 'lotto') { const own = S.biz[p.lot.id]; c.fillText((own ? '✅' : '🏷️') + BIZ[own ? own.k : p.lot.biz].e, p.x, p.z); continue; } c.fillText(IC[p.k] || '•', p.x, p.z); }
   c.font = 'bold ' + Math.round(16 / s) + 'px Lilita One, Arial'; c.fillStyle = '#0e1220';
-  for (const [t, x, z] of [['POMPONESCO', 0, -95], ['FIUME PO', 0, -185], ['ZONA INDUSTRIALE', 245, 160], ['VIADANA', 0, 165], ['CASCINA', -240, 140]]) c.fillText(t, x, z);
+  for (const [t, x, z] of [['EAST END', 0, -95], ['TAMIGI', 0, -185], ['DOCKS', 245, 160], ['SOHO', 0, 165], ['HACKNEY', -240, 140]]) c.fillText(t, x, z);
   const t = jobTarget(); if (t) { c.fillStyle = '#ffc53d'; c.beginPath(); c.arc(t.x, t.z, 7 / s * 1.4, 0, 7); c.fill(); }
   if (S.wp) { c.fillStyle = '#4fb3ff'; c.beginPath(); c.arc(S.wp.x, S.wp.z, 8 / s * 1.4, 0, 7); c.fill(); }
   const pp = P.inside ? P.back : P; c.save(); c.translate(pp.x, pp.z); c.rotate(-P.a + Math.PI); c.fillStyle = '#fff'; c.strokeStyle = '#0e1220'; c.lineWidth = 2 / s; const k = 9 / s; c.beginPath(); c.moveTo(0, -k); c.lineTo(k * .7, k * .7); c.lineTo(0, k * .35); c.lineTo(-k * .7, k * .7); c.closePath(); c.fill(); c.stroke(); c.restore();
@@ -128,11 +128,12 @@ function phoneUI() {
   } else if (phTab === 'car') {
     const o = S.op.rank, m = S.maf.rank, iw = worth(S), ir = rankOf(R_IMP, iw);
     const card = (e, t, rank, T, v, next, extra) => '<div class="it"><div class="h"><span>' + e + ' ' + t + '</span><span>' + T[rank][0] + '</span></div><div class="s">' + extra + '</div>' + (rank + 1 < T.length ? '<div class="prog"><i style="width:' + clamp((v - T[rank][1]) / (T[rank + 1][1] - T[rank][1]) * 100, 0, 100) + '%"></i></div><div class="s">Prossimo grado: ' + T[rank + 1][0] + ' (' + next + ')</div>' : '<div class="s">🏆 Sei in cima!</div>') + '</div>';
-    h += '<h2>⭐ Carriere</h2><p class="mute">Puoi seguirne una sola o tutte e tre insieme.</p><div class="list">';
+    h += '<h2>⭐ Carriere</h2><p class="mute">Puoi seguirne una sola o tutte e quattro insieme.</p><div class="list">';
     h += card('👷', 'Operaio', o, R_OP, S.op.shifts, S.op.shifts + '/' + (R_OP[o + 1] || [0, 0])[1] + ' turni completi', 'Porto di Londra, Molo 4, turni dalle 6 alle 14. Paga ' + eur(R_OP[o][2]) + ' a bancale. ' + (S.fedina ? '⚠️ Con la fedina sporca non vai oltre Gruista.' : 'Il direttore prende anche 250 £ al giorno.'));
     h += card('💼', 'Imprenditore', ir, R_IMP, iw, eur(R_IMP[Math.min(ir + 1, R_IMP.length - 1)][1]) + ' di patrimonio', 'Compra attività, scegli se lavorare in regola o in nero. Patrimonio: ' + eur(iw) + '.');
-    h += card('🕶️', 'Mafioso', m, R_MAF, S.maf.resp, Math.floor(S.maf.resp) + '/' + (R_MAF[m + 1] || [0, 0])[1] + ' rispetto', S.maf.met ? 'Zio Tano ti dà lavoretti in fondo al pub The Old Anchor. Da Capodecina nessuno ti chiede il pizzo; da Boss lo incassi tu da tutto il paese.' : 'Fatti un nome in strada (almeno 2 colpi), poi bussa in fondo al pub The Old Anchor.');
-    h += '</div>';
+    { const L = lad(); h += card('🦹', 'Ladro', L.rank, R_LAD, L.xp, Math.floor(L.xp) + '/' + (R_LAD[L.rank + 1] || [0, 0])[1] + ' colpi', 'Borseggi (+1), casse dei negozi (+3), auto rubate vendute a Tonino (+2), gioielleria (+6, da Scassinatore), caveau della banca (+10). Da Capobanda le rapine fanno meno rumore.'); }
+    h += card('🕶️', 'Mafioso', m, R_MAF, S.maf.resp, Math.floor(S.maf.resp) + '/' + (R_MAF[m + 1] || [0, 0])[1] + ' rispetto', S.maf.met ? 'Zio Tano, della famiglia Moretti (nemica dei Caruso), ti dà lavoretti in fondo al pub The Old Anchor. Da Capodecina nessuno ti chiede il pizzo; da Boss lo incassi tu da tutto il paese.' : 'Fatti un nome in strada (almeno 2 colpi), poi bussa in fondo al pub The Old Anchor.');
+    h += '</div>' + finaleCard();
   } else if (phTab === 'jobs') {
     const J = [['bar', '☕ Cameriere al pub The Old Anchor', '5 £ a tavolo + mance · in nero', '6–24'], ['caporale', '🥬 Raccolta verdure agli orti', '22–26 £ ogni 8 piante · in nero', '6–18'], ['cantiere', '🧱 Manovale in cantiere', '6 £ a viaggio + 10 £ a fine giornata · in nero', '7–17'], ['posta', '📦 Corriere per le Poste', '10 £ + distanza a pacco', '8–19'], ['fabbrica', '⚓ Scaricatore al porto', eur(opRate()) + ' a bancale · regolare, un turno al giorno, con promozioni', 'inizio 6–14'], ['taxi', '🚕 Tassista', '10 £ + distanza + mance · serve un\'auto', 'sempre'], ['pesca', '🎣 Pesca sul Tamigi', '3–60 £ a pesce, vendi in pescheria', '5–21'], ['gratta', '🎟️ Gratta e vinci', '5 £ a biglietto… e speri', 'sempre']];
     h += '<h2>🛠️ Lavori</h2><p class="mute">Tocca "Segna" per mettere la destinazione sulla mappa. Nelle tue attività con tavoli (bar, gelateria, piadineria, pizzeria, ristorante) puoi anche lavorare tu per far salire l\'incasso del giorno.</p><div class="list">' + J.map(([k, n, pay, hr]) => '<div class="it"><div class="h"><span>' + n + '</span><button class="btn w" data-wp="' + k + '">Segna</button></div><div class="s">' + pay + ' · ore ' + hr + '</div></div>').join('') + '</div>';
@@ -219,6 +220,7 @@ function pizzoMorning() { if (!S.pizzoDue || S.pizzoAsk === S.day) return; S.piz
     { t:'Paga ' + eur(due), c:'r', dis:S.cash < due, fn:() => { S.cash -= due; S.pizzoDue = 0; bumpMoney(); } },
     { t:'Non pago!', c:'w', fn:() => { S.pizzoDue = 0; if (rnd() < .5) { const ids = Object.keys(S.biz).filter(id => !BIZ[S.biz[id].k].casa); const id = pick(ids); S.biz[id].closed = 3; updLots(); notify('💥 Di notte qualcuno ha spaccato le vetrine di ' + BIZ[S.biz[id].k].n + '. Chiuso 3 giorni.', 'r'); } else notify('Per stavolta non è successo niente…', 'y'); } }]); }
 function openBank() { dlg('🏦 Banca', '<p>Contanti: <b>' + eur(S.cash) + '</b> · Sul conto: <b>' + eur(S.bank) + '</b></p><p class="mute">I soldi in banca non li perdi se ti arrestano. Gli incassi dichiarati delle attività arrivano qui.</p>', [
+  { t:'📈 Quote della Caruso Spirits', c:'b', fn:openQuote },
   { t:'Versa tutti i contanti', c:'g', dis:S.cash <= 0, fn:() => { S.bank += S.cash; S.cash = 0; bumpMoney(); openBank(); } },
   { t:'Preleva 100 £', dis:S.bank < 100, fn:() => { S.bank -= 100; S.cash += 100; bumpMoney(); openBank(); } },
   { t:'Preleva tutto', dis:S.bank <= 0, fn:() => { S.cash += S.bank; S.bank = 0; bumpMoney(); openBank(); } }, { t:'Esci' }]); }

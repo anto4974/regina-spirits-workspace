@@ -221,7 +221,7 @@ body.armed .ab.gun{display:flex}
       <div id="ngAv"></div>
       <h3>Che strada vuoi provare per prima?</h3>
       <p class="mute">Puoi cambiare quando vuoi: è solo un consiglio per cominciare.</p>
-      <div class="seg" id="ngPath"><button data-p="op" class="on">👷 Operaio</button><button data-p="imp">💼 Imprenditore</button><button data-p="maf">🕶️ Mafioso</button></div>
+      <div class="seg" id="ngPath"><button data-p="op" class="on">👷 Operaio</button><button data-p="imp">💼 Imprenditore</button><button data-p="lad">🦹 Ladro</button><button data-p="maf">🕶️ Mafioso</button></div>
       <label class="chk"><input type="checkbox" id="ngPro" checked> 🎬 Gioca prima il <b>prologo del 1930</b> con nonno Warren da giovane (circa 15 minuti)</label>
       <div class="btns"><button class="btn g" id="ngGo">Inizia!</button><button class="btn w" id="ngBack">Indietro</button></div>
     </div>
@@ -363,7 +363,7 @@ function genWorld() {
   poi('caserma', cas.door.x, cas.door.z, 2.6, { b:cas });
   W.caserma = cas;
   /* negozi altrui: si può rapinare la cassa o, da mafioso, chiedere il pizzo */
-  const SHOPS = [['Corner Shop', -30, -27, 0xd23a3a], ['Tobacconist', 30, -27, 0x1f6fd1], ['Butcher', -90, -13, 0xb03030], ['Bakery', 90, -13, 0xe0a030], ['Hardware', -30, 107, 0x4b7a3a], ['Newsagent', 90, 47, 0x2e8b57], ['Barber', -90, 47, 0xd94a8c], ['Optician', 30, 107, 0x5c6bc0]];
+  const SHOPS = [['Corner Shop', -30, -27, 0xd23a3a], ['Tobacconist', 30, -27, 0x1f6fd1], ['Butcher', -90, -13, 0xb03030], ['Bakery', 90, -13, 0xe0a030], ['Hardware', -30, 107, 0x4b7a3a], ['Newsagent', 90, 47, 0x2e8b57], ['Barber', -90, 47, 0xd94a8c], ['Jeweller', 30, 107, 0x5c6bc0]];
   for (const [n, x, z, c] of SHOPS) { const b = take(x, z, 'negozio', n, { sign:n.toUpperCase().slice(0, 12), awn:c }); poi('cassa', b.door.x, b.door.z, 2.2, { b }); }
 
   /* lotti in vendita: le attività che il giocatore può comprare */
@@ -383,7 +383,7 @@ function genWorld() {
   lot('conserve', addBld(245, 95, 50, 34, 11, { face:'n', col:0xb4bcc6, roof:'shed', rc:0x6f7a86 }));
   addBld(160, 20, 22, 18, 8, { face:'s', kind:'capannone', col:0xa9b3a0, roof:'shed', rc:0x667060 });
   const car = addBld(250, -112, 44, 28, 13, { face:'s', kind:'caruso', col:0x6e3326, roof:'shed', rc:0x3f444c, name:'Caruso Spirits (un tempo Warren & Sons)', sign:'CARUSO SPIRITS' });
-  W.caruso = car;
+  W.caruso = car; poi('carusoP', car.door.x, car.door.z, 2.6);
   /* gru e casse sulla banchina */
   for (let x = 150; x <= 300; x += 30) W.props.push({ t:'gru', x, z:-164 });
   for (let i = 0; i < 10; i++) W.props.push({ t:'cassa', x:160 + (i % 5) * 26, z:-140 + Math.floor(i / 5) * 8 });
@@ -603,7 +603,7 @@ let S = null;
 function fresh(look, path) {
   return { v:1, look, path, day:1, t:7 * 60, cash:50, bank:0, energy:100, wanted:0, fedina:0,
     op:{ rank:0, shifts:0 }, maf:{ rank:0, resp:0, met:false }, biz:{}, vehs:[], goals:{}, robbed:{}, week:0, pizzoOk:0,
-    st:{ jobs:0, crimes:0, stolen:0, earned:0, taxes:0, fines:0, auditsOk:0, arrests:0 }, audits:[], wp:null, fish:[], nonno:{ st:5, last:1, did:{}, shown:{}, bag:0, told:{}, diary:[] }, px:W.spawn.x, pz:W.spawn.z, pa:Math.PI, tut:0 };
+    st:{ jobs:0, crimes:0, stolen:0, earned:0, taxes:0, fines:0, auditsOk:0, arrests:0 }, audits:[], wp:null, fish:[], lad:{ xp:0, rank:0 }, quote:0, nonno:{ st:5, last:1, did:{}, shown:{}, bag:0, told:{}, diary:[] }, px:W.spawn.x, pz:W.spawn.z, pa:Math.PI, tut:0 };
 }
 function save() { if (!S || PRO) return; try { const q = P.inside ? P.back : P; S.px = q.x; S.pz = q.z; S.pa = P.a; localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {} }
 function load() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (s && s.v === 1) return s; } catch (e) {} return null; }
@@ -1748,6 +1748,7 @@ function skipToMorning(t) { let html = ''; if (S.t >= 5 * 60) { const rep = endD
 function endDay() {
   let bankIn = 0, cashIn = 0, lines = '', fin = 0;
   S.cash += 50; cashIn += 50; lines += '<div class="kr"><span>👴 I soldi del nonno</span><b class="green">+' + eur(50) + '</b></div>';
+  if (S.quote) { const dv = S.quote * 15; S.bank += dv; bankIn += dv; lines += '<div class="kr"><span>📈 Dividendi Caruso Spirits (' + S.quote + ' quote)</span><b class="green">+' + eur(dv) + '</b></div>'; }
   { const N = nn(); if (S.day - N.last >= 7) { N.last = S.day; stima(-5, 'non lo vai a trovare da una settimana'); lines += '<div class="kr"><span>👴 Il nonno si sente solo</span><b class="red">−5 stima</b></div>'; } }
   nonnoHome();
   for (const id in S.biz) {
@@ -1812,7 +1813,7 @@ function jobDone(j) { JOB = null; S.st.jobs++; }
 function quitJob(msg) { if (!JOB) return; if (JOB.k === 'fab' && JOB.n > 0) { const pay = JOB.n * opRate(); earn(pay, '', true); notify('🏭 Turno interrotto: pagati ' + JOB.n + ' bancali, ' + eur(pay) + ' in busta paga.', 'y'); } JOB = null; if (msg) notify(msg, 'y'); }
 function jobTick(dt) {
   if (!JOB) return; const j = JOB;
-  if (j.dl && simT > j.dl) { if (j.k === 'posta') { j.late = true; j.dl = 0; notify('⏱ In ritardo! Il pacco vale la metà.', 'y'); } else if (j.k === 'pacco') { JOB = null; S.maf.resp = Math.max(0, S.maf.resp - 1); notify('❌ Troppo tardi: Zio Tano non è contento.', 'r'); } }
+  if (j.dl && simT > j.dl) { if (j.k === 'posta') { j.late = true; j.dl = 0; notify('⏱ In ritardo! Il pacco vale la metà.', 'y'); } else if (j.k === 'pacco') { JOB = null; if (j.caruso) notify('❌ Troppo tardi: Don Vito non è contento.', 'r'); else { S.maf.resp = Math.max(0, S.maf.resp - 1); notify('❌ Troppo tardi: Zio Tano non è contento.', 'r'); } } }
   if (j.k === 'bar' && (!P.inside || P.inside.k !== 'bar')) quitJob('Hai lasciato il bar: turno finito.');
   if (j.k === 'fab' && (dist(P.x, P.z, 240, 10) > 90 || S.t > j.end)) { if (S.t > j.end) finishShift(); else quitJob('Sei uscito dal porto.'); }
   if (j.k === 'campo' && dist(P.x, P.z, -250, 80) > 120) quitJob('Hai lasciato gli orti.');
@@ -1822,7 +1823,7 @@ function jobTick(dt) {
   if (j.k === 'pacco' && S.wanted === 0 && P.veh) { for (const v of VEHS) if (v.pol === 1 && dist(v.x, v.z, P.x, P.z) < 18 && rnd() < dt * .4) { addWanted(1, 'La Polizia vuole controllare il tuo pacco!'); break; } }
   if (j.k === 'auto' && !VEHS.includes(j.v)) { JOB = null; notify('L\'auto è sparita. Lavoro saltato.', 'r'); }
 }
-function finishShift() { const j = JOB; JOB = null; S.op.last = S.day; const pay = j.n * opRate(); earn(pay, '', true); if (j.n >= 8) { S.op.shifts++; S.st.jobs++; }
+function finishShift() { const j = JOB; JOB = null; S.op.last = S.day; const pay = j.n * opRate(); earn(pay, '', true); if (j.n >= 8) { S.op.shifts++; S.st.jobs++; opUnion(); }
   const was = S.op.rank; let r = rankOf(R_OP, S.op.shifts); if (S.fedina > 0 && r > 1) r = Math.max(was, 1); if (r > S.op.rank) { S.op.rank = r; banner('Promosso!', R_OP[r][0] + ' · ' + eur(R_OP[r][2]) + ' a bancale'); sfx('win'); }
   notify('🏭 Fine turno: ' + j.n + ' bancali, ' + eur(pay) + ' in busta paga (in banca).', 'g'); }
 function jobAct(t) {
@@ -1837,6 +1838,7 @@ function jobAct(t) {
   if (j.k === 'taxi') { if (j.ph === 'pick') { if (Math.abs(P.veh.spd) > 3) { toast('Fermati per far salire il cliente!'); return; } const c = W.blds.filter(b => (b.kind === 'casa' || b.kind === 'negozio' || b.kind === 'lotto') && dist(b.x, b.z, j.px, j.pz) > 110 && dist(b.x, b.z, j.px, j.pz) < 380), b = pick(c), d = dist(b.x, b.z, j.px, j.pz); j.b = b; j.d = d; j.ph = 'go'; j.dl = simT + d / 10 + 20; sfx('ok'); toast('🧑 "Mi porti lì, per favore. Ho fretta!"'); return; }
     if (Math.abs(P.veh.spd) > 3) { toast('Fermati per far scendere il cliente!'); return; } const tip = simT < j.dl ? ri(3, 10) : 0, pay = Math.round(10 + j.d * .06) + tip; earn(pay); j.pay += pay; j.n++; S.st.jobs++; j.dl = 0; notify('🚕 Corsa pagata: ' + eur(pay) + (tip ? ' (mancia ' + eur(tip) + ')' : ' (in ritardo, niente mancia)'), 'g'); taxiPick(j); return; }
   if (j.k === 'own') { if (j.ph === 'order') { j.ph = 'pick'; sfx('ok'); } else if (j.ph === 'pick') { j.ph = 'serve'; sfx('ok'); } else { const tip = ri(0, 5), pay = 4 + tip, b = S.biz[j.l.id]; earn(pay); j.n++; b.served = (b.served || 0) + 1; S.energy -= 1.5; toast('+' + eur(pay) + ' · i clienti tornano volentieri'); j.tb = pick(j.tbs.filter(q => q !== j.tb)); j.ph = 'order'; if (j.n === 1) S.st.jobs++; } return; }
+  if (j.k === 'pacco' && j.caruso) { carusoDone(j); return; }
   if (j.k === 'pacco') { const pay = 160 + S.maf.rank * 120; earn(pay); S.maf.next = nowAbs() + 120; S.maf.resp += 2; mafRank(); jobDone(j); notify('🕶️ Pacco consegnato. +' + eur(pay) + ', rispetto +2', 'g'); return; }
   if (j.k === 'auto') { const pay = 500 + S.maf.rank * 250, v = P.veh; S.maf.next = nowAbs() + 120; P.veh = null; P.x = v.x + 3; P.z = v.z; delVeh(v); earn(pay); S.maf.resp += 3; mafRank(); jobDone(j); notify('🔩 Tonino smonta l\'auto in un\'ora. +' + eur(pay) + ', rispetto +3', 'g'); return; }
 }
@@ -1877,6 +1879,8 @@ function poiActions(p) {
   /* dentro gli edifici */
   const IN_ = P.inside;
   if (p.k === 'i_esci') A.push({ label:'Esci', fn:exitInt });
+  if (p.k === 'carusoP') A.push({ label:'Parla con l\'uomo dei Caruso', fn:openCarusoMan });
+  if (p.k === 'i_cassa' && IN_ && IN_.ref && IN_.ref.name === 'Jeweller') { jewelAct(A, IN_.ref); return A; }
   if (p.k === 'i_letto') A.push({ label:'Letto', fn:openHome });
   if (p.k === 'i_nonno') A.push({ label:'Parla col nonno', fn:talkNonno });
   if (p.k === 'i_bancone') A.push({ label:'Bancone del bar', fn:openBar });
@@ -1884,7 +1888,7 @@ function poiActions(p) {
   if (p.k === 'i_gratta' && IN_ && IN_.ref && ['Corner Shop', 'Butcher', 'Bakery'].includes(IN_.ref.name)) A.push({ label:'Compra la spesa per il nonno (12 £)', fn:buySpesa });
   if (p.k === 'i_tano') A.push({ label:'Siediti al tavolo di Zio Tano', fn:openTano });
   if (p.k === 'i_sportello') A.push({ label:'Sportello', fn:openBank });
-  if (p.k === 'i_caveau') { if (S.robbed.banca && S.day - S.robbed.banca < 4) A.push({ label:'Caveau (sorvegliato, riprova tra qualche giorno)', fn:() => toast('Dopo l\'ultima rapina hanno raddoppiato le guardie.') }); else A.push({ label:'Scassina il caveau', hold:6, crime:true, fn:() => { const g = ri(2500, 7000); earn(g); S.robbed.banca = S.day; S.st.crimes++; S.st.stolen += g; S.maf.resp += 3; addWanted(4, 'RAPINA IN BANCA! Allarme in tutto il paese!'); banner('Rapina in banca!', '+' + eur(g) + ' · scappa!'); } }); }
+  if (p.k === 'i_caveau') { if (S.robbed.banca && S.day - S.robbed.banca < 4) A.push({ label:'Caveau (sorvegliato, riprova tra qualche giorno)', fn:() => toast('Dopo l\'ultima rapina hanno raddoppiato le guardie.') }); else A.push({ label:'Scassina il caveau', hold:6, crime:true, fn:() => { const g = Math.round(ri(2500, 7000) * (lad().rank >= 4 ? 1.4 : 1)); earn(g); ladXp(10); S.robbed.banca = S.day; S.st.crimes++; S.st.stolen += g; S.maf.resp += 3; addWanted(4, 'RAPINA IN BANCA! Allarme in tutto il paese!'); banner('Rapina in banca!', '+' + eur(g) + ' · scappa!'); } }); }
   if (p.k === 'i_vestiti') A.push({ label:'Prova i vestiti', fn:openClothes });
   if (p.k === 'i_caserma') A.push({ label:'Parla con l\'ispettore', fn:openCaserma });
   if (p.k === 'i_biz' && IN_ && IN_.ref) A.push({ label:'Gestisci l\'attività', fn:() => openLot(IN_.ref, true) });
@@ -1901,7 +1905,7 @@ function poiActions(p) {
   if (p.k === 'lotto' && S.biz[p.lot.id] && p.lot.b.kind !== 'stand') { const own = S.biz[p.lot.id]; A.push(BIZ[own.k].casa ? { label:'Entra nella tua villa', fn:() => enterInt('villa', p.lot, p) } : { label:'Entra: ' + BIZ[own.k].n, fn:() => enterInt('biz', p.lot, p) }); }
   else if (p.k === 'lotto') A.push({ label:S.biz[p.lot.id] ? 'Gestisci ' + BIZ[S.biz[p.lot.id].k].n : 'Vendesi: ' + BIZ[p.lot.biz].n, fn:() => openLot(p.lot) });
   if (p.k === 'i_cassa' && IN_ && IN_.ref) { p = { b:IN_.ref }; if (S.robbed[p.b.id] && S.day - S.robbed[p.b.id] < 2) A.push({ label:p.b.name + ' (cassa vuota, ripassa tra qualche giorno)', fn:() => toast('Hanno messo l\'allarme nuovo. Meglio aspettare.') });
-    else A.push({ label:'Svaligia la cassa di ' + p.b.name, hold:3, crime:true, fn:() => { const g = Math.round(ri(90, 320) * (night ? 1.3 : 1)); earn(g); S.robbed[p.b.id] = S.day; S.st.crimes++; S.st.stolen += g; S.maf.resp += 1; addWanted(night ? 1 : 2, 'L\'allarme è scattato!'); notify('💰 Rapina: ' + eur(g), 'y'); } }); }
+    else A.push({ label:'Svaligia la cassa di ' + p.b.name, hold:3, crime:true, fn:() => { const g = Math.round(ri(90, 320) * (night ? 1.3 : 1)); earn(g); S.robbed[p.b.id] = S.day; S.st.crimes++; S.st.stolen += g; S.maf.resp += 1; ladXp(3); addWanted(Math.max(1, (night ? 1 : 2) - (lad().rank >= 4 ? 1 : 0)), 'L\'allarme è scattato!'); notify('💰 Rapina: ' + eur(g), 'y'); } }); }
   return A;
 }
 /* cosa succede premendo Azione qui? */
@@ -1925,10 +1929,10 @@ function context() {
 function pickpocket(p) {
   const tx = P.x - p.x, tz = P.z - p.z, l = Math.hypot(tx, tz) || 1, front = (Math.sin(p.a) * tx + Math.cos(p.a) * tz) / l, behind = front < -.2 || p.talk > 0 && front < .3;
   p.robbed = true; S.st.crimes++;
-  if (rnd() < (behind ? .85 : .3)) { const g = ri(5, 45) * (S.t > 20 * 60 ? 1.5 : 1) | 0; earn(g); S.st.stolen += g; S.maf.resp += .5; toast('🤏 Portafoglio sfilato: +' + eur(g)); if (witness(P.x, P.z, 9, p)) addWanted(1, 'Un passante ti ha visto!'); }
+  if (rnd() < (behind ? .85 : .3) + (lad().rank >= 1 ? .08 : 0)) { const g = ri(5, 45) * (S.t > 20 * 60 ? 1.5 : 1) | 0; earn(g); ladXp(1); S.st.stolen += g; S.maf.resp += .5; toast('🤏 Portafoglio sfilato: +' + eur(g)); if (witness(P.x, P.z, 9, p)) addWanted(1, 'Un passante ti ha visto!'); }
   else { p.flee = 6; toast('😱 "AL LADRO!"'); addWanted(1, 'Il passante si è accorto di tutto!'); }
 }
-function sellStolen() { const v = P.veh, g = VT[v.type].val; P.veh = null; P.x = v.x + 3; P.z = v.z; delVeh(v); earn(g); S.st.stolen += g; S.maf.resp += 1; notify('🔩 Tonino: "Non ho visto niente." +' + eur(g), 'y'); }
+function sellStolen() { const v = P.veh, g = VT[v.type].val; P.veh = null; P.x = v.x + 3; P.z = v.z; delVeh(v); earn(g); ladXp(2); S.st.stolen += g; S.maf.resp += 1; notify('🔩 Tonino: "Non ho visto niente." +' + eur(g), 'y'); }
 
 /* azione premuta: subito, oppure da tenere premuta */
 function actDown() { if (topScreen()) return; const c = context(); if (!c) { if (P.veh) toast('Scendi dal mezzo per interagire.'); return; } if (c.hold) { HOLD = { c, t:0, lock:true }; } else c.fn(); }
@@ -2220,6 +2224,68 @@ function tanoClue() { const Dn = dan(); Dn.clues.trad = 1; diary('Zio Tano dice 
 function frankieDaniel() { const Dn = dan(); danStart('frk'); diary('Frankie dice che Daniel è un bravo ragazzo finito con la gente sbagliata, e che nessuno gli ha mai detto chi era suo nonno.');
   setTimeout(() => dlg('🍺 Frankie', '<p>Frankie abbassa la voce. "Daniel… Sì, lo conosco. Un bravo ragazzo finito con la gente sbagliata. Nessuno gli ha mai detto chi era suo nonno."</p><p>"La sera fuma davanti alla Caruso Spirits, vicino alla sua macchina. Ha una guardia sola. Se vuoi parlargli davvero, <b>prendilo alle spalle</b> e portalo dove nessuno vi sente. Il vecchio molo va bene."</p><p>Si guarda la mano con due dita sole. "E non fargli del male. Te lo chiedo io."</p>', [{ t:'Va bene', c:'g' }]), 50); }
 
+/* ================= LE QUATTRO STRADE =================
+   Operaio, imprenditore, ladro, mafioso. Ogni strada ha i suoi gradi e un traguardo che porta al finale:
+   - operaio: diventare direttore del porto e avere dalla propria parte i lavoratori della Caruso Spirits
+   - imprenditore: comprare la maggioranza delle quote della Caruso Spirits (51 su 100)
+   - ladro: diventare capobanda e scoprire dov'è il caveau dei Caruso
+   - mafioso: diventare consigliere della famiglia Moretti, nemica dei Caruso
+   Il finale si apre con la stima del nonno a 100 e il traguardo di almeno una strada. */
+const R_LAD = [['Teppista', 0], ['Scippatore', 8], ['Scassinatore', 25], ['Rapinatore', 55], ['Capobanda', 100]];
+function lad() { if (!S.lad) S.lad = { xp:0, rank:0 }; return S.lad; }
+function ladXp(n) { const L = lad(); L.xp += n; const r = rankOf(R_LAD, L.xp); if (r > L.rank) { L.rank = r; banner('Ladro', 'Ora sei ' + R_LAD[r][0]); sfx('win');
+  if (r === 2) notify('💎 Da Scassinatore puoi svaligiare la <b>gioielleria</b> (Jeweller).', 'y');
+  if (r === 4) notify('🦹 Da Capobanda le rapine fanno meno rumore e in giro si parla del <b>caveau dei Caruso</b>.', 'y'); } }
+function jewelAct(A, b) {
+  if (lad().rank < 2) return A.push({ label:'Vetrine blindate: serve uno Scassinatore', fn:() => toast('Fai esperienza con colpi più piccoli: diventa Scassinatore (strada del ladro).') });
+  if (S.robbed[b.id] && S.day - S.robbed[b.id] < 4) return A.push({ label:'Gioielleria (allarme nuovo, ripassa tra qualche giorno)', fn:() => toast('Dopo l\'ultimo colpo hanno messo le telecamere.') });
+  A.push({ label:'Svuota le vetrine della gioielleria', hold:5, crime:true, fn:() => { const g = ri(700, 1700); earn(g); S.robbed[b.id] = S.day; S.st.crimes++; S.st.stolen += g; ladXp(6); addWanted(lad().rank >= 4 ? 2 : 3, 'Scotland Yard: rapina in gioielleria!'); notify('💎 Gioielli per ' + eur(g), 'y'); } });
+}
+
+/* ---------- imprenditore: le quote della Caruso Spirits ---------- */
+const quotaPrice = () => 1500 + (S.quote || 0) * 60;
+function openQuote() {
+  const q = S.quote || 0, p = quotaPrice(), tot5 = [0, 1, 2, 3, 4].reduce((a, i) => a + 1500 + (q + i) * 60, 0);
+  setTimeout(() => dlg('📈 Quote della Caruso Spirits', '<p>La Caruso Spirits ha <b>100 quote</b>. Alcune sono in mano a piccoli soci che venderebbero volentieri.</p><div class="kr"><span>Le tue quote</span><b>' + q + '/100</b></div><div class="prog"><i style="width:' + q + '%"></i></div><div class="kr"><span>Prezzo di una quota</span><b>' + eur(p) + '</b></div><div class="kr"><span>Dividendo</span><b>' + eur(15) + ' al giorno per quota, in banca</b></div><p class="mute">Con <b>51 quote</b> hai la maggioranza: è la strada dell\'imprenditore per riprenderti la ditta. Più ne compri, più costano.</p>', [
+    { t:'Compra 1 quota (' + eur(p) + ')', c:'g', dis:q >= 100 || S.bank + S.cash < p, fn:() => { payAny(p); buyQuote(1); openQuote(); } },
+    { t:'Compra 5 quote (' + eur(tot5) + ')', c:'g', dis:q > 95 || S.bank + S.cash < tot5, fn:() => { payAny(tot5); buyQuote(5); openQuote(); } },
+    { t:'Chiudi' }]), 50);
+}
+function buyQuote(n) { const was = S.quote || 0; S.quote = was + n; bumpMoney(); sfx('ok');
+  if (was < 20 && S.quote >= 20) notify('🥃 Alla Caruso Spirits si chiedono chi stia comprando le quote…', 'y');
+  if (was < 35 && S.quote >= 35) setTimeout(() => dlg('📞 Una telefonata', '<p>"Signor Blackwood? Sono Don Vito Caruso. Ho saputo che le piacciono le mie quote. Le do un consiglio da amico: smetta di comprarle."</p><p>Clic.</p>', [{ t:'…' }]), 600);
+  if (was < 51 && S.quote >= 51) { banner('Maggioranza!', '51 quote della Caruso Spirits'); diary('Hai la maggioranza delle quote della Caruso Spirits.'); } }
+
+/* ---------- operaio: i lavoratori della Caruso Spirits ---------- */
+function opUnion() { if ((S.op.rank || 0) >= 2) { S.op.sind = Math.min(30, (S.op.sind || 0) + 1); if (S.op.sind === 30) { notify('✊ I lavoratori della Caruso Spirits sono con te: se li chiami, scioperano.', 'g'); diary('I lavoratori della Caruso Spirits sono pronti a scioperare con te.'); } } }
+
+/* ---------- i lavoretti per i Caruso (il nonno non deve saperlo) ---------- */
+function openCarusoMan() {
+  if (S.t < 8 * 60 || S.t > 22 * 60) return dlg('🥃 Caruso Spirits', '<p>Il cancello è chiuso. Un cane abbaia dietro la rete.</p>', [{ t:'Ok' }]);
+  dlg('🥃 Un uomo dei Caruso', '<p>Un uomo in completo scuro fuma davanti al cancello. "Blackwood, eh? Don Vito paga bene chi è svelto e non fa domande."</p><p class="mute">Lavorare per i Caruso rende, ma se il nonno lo viene a sapere la sua stima scende di 15.</p>', [
+    { t:'📦 Consegna per Don Vito (250 £)', c:'r', dis:!!JOB || nn().did.caruso === S.day, fn:() => { nn().did.caruso = S.day; quitJob(); const dests = [{ x:-232, z:30 }, { x:290, z:90 }, { x:-60, z:290 }, { x:80, z:300 }, { x:-280, z:-140 }], d = pick(dests), D = dist(P.x, P.z, d.x, d.z); JOB = { k:'pacco', caruso:true, dest:d, dl:simT + D / 9 + 35 }; notify('🥃 Porta il pacco di Don Vito a destinazione (pallino giallo). Non aprirlo.', 'r'); } },
+    { t:'No, grazie' }]);
+}
+function carusoDone(j) { const pay = 250; earn(pay); JOB = null; S.st.jobs++; notify('🥃 Don Vito paga ' + eur(pay) + '. "Torna quando vuoi."', 'y');
+  if (rnd() < .5) setTimeout(() => { stima(-15, 'ha saputo che lavori per i Caruso'); say('', 'Nonno Warren', 'Per i Caruso? Tu lavori per i Caruso? Non ti riconosco più.'); }, 2500); }
+
+/* ---------- il traguardo di ogni strada ---------- */
+function pathGoals() {
+  const iw = worth(S), q = S.quote || 0, L = lad();
+  return [
+    { e:'👷', n:'Operaio', t:'Diventa Direttore del porto e porta dalla tua parte i lavoratori della Caruso Spirits', v:[S.op.rank >= 4, (S.op.sind || 0) >= 30], p:'Grado ' + R_OP[S.op.rank][0] + ' · lavoratori ' + (S.op.sind || 0) + '/30 (uno per turno completo, da Caposquadra)', fin:'Sciopero alla distilleria' },
+    { e:'💼', n:'Imprenditore', t:'Compra la maggioranza della Caruso Spirits (51 quote, in banca)', v:[q >= 51], p:'Quote ' + q + '/51 · patrimonio ' + eur(iw), fin:'Assemblea dei soci' },
+    { e:'🦹', n:'Ladro', t:'Diventa Capobanda: solo allora scopri dov\'è il caveau della villa Caruso', v:[L.rank >= 4], p:'Grado ' + R_LAD[L.rank][0] + ' · colpi ' + Math.floor(L.xp) + '/' + R_LAD[4][1], fin:'Rapina al caveau dei Caruso' },
+    { e:'🕶️', n:'Mafioso', t:'Diventa Consigliere della famiglia Moretti, nemica dei Caruso', v:[S.maf.rank >= 3], p:'Grado ' + R_MAF[S.maf.rank][0] + ' · rispetto ' + Math.floor(S.maf.resp) + '/' + R_MAF[3][1], fin:'Guerra aperta alla distilleria' }];
+}
+function finaleCard() {
+  const G = pathGoals(), st = nn().st, any = G.some(g => g.v.every(Boolean));
+  let h = '<h3>🏁 Verso il finale</h3><p class="mute">Per riprenderti la Warren &amp; Sons servono la <b>stima del nonno a 100</b> (ora ' + st + ') e il traguardo di <b>almeno una strada</b>. Puoi seguirle tutte insieme.</p><div class="list">';
+  h += G.map(g => { const ok = g.v.every(Boolean); return '<div class="it' + (ok ? ' done' : '') + '"><div class="h"><span>' + g.e + ' ' + g.n + '</span><span>' + (ok ? '✅ ' + g.fin : '') + '</span></div><div class="s">' + g.t + '.<br>' + g.p + '</div></div>'; }).join('') + '</div>';
+  if (any && st >= 100) h += '<p><b>Sei pronto.</b> Il finale arriverà con un prossimo aggiornamento del gioco.</p>';
+  return h;
+}
+
 /* ================= INTERFACCIA: HUD, avvisi, finestre, telefono, mappe, opzioni ================= */
 function notify(t, c) { const f = $('feed'), d = document.createElement('div'); d.className = 'nt ' + (c || ''); d.innerHTML = t; f.prepend(d); while (f.children.length > 5) f.lastChild.remove(); setTimeout(() => d.remove(), 7000); if (c !== 'r') sfx('note'); }
 let toastT = 0; function toast(t) { const e = $('toast'); e.innerHTML = t; e.style.opacity = 1; toastT = 2.4; }
@@ -2266,7 +2332,7 @@ function hud(dt) {
   $('bVeh').style.opacity = P.veh || nearVeh() ? 1 : .45;
 }
 function tutText() { const p = S.path;
-  if (S.tut === 0) return p === 'op' ? '👷 Per iniziare: <b>vai al porto (i docks a est, sul Tamigi) o al pub The Old Anchor in piazza</b> e lavora.' : p === 'imp' ? '💼 Per iniziare: <b>metti da parte 300 £ e compra la bancarella in piazza</b>. Intanto lavora al bar o in posta.' : '🕶️ Per iniziare: <b>borseggia qualche passante da dietro</b> o svaligia una cassa, poi cerca <b>Zio Tano</b> in fondo al pub The Old Anchor.';
+  if (S.tut === 0) return p === 'op' ? '👷 Per iniziare: <b>vai al porto (i docks a est, sul Tamigi) o al pub The Old Anchor in piazza</b> e lavora.' : p === 'imp' ? '💼 Per iniziare: <b>metti da parte 300 £ e compra la bancarella in piazza</b>. Intanto lavora al bar o in posta.' : p === 'lad' ? '🦹 Per iniziare: <b>borseggia i passanti da dietro</b>, svaligia le casse dei negozi, ruba un\'auto e vendila a <b>Tonino lo sfasciacarrozze</b>. Attento alla Polizia.' : '🕶️ Per iniziare: <b>borseggia qualche passante da dietro</b> o svaligia una cassa, poi cerca <b>Zio Tano</b> in fondo al pub The Old Anchor.';
   if (S.tut === 1) return '📱 Il <b>telefono</b> mostra soldi, attività, carriere e obiettivi. La <b>mappa</b> ti fa mettere una destinazione.';
   return '🔍 Ricorda: ogni attività ha <b>1 possibilità su 100 al giorno</b> di un controllo del Fisco. In nero si guadagna di più… finché non ti beccano.'; }
 
@@ -2312,10 +2378,10 @@ function drawMap() {
   for (const r of W.roads) { c.fillStyle = '#e8e2d0'; c.fillRect(r.x0, r.z0, r.x1 - r.x0, r.z1 - r.z0); }
   for (const b of W.blds) { if (b.tree) continue; c.fillStyle = b.kind === 'casa' ? '#b7a78d' : b.kind === 'lotto' ? '#ffd27a' : '#e6c27a'; c.fillRect(b.x - b.w / 2, b.z - b.d / 2, b.w, b.d); }
   c.font = 'bold ' + Math.round(13 / s) + 'px Nunito, Arial'; c.textAlign = 'center';
-  const IC = { casa:'🏠', bar:'☕', tano:'🕶️', banca:'🏦', posta:'📦', vestiti:'👕', caserma:'🚓', fabbrica:'🏭', conc:'🚗', sfascia:'🔩', caporale:'🥬', cassa:'🏪', cantiere:'🧱', pesca:'🎣', pescheria:'🐟', taxi:'🚕', gratta:'🎟️' };
+  const IC = { casa:'🏠', bar:'☕', tano:'🕶️', banca:'🏦', posta:'📦', vestiti:'👕', caserma:'🚓', fabbrica:'🏭', conc:'🚗', sfascia:'🔩', caporale:'🥬', cassa:'🏪', cantiere:'🧱', pesca:'🎣', pescheria:'🐟', taxi:'🚕', gratta:'🎟️', carusoP:'🥃' };
   for (const p of W.pois) { if (p.k === 'lotto') { const own = S.biz[p.lot.id]; c.fillText((own ? '✅' : '🏷️') + BIZ[own ? own.k : p.lot.biz].e, p.x, p.z); continue; } c.fillText(IC[p.k] || '•', p.x, p.z); }
   c.font = 'bold ' + Math.round(16 / s) + 'px Lilita One, Arial'; c.fillStyle = '#0e1220';
-  for (const [t, x, z] of [['POMPONESCO', 0, -95], ['FIUME PO', 0, -185], ['ZONA INDUSTRIALE', 245, 160], ['VIADANA', 0, 165], ['CASCINA', -240, 140]]) c.fillText(t, x, z);
+  for (const [t, x, z] of [['EAST END', 0, -95], ['TAMIGI', 0, -185], ['DOCKS', 245, 160], ['SOHO', 0, 165], ['HACKNEY', -240, 140]]) c.fillText(t, x, z);
   const t = jobTarget(); if (t) { c.fillStyle = '#ffc53d'; c.beginPath(); c.arc(t.x, t.z, 7 / s * 1.4, 0, 7); c.fill(); }
   if (S.wp) { c.fillStyle = '#4fb3ff'; c.beginPath(); c.arc(S.wp.x, S.wp.z, 8 / s * 1.4, 0, 7); c.fill(); }
   const pp = P.inside ? P.back : P; c.save(); c.translate(pp.x, pp.z); c.rotate(-P.a + Math.PI); c.fillStyle = '#fff'; c.strokeStyle = '#0e1220'; c.lineWidth = 2 / s; const k = 9 / s; c.beginPath(); c.moveTo(0, -k); c.lineTo(k * .7, k * .7); c.lineTo(0, k * .35); c.lineTo(-k * .7, k * .7); c.closePath(); c.fill(); c.stroke(); c.restore();
@@ -2350,11 +2416,12 @@ function phoneUI() {
   } else if (phTab === 'car') {
     const o = S.op.rank, m = S.maf.rank, iw = worth(S), ir = rankOf(R_IMP, iw);
     const card = (e, t, rank, T, v, next, extra) => '<div class="it"><div class="h"><span>' + e + ' ' + t + '</span><span>' + T[rank][0] + '</span></div><div class="s">' + extra + '</div>' + (rank + 1 < T.length ? '<div class="prog"><i style="width:' + clamp((v - T[rank][1]) / (T[rank + 1][1] - T[rank][1]) * 100, 0, 100) + '%"></i></div><div class="s">Prossimo grado: ' + T[rank + 1][0] + ' (' + next + ')</div>' : '<div class="s">🏆 Sei in cima!</div>') + '</div>';
-    h += '<h2>⭐ Carriere</h2><p class="mute">Puoi seguirne una sola o tutte e tre insieme.</p><div class="list">';
+    h += '<h2>⭐ Carriere</h2><p class="mute">Puoi seguirne una sola o tutte e quattro insieme.</p><div class="list">';
     h += card('👷', 'Operaio', o, R_OP, S.op.shifts, S.op.shifts + '/' + (R_OP[o + 1] || [0, 0])[1] + ' turni completi', 'Porto di Londra, Molo 4, turni dalle 6 alle 14. Paga ' + eur(R_OP[o][2]) + ' a bancale. ' + (S.fedina ? '⚠️ Con la fedina sporca non vai oltre Gruista.' : 'Il direttore prende anche 250 £ al giorno.'));
     h += card('💼', 'Imprenditore', ir, R_IMP, iw, eur(R_IMP[Math.min(ir + 1, R_IMP.length - 1)][1]) + ' di patrimonio', 'Compra attività, scegli se lavorare in regola o in nero. Patrimonio: ' + eur(iw) + '.');
-    h += card('🕶️', 'Mafioso', m, R_MAF, S.maf.resp, Math.floor(S.maf.resp) + '/' + (R_MAF[m + 1] || [0, 0])[1] + ' rispetto', S.maf.met ? 'Zio Tano ti dà lavoretti in fondo al pub The Old Anchor. Da Capodecina nessuno ti chiede il pizzo; da Boss lo incassi tu da tutto il paese.' : 'Fatti un nome in strada (almeno 2 colpi), poi bussa in fondo al pub The Old Anchor.');
-    h += '</div>';
+    { const L = lad(); h += card('🦹', 'Ladro', L.rank, R_LAD, L.xp, Math.floor(L.xp) + '/' + (R_LAD[L.rank + 1] || [0, 0])[1] + ' colpi', 'Borseggi (+1), casse dei negozi (+3), auto rubate vendute a Tonino (+2), gioielleria (+6, da Scassinatore), caveau della banca (+10). Da Capobanda le rapine fanno meno rumore.'); }
+    h += card('🕶️', 'Mafioso', m, R_MAF, S.maf.resp, Math.floor(S.maf.resp) + '/' + (R_MAF[m + 1] || [0, 0])[1] + ' rispetto', S.maf.met ? 'Zio Tano, della famiglia Moretti (nemica dei Caruso), ti dà lavoretti in fondo al pub The Old Anchor. Da Capodecina nessuno ti chiede il pizzo; da Boss lo incassi tu da tutto il paese.' : 'Fatti un nome in strada (almeno 2 colpi), poi bussa in fondo al pub The Old Anchor.');
+    h += '</div>' + finaleCard();
   } else if (phTab === 'jobs') {
     const J = [['bar', '☕ Cameriere al pub The Old Anchor', '5 £ a tavolo + mance · in nero', '6–24'], ['caporale', '🥬 Raccolta verdure agli orti', '22–26 £ ogni 8 piante · in nero', '6–18'], ['cantiere', '🧱 Manovale in cantiere', '6 £ a viaggio + 10 £ a fine giornata · in nero', '7–17'], ['posta', '📦 Corriere per le Poste', '10 £ + distanza a pacco', '8–19'], ['fabbrica', '⚓ Scaricatore al porto', eur(opRate()) + ' a bancale · regolare, un turno al giorno, con promozioni', 'inizio 6–14'], ['taxi', '🚕 Tassista', '10 £ + distanza + mance · serve un\'auto', 'sempre'], ['pesca', '🎣 Pesca sul Tamigi', '3–60 £ a pesce, vendi in pescheria', '5–21'], ['gratta', '🎟️ Gratta e vinci', '5 £ a biglietto… e speri', 'sempre']];
     h += '<h2>🛠️ Lavori</h2><p class="mute">Tocca "Segna" per mettere la destinazione sulla mappa. Nelle tue attività con tavoli (bar, gelateria, piadineria, pizzeria, ristorante) puoi anche lavorare tu per far salire l\'incasso del giorno.</p><div class="list">' + J.map(([k, n, pay, hr]) => '<div class="it"><div class="h"><span>' + n + '</span><button class="btn w" data-wp="' + k + '">Segna</button></div><div class="s">' + pay + ' · ore ' + hr + '</div></div>').join('') + '</div>';
@@ -2441,6 +2508,7 @@ function pizzoMorning() { if (!S.pizzoDue || S.pizzoAsk === S.day) return; S.piz
     { t:'Paga ' + eur(due), c:'r', dis:S.cash < due, fn:() => { S.cash -= due; S.pizzoDue = 0; bumpMoney(); } },
     { t:'Non pago!', c:'w', fn:() => { S.pizzoDue = 0; if (rnd() < .5) { const ids = Object.keys(S.biz).filter(id => !BIZ[S.biz[id].k].casa); const id = pick(ids); S.biz[id].closed = 3; updLots(); notify('💥 Di notte qualcuno ha spaccato le vetrine di ' + BIZ[S.biz[id].k].n + '. Chiuso 3 giorni.', 'r'); } else notify('Per stavolta non è successo niente…', 'y'); } }]); }
 function openBank() { dlg('🏦 Banca', '<p>Contanti: <b>' + eur(S.cash) + '</b> · Sul conto: <b>' + eur(S.bank) + '</b></p><p class="mute">I soldi in banca non li perdi se ti arrestano. Gli incassi dichiarati delle attività arrivano qui.</p>', [
+  { t:'📈 Quote della Caruso Spirits', c:'b', fn:openQuote },
   { t:'Versa tutti i contanti', c:'g', dis:S.cash <= 0, fn:() => { S.bank += S.cash; S.cash = 0; bumpMoney(); openBank(); } },
   { t:'Preleva 100 £', dis:S.bank < 100, fn:() => { S.bank -= 100; S.cash += 100; bumpMoney(); openBank(); } },
   { t:'Preleva tutto', dis:S.bank <= 0, fn:() => { S.cash += S.bank; S.bank = 0; bumpMoney(); openBank(); } }, { t:'Esci' }]); }
@@ -2848,7 +2916,7 @@ function startGame(s, isNew, fromPro) {
   updLots();
   $('title').hidden = true; $('newg').hidden = true; $('hud').hidden = false; playing = true; refreshHints();
   if (isNew) {
-    const p = S.path, tgt = p === 'op' ? W.pois.find(q => q.k === 'fabbrica') : p === 'imp' ? W.pois.find(q => q.k === 'lotto') : W.pois.find(q => q.k === 'bar');
+    const p = S.path, tgt = p === 'op' ? W.pois.find(q => q.k === 'fabbrica') : p === 'imp' ? W.pois.find(q => q.k === 'lotto') : p === 'lad' ? W.pois.find(q => q.k === 'sfascia') : W.pois.find(q => q.k === 'bar');
     S.wp = { x:tgt.x, z:tgt.z };
     const nm = S.name ? esc(S.name) : 'nipote';
     const first = fromPro ? null : '<p>Cinquantacinque anni fa tuo nonno, <b>Warren Blackwood</b>, era il re del whisky nel porto di Londra. Poi la famiglia Caruso gli ha portato via tutto.</p><p>Oggi Warren ha 80 anni e vive in un appartamento nell\'East End. Tu hai vent\'anni, dormi sul suo divano e in tasca non hai niente.</p>';
@@ -2930,7 +2998,7 @@ requestAnimationFrame(frame);
 boot();
 
 /* gancio per i test automatici */
-window.__dz = { get S() { return S; }, get DN() { return DN; }, danStart, interrogate, frankieDaniel, haleClue, tanoClue, danGrab, get NC() { return NC; }, stima, nonnoOut, talkNonno, startMemory, openFrankie, get HOLD() { return HOLD; }, get PRO() { return PRO; }, startPrologue, endPrologue, proMission, FOES, CMB, playerFire, toggleDuck, GUNFIX, HATFIX, FX, addVeh, get cars() { return !!CARD; }, get CY() { return CY; }, P, W, VEHS, PEDS, COPS, get JOB() { return JOB; }, set JOB(j) { JOB = j; }, startGame, fresh, update, context, actDown, toggleVeh, endDay, skipToMorning, doAudit, addWanted, arrest, openLot, openPhone, enterInt, exitInt, gratta, openMap, openTano, openFab, jobAct, jobTarget, press, get R() { return R; }, get models() { return modelsReady; }, get people() { return !!UBC.Male; }, tp:(x, z) => { P.x = x; P.z = z; }, IN, keys };
+window.__dz = { get S() { return S; }, ladXp, openQuote, pathGoals, openCarusoMan, jobAct, finaleCard, get DN() { return DN; }, danStart, interrogate, frankieDaniel, haleClue, tanoClue, danGrab, get NC() { return NC; }, stima, nonnoOut, talkNonno, startMemory, openFrankie, get HOLD() { return HOLD; }, get PRO() { return PRO; }, startPrologue, endPrologue, proMission, FOES, CMB, playerFire, toggleDuck, GUNFIX, HATFIX, FX, addVeh, get cars() { return !!CARD; }, get CY() { return CY; }, P, W, VEHS, PEDS, COPS, get JOB() { return JOB; }, set JOB(j) { JOB = j; }, startGame, fresh, update, context, actDown, toggleVeh, endDay, skipToMorning, doAudit, addWanted, arrest, openLot, openPhone, enterInt, exitInt, gratta, openMap, openTano, openFab, jobAct, jobTarget, press, get R() { return R; }, get models() { return modelsReady; }, get people() { return !!UBC.Male; }, tp:(x, z) => { P.x = x; P.z = z; }, IN, keys };
 
 })();
 </script>

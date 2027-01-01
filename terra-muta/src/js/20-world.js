@@ -103,7 +103,7 @@ function genWorld() {
   poi('caserma', cas.door.x, cas.door.z, 2.6, { b:cas });
   W.caserma = cas;
   /* negozi altrui: si può rapinare la cassa o, da mafioso, chiedere il pizzo */
-  const SHOPS = [['Corner Shop', -30, -27, 0xd23a3a], ['Tobacconist', 30, -27, 0x1f6fd1], ['Butcher', -90, -13, 0xb03030], ['Bakery', 90, -13, 0xe0a030], ['Hardware', -30, 107, 0x4b7a3a], ['Newsagent', 90, 47, 0x2e8b57], ['Barber', -90, 47, 0xd94a8c], ['Optician', 30, 107, 0x5c6bc0]];
+  const SHOPS = [['Corner Shop', -30, -27, 0xd23a3a], ['Tobacconist', 30, -27, 0x1f6fd1], ['Butcher', -90, -13, 0xb03030], ['Bakery', 90, -13, 0xe0a030], ['Hardware', -30, 107, 0x4b7a3a], ['Newsagent', 90, 47, 0x2e8b57], ['Barber', -90, 47, 0xd94a8c], ['Jeweller', 30, 107, 0x5c6bc0]];
   for (const [n, x, z, c] of SHOPS) { const b = take(x, z, 'negozio', n, { sign:n.toUpperCase().slice(0, 12), awn:c }); poi('cassa', b.door.x, b.door.z, 2.2, { b }); }
 
   /* lotti in vendita: le attività che il giocatore può comprare */
@@ -123,7 +123,7 @@ function genWorld() {
   lot('conserve', addBld(245, 95, 50, 34, 11, { face:'n', col:0xb4bcc6, roof:'shed', rc:0x6f7a86 }));
   addBld(160, 20, 22, 18, 8, { face:'s', kind:'capannone', col:0xa9b3a0, roof:'shed', rc:0x667060 });
   const car = addBld(250, -112, 44, 28, 13, { face:'s', kind:'caruso', col:0x6e3326, roof:'shed', rc:0x3f444c, name:'Caruso Spirits (un tempo Warren & Sons)', sign:'CARUSO SPIRITS' });
-  W.caruso = car;
+  W.caruso = car; poi('carusoP', car.door.x, car.door.z, 2.6);
   /* gru e casse sulla banchina */
   for (let x = 150; x <= 300; x += 30) W.props.push({ t:'gru', x, z:-164 });
   for (let i = 0; i < 10; i++) W.props.push({ t:'cassa', x:160 + (i % 5) * 26, z:-140 + Math.floor(i / 5) * 8 });
