@@ -17,7 +17,7 @@ function closeDlg() { $('dlg').hidden = true; if (DLGQ.length) { const q = DLGQ.
 function topScreen() { for (const id of ['opt', 'dlg', 'phone', 'mapS']) if (!$(id).hidden) return $(id); return null; }
 function closeTop() { const s = topScreen(); if (!s) return; if (s.id === 'dlg') closeDlg(); else s.hidden = true; if (s.id === 'opt' && !playing) $('title').hidden = false; }
 function openPause() { if (topScreen()) return;
-  if (PRO) return dlg('⏸ Pausa', '<p>Prologo: ' + esc(PRO.when) + '.</p>', [{ t:'▶ Riprendi', c:'g' }, { t:'⚙️ Opzioni e comandi', fn:openOpt }, { t:'⏭️ Salta il prologo', fn:() => endPrologue(true) }, { t:'🏠 Menu principale', c:'r', fn:() => endPrologue(false) }]);
+  if (PRO) return dlg('⏸ Pausa', '<p>Prologo: ' + esc(PRO.when) + '.</p>', [{ t:'▶ Riprendi', c:'g' }, { t:'⚙️ Opzioni e comandi', fn:openOpt }, PRO.memory ? { t:'⏭️ Esci dal ricordo', fn:() => endPrologue(false) } : { t:'⏭️ Salta il prologo', fn:() => endPrologue(true) }, ...(PRO.memory ? [] : [{ t:'🏠 Menu principale', c:'r', fn:() => endPrologue(false) }])]);
   dlg('⏸ Pausa', '<p>Giorno ' + S.day + ', ore ' + hhmm(S.t) + '. Il gioco si salva da solo ogni giorno e quando esci.</p>', [{ t:'▶ Riprendi', c:'g' }, { t:'⚙️ Opzioni e comandi', fn:openOpt }, { t:'💾 Salva', fn:() => { save(); toast('Partita salvata.'); } }, { t:'🏠 Menu principale', c:'r', fn:() => { save(); playing = false; $('hud').hidden = true; titleUI(); } }]); }
 
 /* ---------- HUD ---------- */
@@ -114,7 +114,7 @@ function drawMap() {
 let phTab = 'home';
 function openPhone(tab) { if (PRO) { toast('Nel 1930 il telefono era attaccato al muro 😉'); return; } if (topScreen() && $('phone').hidden) return; if (tab) phTab = tab; $('phone').hidden = false; phoneUI(); }
 function phoneUI() {
-  const tabs = [['home', '💶 Soldi'], ['biz', '🏪 Attività'], ['car', '⭐ Carriere'], ['jobs', '🛠️ Lavori'], ['goals', '🏆 Obiettivi'], ['garage', '🚗 Mezzi']];
+  const tabs = [['home', '💶 Soldi'], ['biz', '🏪 Attività'], ['car', '⭐ Carriere'], ['jobs', '🛠️ Lavori'], ['goals', '🏆 Obiettivi'], ['garage', '🚗 Mezzi'], ['nonno', '👴 Nonno']];
   let h = '<div class="tabs">' + tabs.map(([k, n]) => '<button data-t="' + k + '" class="' + (phTab === k ? 'on' : '') + '">' + n + '</button>').join('') + '<button data-t="x">✕</button></div>';
   if (phTab === 'home') {
     h += '<h2>📱 ' + (S.look === 'lis' ? 'Lisa' : S.look === 'matt' ? 'Antonio' : S.look === 'sam' ? 'Sam' : 'Shaun') + '</h2><div class="kr"><span>Contanti</span><b>' + eur(S.cash) + '</b></div><div class="kr"><span>In banca</span><b>' + eur(S.bank) + '</b></div><div class="kr"><span>Patrimonio totale</span><b>' + eur(worth(S)) + '</b></div>';
@@ -138,6 +138,8 @@ function phoneUI() {
     h += '<h2>🛠️ Lavori</h2><p class="mute">Tocca "Segna" per mettere la destinazione sulla mappa. Nelle tue attività con tavoli (bar, gelateria, piadineria, pizzeria, ristorante) puoi anche lavorare tu per far salire l\'incasso del giorno.</p><div class="list">' + J.map(([k, n, pay, hr]) => '<div class="it"><div class="h"><span>' + n + '</span><button class="btn w" data-wp="' + k + '">Segna</button></div><div class="s">' + pay + ' · ore ' + hr + '</div></div>').join('') + '</div>';
   } else if (phTab === 'goals') {
     h += '<h2>🏆 Obiettivi</h2><div class="list">' + GOALS.map(([id, t]) => '<div class="it' + (S.goals[id] ? ' done' : '') + '"><div class="h"><span>' + t + '</span><span>' + (S.goals[id] ? '✅' : '') + '</span></div></div>').join('') + '</div>';
+  } else if (phTab === 'nonno') {
+    h += nonnoPhone();
   } else if (phTab === 'garage') {
     h += '<h2>🚗 I tuoi mezzi</h2>' + (S.vehs.length ? '' : '<p>Non hai mezzi. L\'autosalone è a est del paese (🚗 sulla mappa). Oppure… ne "prendi in prestito" uno 🕶️.</p>');
     h += '<div class="list">' + S.vehs.map((t, i) => '<div class="it"><div class="h"><span>' + VT[t].e + ' ' + VT[t].n + '</span><button class="btn g" data-call="' + i + '">Chiamalo qui</button></div></div>').join('') + '</div>';
@@ -192,12 +194,12 @@ function openHome() {
      { t:'💾 Salva', fn:() => { save(); toast('Partita salvata.'); } }, { t:'Esci' }]);
 }
 const NONNO = ['"Ai miei tempi con 50 sterline ci compravi un camion di whisky. Vabbè, mezzo camion."', '"Il luccio gigante del Tamigi? L\'ho preso una volta, era lungo come un taxi."', '"Se apri un\'attività, tieni i conti in ordine. Il Fisco arriva quando meno te lo aspetti."', '"I Caruso… stai lontano da quella gente. O almeno non dirmelo."', '"Al porto si fa carriera piano piano, ma la busta paga arriva sempre."', '"La banca? Lì i soldi non te li porta via nessuno. Tranne la banca."', '"Se sei stanco vai a dormire, che di notte a Whitechapel ti fregano il portafoglio."', '"Il taxi! Bel lavoro: serve solo una macchina. La tua, eh."', '"Nel 1930 guidavo un camion di casse di notte, lungo il Tamigi, senza fari. Altri tempi."', '"La mia Margaret teneva i conti della ditta. Senza di lei non avrei combinato niente."']
-function talkNonno() { dlg('👴 Nonno Warren', '<p>' + pick(NONNO) + '</p>' + (S.cash < 20 ? '<p class="mute">"Sei al verde? Domattina ti lascio i soliti 50."</p>' : ''), [{ t:'Grazie nonno', c:'g' }]); }
 function openBar() {
   const open = S.t >= 6 * 60 && S.t < 24 * 60;
   if (!open) return dlg('🍺 The Old Anchor', '<p>Chiuso. Apre alle 6.</p>', [{ t:'Ok' }]);
   dlg('🍺 The Old Anchor', '<p>Il barista asciuga i bicchieri. "Cosa ti servo?"</p>', [
     { t:'🥪 Panino e caffè (6 £, +35 energia)', c:'g', dis:S.cash < 6, fn:() => { S.cash -= 6; S.energy = Math.min(100, S.energy + 35); bumpMoney(); toast('Ora sì che si ragiona.'); } },
+    ...(ncNear(8) ? [{ t:'🍺 Offri una pinta al nonno (6 £)', c:'g', fn:pintaNonno }] : []),
     { t:'🍽️ Lavora come cameriere (in nero)', c:'b', fn:() => { quitJob(); JOB = { k:'bar', ph:'order', tb:pick(W.ints.bar.tables), n:0, pay:0 }; notify('☕ Servi i tavoli del bar: 5 £ a tavolo + mance. Allontanati per smettere.', 'b'); } },
     { t:'Niente, grazie' }]);
 }

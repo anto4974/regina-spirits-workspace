@@ -29,10 +29,11 @@ function card(big, small, code, cb, ms) {
 function cardOn() { return !$('card').hidden; }
 
 /* ---------- avvio e fine ---------- */
-function startPrologue(next) {
+function startPrologue(next, o) {
+  o = o || {};
   S = fresh('matt', 'op'); S.t = 19 * 60 + 40; S.name = next && next.name;
   for (const v of [...VEHS]) delVeh(v); for (const p of PEDS) if (p._g) dropRig(p); PEDS.length = 0; for (const c of COPS) if (c._g) dropRig(c); COPS.length = 0;
-  PRO = { m:0, next, step:'', t:0, obj:'', clock:'', when:'Londra, 1930', tgt:null, npcs:[], objs:[], pats:[], fires:[], alert:0, seen:{}, busy:false };
+  PRO = { m:0, next, memory:!!o.memory, step:'', t:0, obj:'', clock:'', when:'Londra, 1930', tgt:null, npcs:[], objs:[], pats:[], fires:[], alert:0, seen:{}, busy:false };
   P.key = 'matt'; P.fit = 'warren'; P.veh = null; P.inside = null; P.gun = null; P.hp = 100; P.duck = false; JOB = null; HOLD = null; S.wp = null; S.wanted = 0;
   for (const p of W.parks) { if (p.conc) continue; if (srnd() < .45) addVeh('auto30', p.x, p.z, p.a, 'park', { col:pick([0x1d1f24, 0x2b2420, 0x1c2a22, 0x3a2a24, 0x22252e]) }); }
   for (const id in R.lotS) R.lotS[id].visible = false;
@@ -41,17 +42,19 @@ function startPrologue(next) {
   R.tgtRing = new THREE.Mesh(GEO.ring, new THREE.MeshBasicMaterial({ color:0xff3a2a, transparent:true, opacity:.85, depthWrite:false })); R.tgtRing.visible = false; R.scene.add(R.tgtRing);
   PRO.signs = [signOver(W.caruso, 'WARREN & SONS', 0x1f3a2a)];
   $('title').hidden = true; $('newg').hidden = true; $('hud').hidden = false; playing = true; camSnap = true; refreshHints();
-  proMission(1);
+  proMission(o.mission || 1);
 }
 function endPrologue(toGame) {
-  if (!PRO) return; const next = PRO.next;
+  if (!PRO) return; const next = PRO.next, mem = PRO.memory;
   proClear(); for (const s of PRO.signs) R.scene.remove(s); clearFoes(); CMB.on = false;
   R.scene.remove(R.fireL); R.scene.remove(R.tgtRing); R.fireL = null;
   for (const v of [...VEHS]) delVeh(v);
   for (const id in R.lotS) R.lotS[id].visible = true;
   $('cv').style.filter = ''; $('subs').style.opacity = 0; $('card').hidden = true;
   P.gun = null; P.fit = null; P.duck = false; P.hp = 100; P.inside = null; PRO = null;
-  if (toGame && next) startGame(next, true, true);
+  if (toGame && next && mem) { startGame(next, false); afterMemory(); }
+  else if (!toGame && next && mem) { startGame(next, false); }
+  else if (toGame && next) startGame(next, true, true);
   else { playing = false; $('hud').hidden = true; titleUI(); }
 }
 /* pulisce quello che ha creato la missione corrente */
@@ -172,7 +175,8 @@ function m2() {
   const st = at(8, 18); P.x = st.x; P.z = st.z; P.a = Math.atan2(-tx, -tz); CY = P.a; P.veh = null; P.inside = null; camSnap = true;
   npc(fr.x + nx * 1.6, fr.z + nz * 1.6, Math.atan2(tx, tz), 'shaun', 'frankie');
   PRO.step = 'go'; PRO.obj = '🍝 Entra nel ristorante <b>Da Salvatore</b>: Don Salvatore Caruso vuole parlarti.'; PRO.tgt = { x:D.x, z:D.z };
-  card('Soho, 1931', 'Un anno dopo. La Warren & Sons è la ditta più grande del porto. Don Salvatore Caruso chiede di vedere Warren.', '', null);
+  if (PRO.memory) card('Il ricordo del nonno', '"Soho, 1931. La Warren & Sons era la ditta più grande del porto. Una sera Don Salvatore Caruso mi mandò a chiamare…"', '', null);
+  else card('Soho, 1931', 'Un anno dopo. La Warren & Sons è la ditta più grande del porto. Don Salvatore Caruso chiede di vedere Warren.', '', null);
 }
 function m2Fight() {
   const R2 = PRO.rist, { D, nx, nz, tx, tz, far } = R2, at = (f, t) => ({ x:D.x + nx * f + tx * t, z:D.z + nz * f + tz * t });
@@ -193,7 +197,7 @@ function m2Fight() {
 function m2Tick(dt) {
   if (PRO.step === 'fight' && !foeAlive().length) { PRO.step = 'escape'; CMB.on = false; P.duck = false; sfx('win'); PRO.obj = '🚘 Sali in macchina con Frankie e andiamo via.'; say('', 'Frankie', 'Sei tutto intero? Andiamo, prima che arrivi la polizia!'); }
   if (PRO.step === 'escape') { PRO.tgt = { x:PRO.car.x, z:PRO.car.z }; const fr = PRO.npcs[0]; if (fr) { const d = dist(fr.x, fr.z, PRO.car.x, PRO.car.z); if (d > 1.5) { fr.a = Math.atan2(PRO.car.x - fr.x, PRO.car.z - fr.z); fr.x += Math.sin(fr.a) * 4 * dt; fr.z += Math.cos(fr.a) * 4 * dt; fr.spd = 4; } else { fr.spd = 0; if (fr._g) dropRig(fr); PRO.npcs.length = 0; } }
-    if (P.veh === PRO.car) { PRO.step = 'bye'; PRO.tgt = null; setTimeout(() => PRO && card('Quella notte', 'Warren capì che i Caruso non si sarebbero fermati. Ma la Warren & Sons continuò a crescere.', '', () => proMission(3)), 1200); } }
+    if (P.veh === PRO.car) { PRO.step = 'bye'; PRO.tgt = null; if (PRO.memory) { setTimeout(() => PRO && card('Londra, 1985', '"…Ecco com\'è andata, ragazzo."', '', () => endPrologue(true), 2600), 1000); return; } setTimeout(() => PRO && card('Quella notte', 'Warren capì che i Caruso non si sarebbero fermati. Ma la Warren & Sons continuò a crescere.', '', () => proMission(3)), 1200); } }
   if (PRO.step === 'fight') { const fr = PRO.npcs[0]; if (fr) { fr.duck = true; fr.gun = 'revolver'; } }
 }
 function m2Ctx() {

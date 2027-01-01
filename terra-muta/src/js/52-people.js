@@ -105,6 +105,8 @@ function loadPeople(cb) {
 }
 /* vestiti d'epoca e divise: sovrascrivono i colori casuali */
 const FITS = {
+  nonno:{ shirt:0xd8d2c4, jack:0x7a6650, pants:0x4a4a52, shoes:0x2a1a10, skin:0xf0d2c0, hair:0xdedede, sleeve:.7, hat:'cap', hatc:0x5a4a3a },
+  frankieV:{ shirt:0xe8e2d2, jack:0x3c3f46, pants:0x2e3036, shoes:0x1a1a1a, skin:0xdcb08e, hair:0xcfcfcf, sleeve:.7, hat:'cap', hatc:0x3a3d44 },
   warren:{ shirt:0xe6dfcf, jack:0x5a4632, pants:0x3a3026, shoes:0x2a1a10, skin:0xf3dccb, hair:0x3a2416, sleeve:.7, hat:'cap', hatc:0x4a3a2a },
   frankie:{ shirt:0xd9d2c0, jack:0x5c5f66, pants:0x3a3d44, shoes:0x1a1a1a, skin:0xe0b897, hair:0x1a1a1a, sleeve:.7, hat:'cap', hatc:0x3a3d44 },
   caruso:{ shirt:0xeeeeee, jack:0x1b1b1d, pants:0x1b1b1d, shoes:0x111111, skin:0xe0b897, hair:0x1a1a1a, sleeve:.7, hat:'fedora', hatc:0x1f1f22 },

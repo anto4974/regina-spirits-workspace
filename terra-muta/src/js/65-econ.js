@@ -24,6 +24,8 @@ function skipToMorning(t) { let html = ''; if (S.t >= 5 * 60) { const rep = endD
 function endDay() {
   let bankIn = 0, cashIn = 0, lines = '', fin = 0;
   S.cash += 50; cashIn += 50; lines += '<div class="kr"><span>👴 I soldi del nonno</span><b class="green">+' + eur(50) + '</b></div>';
+  { const N = nn(); if (S.day - N.last >= 7) { N.last = S.day; stima(-5, 'non lo vai a trovare da una settimana'); lines += '<div class="kr"><span>👴 Il nonno si sente solo</span><b class="red">−5 stima</b></div>'; } }
+  nonnoHome();
   for (const id in S.biz) {
     const b = S.biz[id], d = BIZ[b.k]; if (d.casa) continue;
     if (b.closed > 0) { b.closed--; b.ev.push(0); b.hist.push(0); lines += '<div class="kr"><span>' + d.e + ' ' + d.n + '</span><b class="red">chiuso</b></div>'; continue; }
@@ -102,6 +104,7 @@ function jobAct(t) {
   const j = JOB;
   if (j.k === 'bar') { if (j.ph === 'order') { j.ph = 'pick'; sfx('ok'); } else if (j.ph === 'pick') { j.ph = 'serve'; sfx('ok'); } else { const tip = ri(0, 4), pay = 5 + tip; j.pay += pay; j.n++; earn(pay); S.energy -= 1.5; toast('+' + eur(pay) + (tip ? ' (mancia ' + eur(tip) + ')' : '')); j.tb = pick(W.ints.bar.tables.filter(q => q !== j.tb)); j.ph = 'order'; if (j.n === 1) S.st.jobs++; } return; }
   if (j.k === 'campo') { if (!j.left.length) { const pay = 22 + ri(0, 4); earn(pay); jobDone(j); notify('🥬 Il custode ti paga ' + eur(pay) + ' in nero. Puoi ricominciare quando vuoi.', 'g'); return; } j.left.shift(); S.energy -= 1; sfx('ok'); return; }
+  if (j.k === 'posta' && j.frk) { const pay = Math.round((25 + j.d * .1) * (j.late ? .5 : 1)); earn(pay); JOB = null; S.wp = null; S.st.jobs++; notify('📦 Busta consegnata. Frankie ti passa ' + eur(pay) + ' in nero.', 'g'); return; }
   if (j.k === 'posta') { if (j.ph === 'ret') { startPosta(); return; } const pay = Math.round((10 + j.d * .06) * (j.late ? .5 : 1)); earn(pay); j.ph = 'ret'; j.dl = 0; S.st.jobs++; notify('📦 Consegnato! +' + eur(pay), 'g'); return; }
   if (j.k === 'fab') { j.n++; S.energy -= 2; sfx('ok'); toast('Bancale fatto: +' + eur(opRate())); if (j.n >= 10) { finishShift(); return; } let n; do n = ri(0, W.stations.length - 1); while (n === j.st); j.st = n; return; }
   if (j.k === 'pizzo') { if (j.left.length) { const b = j.left.shift(), g = ri(150, 350); j.got += g; sfx('cash'); toast(b.name + ': "Ecco… per lo Zio." +' + eur(g)); if (rnd() < .25 && witness(P.x, P.z, 10)) addWanted(1, 'Qualcuno ha chiamato la Polizia!'); return; } const cut = Math.round(j.got * (.25 + S.maf.rank * .05)); S.maf.next = nowAbs() + 120; earn(cut); S.maf.resp += 2; mafRank(); jobDone(j); notify('🕶️ Zio Tano: "Bravo." Ti tieni ' + eur(cut) + '. Rispetto +2', 'g'); return; }
@@ -117,7 +120,7 @@ function startTaxi() { quitJob(); const j = { k:'taxi', n:0, pay:0 }; taxiPick(j
 function startOwn(l) { quitJob(); const tbs = W.ints.biz.tables;
   JOB = { k:'own', l, tbs, tb:tbs[0], ph:'order', n:0 }; notify('Servi i clienti: più ne servi, più incassa oggi la tua attività (fino a +30%).', 'b'); }
 function fishCatch() { const r = rnd(); let f; if (r < .55) f = ['🐟 Carpa piccola', 3]; else if (r < .83) f = ['🐟 Pesce gatto', 7]; else if (r < .96) f = ['🐠 Lucioperca', 16]; else { f = ['🐟 LUCCIO GIGANTE!', 60]; S.st.siluro = 1; banner('Luccio gigante!', 'Vale ' + eur(60) + ' in pescheria'); }
-  S.fish.push(f[1]); S.energy -= 1; toast(f[0] + ' (' + eur(f[1]) + ') · nel secchio: ' + S.fish.length + '/8'); sfx('ok'); }
+  S.fish.push(f[1]); S.energy -= 1; fishNonno(); toast(f[0] + ' (' + eur(f[1]) + ') · nel secchio: ' + S.fish.length + '/8'); sfx('ok'); }
 function gratta() { if (S.cash < 5) { toast('Servono 5 £ in contanti.'); return; } S.cash -= 5; const r = rnd(); const w = r < .000005 ? 50000 : r < .001 ? 1000 : r < .011 ? 100 : r < .061 ? 20 : r < .261 ? 5 : 0; bumpMoney();
   if (w) { earn(w); S.st.grattaMax = Math.max(S.st.grattaMax || 0, w); if (w >= 1000) banner('HAI VINTO!', eur(w)); toast('🎟️ Hai vinto ' + eur(w) + '!'); } else toast('🎟️ Niente… ritenta, sarai più fortunato.'); }
 function startPosta() { const c = W.pois.find(p => p.k === 'posta'), cands = W.blds.filter(b => (b.kind === 'casa' || b.kind === 'negozio') && dist(b.x, b.z, c.x, c.z) > 60 && dist(b.x, b.z, c.x, c.z) < 330); const b = pick(cands), d = dist(b.x, b.z, c.x, c.z);
@@ -138,6 +141,7 @@ function leaveInt() { P.inside = null; }
 /* ---------- posti del paese: cosa si può fare ---------- */
 function poiActions(p) {
   const A = [], night = S.t < 6 * 60 || S.t > 22 * 60;
+  if (p.k === 'lotto' && NC && S.biz[p.lot.id] && !nn().shown[p.lot.id] && !BIZ[S.biz[p.lot.id].k].casa) A.push({ label:'Fai vedere l\'attività al nonno', fn:() => showBiz(p.lot) });
   if (p.k === 'casa') A.push({ label:'Entra in casa', fn:() => enterInt('casa', null, p) });
   if (p.k === 'bar') A.push({ label:'Entra al pub', fn:() => enterInt('bar', null, p) });
   if (p.k === 'banca') A.push({ label:'Entra in banca', fn:() => enterInt('banca', null, p) });
@@ -151,6 +155,8 @@ function poiActions(p) {
   if (p.k === 'i_letto') A.push({ label:'Letto', fn:openHome });
   if (p.k === 'i_nonno') A.push({ label:'Parla col nonno', fn:talkNonno });
   if (p.k === 'i_bancone') A.push({ label:'Bancone del bar', fn:openBar });
+  if (p.k === 'i_frankie') A.push({ label:nn().told[40] ? 'Parla con Frankie “Due Dita”' : 'Il vecchio al tavolo', fn:openFrankie });
+  if (p.k === 'i_gratta' && IN_ && IN_.ref && ['Corner Shop', 'Butcher', 'Bakery'].includes(IN_.ref.name)) A.push({ label:'Compra la spesa per il nonno (12 £)', fn:buySpesa });
   if (p.k === 'i_tano') A.push({ label:'Siediti al tavolo di Zio Tano', fn:openTano });
   if (p.k === 'i_sportello') A.push({ label:'Sportello', fn:openBank });
   if (p.k === 'i_caveau') { if (S.robbed.banca && S.day - S.robbed.banca < 4) A.push({ label:'Caveau (sorvegliato, riprova tra qualche giorno)', fn:() => toast('Dopo l\'ultima rapina hanno raddoppiato le guardie.') }); else A.push({ label:'Scassina il caveau', hold:6, crime:true, fn:() => { const g = ri(2500, 7000); earn(g); S.robbed.banca = S.day; S.st.crimes++; S.st.stolen += g; S.maf.resp += 3; addWanted(4, 'RAPINA IN BANCA! Allarme in tutto il paese!'); banner('Rapina in banca!', '+' + eur(g) + ' · scappa!'); } }); }
