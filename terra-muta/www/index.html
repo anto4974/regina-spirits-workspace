@@ -603,7 +603,7 @@ let S = null;
 function fresh(look, path) {
   return { v:1, look, path, day:1, t:7 * 60, cash:50, bank:0, energy:100, wanted:0, fedina:0,
     op:{ rank:0, shifts:0 }, maf:{ rank:0, resp:0, met:false }, biz:{}, vehs:[], goals:{}, robbed:{}, week:0, pizzoOk:0,
-    st:{ jobs:0, crimes:0, stolen:0, earned:0, taxes:0, fines:0, auditsOk:0, arrests:0 }, audits:[], wp:null, fish:[], lad:{ xp:0, rank:0 }, quote:0, nonno:{ st:5, last:1, did:{}, shown:{}, bag:0, told:{}, diary:[] }, px:W.spawn.x, pz:W.spawn.z, pa:Math.PI, tut:0 };
+    st:{ jobs:0, crimes:0, stolen:0, earned:0, taxes:0, fines:0, auditsOk:0, arrests:0 }, audits:[], wp:null, fish:[], lad:{ xp:0, rank:0 }, quote:0, gang:{ m:[], cand:null, greedy:false, n:0 }, nonno:{ st:5, last:1, did:{}, shown:{}, bag:0, told:{}, diary:[] }, px:W.spawn.x, pz:W.spawn.z, pa:Math.PI, tut:0 };
 }
 function save() { if (!S || PRO) return; try { const q = P.inside ? P.back : P; S.px = q.x; S.pz = q.z; S.pa = P.a; localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {} }
 function load() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (s && s.v === 1) return s; } catch (e) {} return null; }
@@ -1713,6 +1713,8 @@ function horn() { sfx('horn'); const x = P.veh ? P.veh.x : P.x, z = P.veh ? P.ve
 /* ---------- arresto ---------- */
 function arrest() {
   if (!S.wanted && !COPS.length) return;
+  if (coverSaves()) return;
+  gangArrested();
   const lost = Math.round(S.cash * .3); S.cash -= lost; S.fedina++; S.st.arrests++; S.wanted = 0; JOB = null; HOLD = null;
   if (P.veh) { const v = P.veh; P.veh = null; if (!v.own) delVeh(v); else { v.mode = 'idle'; v.spd = 0; } }
   for (const c of COPS) if (c._g) dropRig(c); COPS.length = 0; for (const v of [...VEHS]) if (v.mode === 'cop') delVeh(v);
@@ -1749,6 +1751,7 @@ function endDay() {
   let bankIn = 0, cashIn = 0, lines = '', fin = 0;
   S.cash += 50; cashIn += 50; lines += '<div class="kr"><span>👴 I soldi del nonno</span><b class="green">+' + eur(50) + '</b></div>';
   if (S.quote) { const dv = S.quote * 15; S.bank += dv; bankIn += dv; lines += '<div class="kr"><span>📈 Dividendi Caruso Spirits (' + S.quote + ' quote)</span><b class="green">+' + eur(dv) + '</b></div>'; }
+  lines += gangNight();
   { const N = nn(); if (S.day - N.last >= 7) { N.last = S.day; stima(-5, 'non lo vai a trovare da una settimana'); lines += '<div class="kr"><span>👴 Il nonno si sente solo</span><b class="red">−5 stima</b></div>'; } }
   nonnoHome();
   for (const id in S.biz) {
@@ -1888,7 +1891,7 @@ function poiActions(p) {
   if (p.k === 'i_gratta' && IN_ && IN_.ref && ['Corner Shop', 'Butcher', 'Bakery'].includes(IN_.ref.name)) A.push({ label:'Compra la spesa per il nonno (12 £)', fn:buySpesa });
   if (p.k === 'i_tano') A.push({ label:'Siediti al tavolo di Zio Tano', fn:openTano });
   if (p.k === 'i_sportello') A.push({ label:'Sportello', fn:openBank });
-  if (p.k === 'i_caveau') { if (S.robbed.banca && S.day - S.robbed.banca < 4) A.push({ label:'Caveau (sorvegliato, riprova tra qualche giorno)', fn:() => toast('Dopo l\'ultima rapina hanno raddoppiato le guardie.') }); else A.push({ label:'Scassina il caveau', hold:6, crime:true, fn:() => { const g = Math.round(ri(2500, 7000) * (lad().rank >= 4 ? 1.4 : 1)); earn(g); ladXp(10); S.robbed.banca = S.day; S.st.crimes++; S.st.stolen += g; S.maf.resp += 3; addWanted(4, 'RAPINA IN BANCA! Allarme in tutto il paese!'); banner('Rapina in banca!', '+' + eur(g) + ' · scappa!'); } }); }
+  if (p.k === 'i_caveau') { if (S.robbed.banca && S.day - S.robbed.banca < 4) A.push({ label:'Caveau (sorvegliato, riprova tra qualche giorno)', fn:() => toast('Dopo l\'ultima rapina hanno raddoppiato le guardie.') }); else A.push({ label:'Scassina il caveau', hold:6 * holdK(), crime:true, fn:() => { setTimeout(afterHeist, 0); const g = heist(Math.round(ri(2500, 7000) * (lad().rank >= 4 ? 1.4 : 1))); earn(g); ladXp(10); S.robbed.banca = S.day; S.st.crimes++; S.st.stolen += g; S.maf.resp += 3; addWanted(4, 'RAPINA IN BANCA! Allarme in tutto il paese!'); banner('Rapina in banca!', '+' + eur(g) + ' · scappa!'); } }); }
   if (p.k === 'i_vestiti') A.push({ label:'Prova i vestiti', fn:openClothes });
   if (p.k === 'i_caserma') A.push({ label:'Parla con l\'ispettore', fn:openCaserma });
   if (p.k === 'i_biz' && IN_ && IN_.ref) A.push({ label:'Gestisci l\'attività', fn:() => openLot(IN_.ref, true) });
@@ -1905,7 +1908,7 @@ function poiActions(p) {
   if (p.k === 'lotto' && S.biz[p.lot.id] && p.lot.b.kind !== 'stand') { const own = S.biz[p.lot.id]; A.push(BIZ[own.k].casa ? { label:'Entra nella tua villa', fn:() => enterInt('villa', p.lot, p) } : { label:'Entra: ' + BIZ[own.k].n, fn:() => enterInt('biz', p.lot, p) }); }
   else if (p.k === 'lotto') A.push({ label:S.biz[p.lot.id] ? 'Gestisci ' + BIZ[S.biz[p.lot.id].k].n : 'Vendesi: ' + BIZ[p.lot.biz].n, fn:() => openLot(p.lot) });
   if (p.k === 'i_cassa' && IN_ && IN_.ref) { p = { b:IN_.ref }; if (S.robbed[p.b.id] && S.day - S.robbed[p.b.id] < 2) A.push({ label:p.b.name + ' (cassa vuota, ripassa tra qualche giorno)', fn:() => toast('Hanno messo l\'allarme nuovo. Meglio aspettare.') });
-    else A.push({ label:'Svaligia la cassa di ' + p.b.name, hold:3, crime:true, fn:() => { const g = Math.round(ri(90, 320) * (night ? 1.3 : 1)); earn(g); S.robbed[p.b.id] = S.day; S.st.crimes++; S.st.stolen += g; S.maf.resp += 1; ladXp(3); addWanted(Math.max(1, (night ? 1 : 2) - (lad().rank >= 4 ? 1 : 0)), 'L\'allarme è scattato!'); notify('💰 Rapina: ' + eur(g), 'y'); } }); }
+    else A.push({ label:'Svaligia la cassa di ' + p.b.name, hold:3 * holdK(), crime:true, fn:() => { setTimeout(afterHeist, 0); const g = heist(Math.round(ri(90, 320) * (night ? 1.3 : 1))); earn(g); S.robbed[p.b.id] = S.day; S.st.crimes++; S.st.stolen += g; S.maf.resp += 1; ladXp(3); addWanted(Math.max(1, (night ? 1 : 2) - (lad().rank >= 4 ? 1 : 0)), 'L\'allarme è scattato!'); notify('💰 Rapina: ' + eur(g), 'y'); } }); }
   return A;
 }
 /* cosa succede premendo Azione qui? */
@@ -1929,7 +1932,7 @@ function context() {
 function pickpocket(p) {
   const tx = P.x - p.x, tz = P.z - p.z, l = Math.hypot(tx, tz) || 1, front = (Math.sin(p.a) * tx + Math.cos(p.a) * tz) / l, behind = front < -.2 || p.talk > 0 && front < .3;
   p.robbed = true; S.st.crimes++;
-  if (rnd() < (behind ? .85 : .3) + (lad().rank >= 1 ? .08 : 0)) { const g = ri(5, 45) * (S.t > 20 * 60 ? 1.5 : 1) | 0; earn(g); ladXp(1); S.st.stolen += g; S.maf.resp += .5; toast('🤏 Portafoglio sfilato: +' + eur(g)); if (witness(P.x, P.z, 9, p)) addWanted(1, 'Un passante ti ha visto!'); }
+  if (rnd() < (behind ? .85 : .3) + (lad().rank >= 1 ? .08 : 0)) { const g = ri(5, 45) * (S.t > 20 * 60 ? 1.5 : 1) | 0; earn(g); ladXp(1); S.st.stolen += g; S.maf.resp += .5; toast('🤏 Portafoglio sfilato: +' + eur(g)); if (witness(P.x, P.z, 9, p) && !faceSaves()) addWanted(1, 'Un passante ti ha visto!'); }
   else { p.flee = 6; toast('😱 "AL LADRO!"'); addWanted(1, 'Il passante si è accorto di tutto!'); }
 }
 function sellStolen() { const v = P.veh, g = VT[v.type].val; P.veh = null; P.x = v.x + 3; P.z = v.z; delVeh(v); earn(g); ladXp(2); S.st.stolen += g; S.maf.resp += 1; notify('🔩 Tonino: "Non ho visto niente." +' + eur(g), 'y'); }
@@ -2239,7 +2242,7 @@ function ladXp(n) { const L = lad(); L.xp += n; const r = rankOf(R_LAD, L.xp); i
 function jewelAct(A, b) {
   if (lad().rank < 2) return A.push({ label:'Vetrine blindate: serve uno Scassinatore', fn:() => toast('Fai esperienza con colpi più piccoli: diventa Scassinatore (strada del ladro).') });
   if (S.robbed[b.id] && S.day - S.robbed[b.id] < 4) return A.push({ label:'Gioielleria (allarme nuovo, ripassa tra qualche giorno)', fn:() => toast('Dopo l\'ultimo colpo hanno messo le telecamere.') });
-  A.push({ label:'Svuota le vetrine della gioielleria', hold:5, crime:true, fn:() => { const g = ri(700, 1700); earn(g); S.robbed[b.id] = S.day; S.st.crimes++; S.st.stolen += g; ladXp(6); addWanted(lad().rank >= 4 ? 2 : 3, 'Scotland Yard: rapina in gioielleria!'); notify('💎 Gioielli per ' + eur(g), 'y'); } });
+  A.push({ label:'Svuota le vetrine della gioielleria', hold:5 * holdK(), crime:true, fn:() => { setTimeout(afterHeist, 0); const g = heist(ri(700, 1700)); earn(g); S.robbed[b.id] = S.day; S.st.crimes++; S.st.stolen += g; ladXp(6); addWanted(lad().rank >= 4 ? 2 : 3, 'Scotland Yard: rapina in gioielleria!'); notify('💎 Gioielli per ' + eur(g), 'y'); } });
 }
 
 /* ---------- imprenditore: le quote della Caruso Spirits ---------- */
@@ -2284,6 +2287,79 @@ function finaleCard() {
   h += G.map(g => { const ok = g.v.every(Boolean); return '<div class="it' + (ok ? ' done' : '') + '"><div class="h"><span>' + g.e + ' ' + g.n + '</span><span>' + (ok ? '✅ ' + g.fin : '') + '</span></div><div class="s">' + g.t + '.<br>' + g.p + '</div></div>'; }).join('') + '</div>';
   if (any && st >= 100) h += '<p><b>Sei pronto.</b> Il finale arriverà con un prossimo aggiornamento del gioco.</p>';
   return h;
+}
+
+/* ================= LA BANDA =================
+   Da Rapinatore (strada del ladro) o da Soldato (strada mafiosa) puoi reclutare fino a 4 complici,
+   uno per ruolo. Si pagano con una parte di ogni colpo. Se li paghi poco o finisci in galera
+   perdono fedeltà, e sotto una certa soglia possono venderti alla Polizia. */
+const GROLES = {
+  autista:{ e:'🚗', n:'Autista', d:'Ti aspetta col motore acceso: dopo un colpo a volte la Polizia ti perde subito.' },
+  tiratore:{ e:'🎯', n:'Tiratore', d:'Ti copre le spalle: a volte crea un diversivo e ti evita l\'arresto.' },
+  scasso:{ e:'🔓', n:'Scassinatore', d:'Casse, vetrine e caveau si aprono più in fretta e rendono di più.' },
+  faccia:{ e:'🎩', n:'Faccia pulita', d:'Parla con la gente: i testimoni ti denunciano meno spesso.' } };
+const GNAMES = [['Eddie', 'il Muto'], ['Vinnie', 'Mani d\'oro'], ['Ray', 'Pistone'], ['Lenny', 'il Gatto'], ['Kev', 'Due Marce'], ['Stella', 'la Rossa'], ['Dot', 'Occhio fino'], ['Ronnie', 'il Prete'], ['Nico', 'Sorriso'], ['Sal', 'Chiavistello'], ['Jimmy', 'Fumo'], ['Maggie', 'la Contessa'], ['Archie', 'Silenzio'], ['Bev', 'Tacco dodici']];
+function gang() { if (!S.gang) S.gang = { m:[], cand:null, greedy:false, n:0 }; return S.gang; }
+const gangOk = () => lad().rank >= 3 || S.maf.rank >= 1;
+const gm = r => gang().m.find(x => x.role === r);
+const gsk = r => { const x = gm(r); return x ? x.sk : 0; };
+function gangCut() { const G = gang(); return G.m.reduce((a, x) => a + x.cut, 0) * (G.greedy ? .5 : 1); }
+
+/* bottino di un colpo: bonus dello scassinatore, poi la parte della banda */
+function heist(g) {
+  const G = gang(); if (!G.m.length) return g;
+  g = Math.round(g * (1 + .12 * gsk('scasso'))); const cut = Math.round(g * gangCut() / 100);
+  for (const x of G.m) x.loy = clamp(x.loy + (G.greedy ? -5 : 2), 0, 100);
+  G.n++; notify('🦹 La banda prende ' + eur(cut) + (G.greedy ? ' (meno del pattuito: sono scontenti)' : '') + '.', G.greedy ? 'r' : 'b');
+  return g - cut;
+}
+const holdK = () => 1 - .15 * gsk('scasso');
+function afterHeist() {
+  const a = gm('autista'); if (a && S.wanted && rnd() < .22 * a.sk) { S.wanted = Math.max(0, S.wanted - 1); notify('🚗 ' + a.name + ' ti carica al volo e sgomma via: ' + (S.wanted ? 'una stella in meno.' : 'la Polizia ti ha perso.'), 'g'); }
+}
+const faceSaves = () => { const f = gm('faccia'); if (f && rnd() < .2 * f.sk) { toast('🎩 ' + f.name + ' distrae il testimone con due chiacchiere.'); return true; } return false; };
+function coverSaves() { const t = gm('tiratore'); if (!t || rnd() >= .12 * t.sk) return false;
+  S.wanted = 1; for (const c of COPS) if (c._g) dropRig(c); COPS.length = 0; notify('🎯 ' + t.name + ' “' + t.nick + '” fa scattare un allarme dall\'altra parte della strada: gli agenti corrono lì e tu sparisci.', 'g'); return true; }
+function gangArrested() { for (const x of gang().m) x.loy = clamp(x.loy - 6, 0, 100); }
+/* a fine giornata: chi è scontento può tradire */
+function gangNight() {
+  const G = gang(); let out = '';
+  for (const x of [...G.m]) { if (x.loy >= 30 || rnd() > .35) continue;
+    G.m.splice(G.m.indexOf(x), 1); S.fedina++; const lost = Math.round(S.cash * .2); S.cash -= lost;
+    out += '<div class="kr"><span>🐀 ' + esc(x.name) + ' “' + esc(x.nick) + '” ha parlato con la Polizia</span><b class="red">+1 precedente, −' + eur(lost) + '</b></div>'; }
+  return out;
+}
+
+/* ---------- reclutare ---------- */
+function gangCands() {
+  const G = gang(); if (G.cand && G.cand.day === S.day) return G.cand.list;
+  const used = new Set(G.m.map(x => x.name)), pool = GNAMES.filter(n => !used.has(n[0])).sort(() => rnd() - .5);
+  const list = Object.keys(GROLES).map((role, i) => { const sk = 1 + Math.floor(rnd() * 3), nm = pool[i % pool.length]; return { role, name:nm[0], nick:nm[1], sk, cut:4 + sk * 3, fee:sk * 200, loy:60 }; });
+  G.cand = { day:S.day, list }; return list;
+}
+function openRecruit(who) {
+  if (!gangOk()) return setTimeout(() => dlg('🦹 Complici', '<p>"Nessuno lavora con uno che non conosce. Fatti un nome."</p><p class="mute">La banda si sblocca da <b>Rapinatore</b> (strada del ladro) o da <b>Soldato</b> (strada mafiosa).</p>', [{ t:'Ok' }]), 50);
+  const G = gang(), C = gangCands().filter(c => !gm(c.role) && !G.m.some(x => x.name === c.name));
+  const stars = n => '★'.repeat(n) + '☆'.repeat(3 - n);
+  const html = '<p>' + (who === 'tano' ? 'Zio Tano: "Ti servono uomini? Conosco gente fidata. Più o meno."' : 'Tonino abbassa la voce: "Cerchi gente per un lavoro? Ne conosco un paio."') + '</p><p class="mute">Una persona per ruolo, al massimo 4. Paghi subito l\'ingaggio, poi ognuno si prende la sua parte di ogni colpo. I candidati cambiano ogni giorno.</p>' +
+    '<div class="list">' + C.map(c => '<div class="it"><div class="h"><span>' + GROLES[c.role].e + ' ' + esc(c.name) + ' “' + esc(c.nick) + '”</span><span>' + stars(c.sk) + '</span></div><div class="s">' + GROLES[c.role].n + ': ' + GROLES[c.role].d + '<br>Ingaggio ' + eur(c.fee) + ' · vuole il ' + c.cut + '% di ogni colpo</div></div>').join('') + '</div>' + (C.length ? '' : '<p>Per oggi non c\'è nessun altro. Torna domani.</p>');
+  setTimeout(() => dlg('🦹 Complici', html, [...C.map(c => ({ t:'Prendi ' + c.name + ' (' + eur(c.fee) + ')', c:'g', dis:S.cash + S.bank < c.fee, fn:() => { payAny(c.fee); G.m.push(Object.assign({}, c)); bumpMoney(); sfx('ok'); notify('🦹 ' + c.name + ' “' + c.nick + '” entra nella banda come ' + GROLES[c.role].n.toLowerCase() + '.', 'g'); } })), { t:'Chiudi' }]), 50);
+}
+
+/* ---------- pagina del telefono ---------- */
+function gangPhone() {
+  const G = gang(); let h = '<h2>🦹 La banda</h2>';
+  if (!gangOk() && !G.m.length) return h + '<p>Non hai ancora una banda. Si sblocca da <b>Rapinatore</b> (strada del ladro) o da <b>Soldato</b> (strada mafiosa).</p><p class="mute">Poi cerca complici da Tonino allo sfasciacarrozze o da Zio Tano.</p>';
+  h += '<p class="mute">Cerca complici da Tonino (sfasciacarrozze) o da Zio Tano. La loro parte si paga a ogni colpo: casse dei negozi, gioielleria, caveau.</p>';
+  h += '<div class="list">' + Object.keys(GROLES).map(r => { const x = gm(r), R_ = GROLES[r]; if (!x) return '<div class="it"><div class="h"><span>' + R_.e + ' ' + R_.n + '</span><span class="mute">posto libero</span></div><div class="s">' + R_.d + '</div></div>';
+    const mood = x.loy >= 70 ? '😀 fedele' : x.loy >= 45 ? '🙂 tranquillo' : x.loy >= 30 ? '😒 scontento' : '😠 può tradirti';
+    return '<div class="it"><div class="h"><span>' + R_.e + ' ' + esc(x.name) + ' “' + esc(x.nick) + '”</span><span>' + '★'.repeat(x.sk) + '</span></div><div class="s">' + R_.n + ' · ' + x.cut + '% a colpo · fedeltà ' + Math.round(x.loy) + ' ' + mood + '</div><div class="prog"><i style="width:' + x.loy + '%"></i></div><div class="btns"><button class="btn r small" data-fire="' + r + '">Mandalo via</button></div></div>'; }).join('') + '</div>';
+  if (G.m.length) h += '<div class="kr"><span>Parte della banda</span><b>' + Math.round(gangCut()) + '% di ogni colpo</b></div><div class="seg small" id="gPay"><button data-g="0" class="' + (G.greedy ? '' : 'on') + '">🤝 Paga il giusto</button><button data-g="1" class="' + (G.greedy ? 'on' : '') + '">💰 Paga la metà</button></div><p class="mute">Pagando la metà tieni di più, ma la fedeltà scende a ogni colpo. Sotto 30 qualcuno può venderti alla Polizia. Anche farti arrestare li rende nervosi.</p>';
+  return h;
+}
+function gangPhoneWire(c) {
+  c.querySelectorAll('[data-fire]').forEach(b => b.onclick = () => { const G = gang(), x = gm(b.dataset.fire); G.m.splice(G.m.indexOf(x), 1); for (const y of G.m) y.loy = clamp(y.loy - 3, 0, 100); toast(x.name + ' se ne va sbattendo la porta.'); phoneUI(); });
+  c.querySelectorAll('#gPay button').forEach(b => b.onclick = () => { gang().greedy = b.dataset.g === '1'; phoneUI(); });
 }
 
 /* ================= INTERFACCIA: HUD, avvisi, finestre, telefono, mappe, opzioni ================= */
@@ -2402,7 +2478,7 @@ function drawMap() {
 let phTab = 'home';
 function openPhone(tab) { if (PRO) { toast('Nel 1930 il telefono era attaccato al muro 😉'); return; } if (topScreen() && $('phone').hidden) return; if (tab) phTab = tab; $('phone').hidden = false; phoneUI(); }
 function phoneUI() {
-  const tabs = [['home', '💶 Soldi'], ['biz', '🏪 Attività'], ['car', '⭐ Carriere'], ['jobs', '🛠️ Lavori'], ['goals', '🏆 Obiettivi'], ['garage', '🚗 Mezzi'], ['nonno', '👴 Nonno']];
+  const tabs = [['home', '💶 Soldi'], ['biz', '🏪 Attività'], ['car', '⭐ Carriere'], ['jobs', '🛠️ Lavori'], ['goals', '🏆 Obiettivi'], ['garage', '🚗 Mezzi'], ['nonno', '👴 Nonno'], ['banda', '🦹 Banda']];
   let h = '<div class="tabs">' + tabs.map(([k, n]) => '<button data-t="' + k + '" class="' + (phTab === k ? 'on' : '') + '">' + n + '</button>').join('') + '<button data-t="x">✕</button></div>';
   if (phTab === 'home') {
     h += '<h2>📱 ' + esc(S.name || 'Il tuo telefono') + '</h2><div class="kr"><span>Contanti</span><b>' + eur(S.cash) + '</b></div><div class="kr"><span>In banca</span><b>' + eur(S.bank) + '</b></div><div class="kr"><span>Patrimonio totale</span><b>' + eur(worth(S)) + '</b></div>';
@@ -2427,13 +2503,15 @@ function phoneUI() {
     h += '<h2>🛠️ Lavori</h2><p class="mute">Tocca "Segna" per mettere la destinazione sulla mappa. Nelle tue attività con tavoli (bar, gelateria, piadineria, pizzeria, ristorante) puoi anche lavorare tu per far salire l\'incasso del giorno.</p><div class="list">' + J.map(([k, n, pay, hr]) => '<div class="it"><div class="h"><span>' + n + '</span><button class="btn w" data-wp="' + k + '">Segna</button></div><div class="s">' + pay + ' · ore ' + hr + '</div></div>').join('') + '</div>';
   } else if (phTab === 'goals') {
     h += '<h2>🏆 Obiettivi</h2><div class="list">' + GOALS.map(([id, t]) => '<div class="it' + (S.goals[id] ? ' done' : '') + '"><div class="h"><span>' + t + '</span><span>' + (S.goals[id] ? '✅' : '') + '</span></div></div>').join('') + '</div>';
+  } else if (phTab === 'banda') {
+    h += gangPhone();
   } else if (phTab === 'nonno') {
     h += nonnoPhone();
   } else if (phTab === 'garage') {
     h += '<h2>🚗 I tuoi mezzi</h2>' + (S.vehs.length ? '' : '<p>Non hai mezzi. L\'autosalone è a est del paese (🚗 sulla mappa). Oppure… ne "prendi in prestito" uno 🕶️.</p>');
     h += '<div class="list">' + S.vehs.map((t, i) => '<div class="it"><div class="h"><span>' + VT[t].e + ' ' + VT[t].n + '</span><button class="btn g" data-call="' + i + '">Chiamalo qui</button></div></div>').join('') + '</div>';
   }
-  const c = $('phC'); c.innerHTML = h;
+  const c = $('phC'); c.innerHTML = h; if (phTab === 'banda') gangPhoneWire(c);
   c.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { if (b.dataset.t === 'x') { $('phone').hidden = true; return; } phTab = b.dataset.t; phoneUI(); });
   c.querySelectorAll('[data-wp]').forEach(b => b.onclick = () => { const p = W.pois.find(q => q.k === b.dataset.wp); S.wp = { x:p.x, z:p.z }; $('phone').hidden = true; toast('Destinazione segnata (pallino blu).'); });
   c.querySelectorAll('[data-call]').forEach(b => b.onclick = () => callVeh(+b.dataset.call));
@@ -2497,6 +2575,7 @@ function openTano() {
   const r = S.maf.rank, busy = S.maf.next && nowAbs() < S.maf.next;
   dlg('🕶️ Zio Tano', '<p>"' + (r ? 'Eccoti, ' + R_MAF[r][0].toLowerCase() + '.' : 'Ho sentito parlare di te. Qui si lavora per la famiglia.') + ' Ho delle cose da fare."</p>' + (busy ? '<p><b>"Per adesso niente. Torna verso le ' + hhmm(S.maf.next % 1440) + '."</b></p>' : '') + '<p class="mute">Rispetto: ' + Math.floor(S.maf.resp) + ' · Grado: ' + R_MAF[r][0] + (S.pizzoDue ? ' · Devi ancora ' + eur(S.pizzoDue) + ' di pizzo per le tue attività' : '') + '</p>', [
     ...((S.maf.rank >= 2 || dan().ph) && !dan().clues.trad && !dan().res ? [{ t:'👤 Conosci un certo Daniel?', c:'g', fn:tanoClue }] : []),
+    ...(gangOk() ? [{ t:'🦹 Mi servono uomini', c:'b', fn:() => openRecruit('tano') }] : []),
     { t:'💰 Riscuoti il pizzo da 3 negozi', c:'b', dis:busy, fn:() => { quitJob(); const shops = W.pois.filter(p => p.k === 'cassa').map(p => p.b).sort(() => rnd() - .5).slice(0, 3); JOB = { k:'pizzo', left:shops, got:0 }; } },
     { t:'📦 Consegna un pacco (tempo limitato)', c:'b', dis:busy, fn:() => { quitJob(); const dests = [{ x:-232, z:30 }, { x:290, z:90 }, { x:-60, z:290 }, { x:80, z:300 }, { x:-280, z:-140 }, { x:200, z:-140 }]; const d = pick(dests), D = dist(P.x, P.z, d.x, d.z); JOB = { k:'pacco', dest:d, dl:simT + D / 9 + 30 }; notify('📦 Porta il pacco a destinazione prima che scada il tempo. Ti serve un mezzo.', 'b'); } },
     { t:'🚗 Ruba un\'auto su commissione', c:'b', dis:busy, fn:() => { quitJob(); const pk = W.parks.filter(p => !p.conc && dist(p.x, p.z, P.x, P.z) > 60 && !VEHS.some(v => dist(v.x, v.z, p.x, p.z) < 3)); const p = pick(pk); const v = addVeh(pick(['suv', 'berlina', 'sportiva']), p.x, p.z, p.a, 'park', { col:0x111111, target:true }); JOB = { k:'auto', v }; notify('🚗 Una ' + VT[v.type].n + ' nera è parcheggiata in paese. Portala allo sfasciacarrozze di Tonino.', 'b'); } },
@@ -2534,7 +2613,7 @@ function openConc() {
   dlg('🚗 Autosalone East End', '<p>"Tutto garantito. Più o meno."</p><div class="list">' + SHOPV.map(t => '<div class="it"><div class="h"><span>' + VT[t].e + ' ' + VT[t].n + '</span><span>' + eur(VT[t].p) + '</span></div><div class="s">Velocità ' + Math.round(VT[t].v * 3.6) + ' km/h' + (S.vehs.includes(t) ? ' · ce l\'hai già' : '') + '</div><div class="btns"><button class="btn g" data-buy="' + t + '"' + (S.cash + S.bank < VT[t].p || S.vehs.includes(t) ? ' disabled' : '') + '>Compra</button></div></div>').join('') + '</div>', [{ t:'Esci' }]);
   $('dlgC').querySelectorAll('[data-buy]').forEach(b => b.onclick = () => { const t = b.dataset.buy; if (!payAny(VT[t].p)) return; S.vehs.push(t); closeDlg(); callVeh(S.vehs.length - 1); sfx('win'); banner('Nuovo mezzo!', VT[t].e + ' ' + VT[t].n); });
 }
-function openSfascia() { dlg('🔩 Sfasciacarrozze Tonino', '<p>"Portami un\'auto e non ti faccio domande. Pago in contanti."</p><p class="mute">Arriva qui guidando un\'auto rubata e premi Azione.</p>', [{ t:'Ok' }]); }
+function openSfascia() { dlg('🔩 Sfasciacarrozze Tonino', '<p>"Portami un\'auto e non ti faccio domande. Pago in contanti."</p><p class="mute">Arriva qui guidando un\'auto rubata e premi Azione.</p>', [{ t:'🦹 Cerchi complici?', c:'b', fn:() => openRecruit('tonino') }, { t:'Ok' }]); }
 
 /* ================= PROLOGO: LONDRA, 1930 =================
    Si gioca con Warren Blackwood da giovane. Tre missioni:
@@ -2998,7 +3077,7 @@ requestAnimationFrame(frame);
 boot();
 
 /* gancio per i test automatici */
-window.__dz = { get S() { return S; }, ladXp, openQuote, pathGoals, openCarusoMan, jobAct, finaleCard, get DN() { return DN; }, danStart, interrogate, frankieDaniel, haleClue, tanoClue, danGrab, get NC() { return NC; }, stima, nonnoOut, talkNonno, startMemory, openFrankie, get HOLD() { return HOLD; }, get PRO() { return PRO; }, startPrologue, endPrologue, proMission, FOES, CMB, playerFire, toggleDuck, GUNFIX, HATFIX, FX, addVeh, get cars() { return !!CARD; }, get CY() { return CY; }, P, W, VEHS, PEDS, COPS, get JOB() { return JOB; }, set JOB(j) { JOB = j; }, startGame, fresh, update, context, actDown, toggleVeh, endDay, skipToMorning, doAudit, addWanted, arrest, openLot, openPhone, enterInt, exitInt, gratta, openMap, openTano, openFab, jobAct, jobTarget, press, get R() { return R; }, get models() { return modelsReady; }, get people() { return !!UBC.Male; }, tp:(x, z) => { P.x = x; P.z = z; }, IN, keys };
+window.__dz = { get S() { return S; }, openRecruit, heist, gangNight, coverSaves, gangPhone, phoneUI, arrest, ladXp, openQuote, pathGoals, openCarusoMan, jobAct, finaleCard, get DN() { return DN; }, danStart, interrogate, frankieDaniel, haleClue, tanoClue, danGrab, get NC() { return NC; }, stima, nonnoOut, talkNonno, startMemory, openFrankie, get HOLD() { return HOLD; }, get PRO() { return PRO; }, startPrologue, endPrologue, proMission, FOES, CMB, playerFire, toggleDuck, GUNFIX, HATFIX, FX, addVeh, get cars() { return !!CARD; }, get CY() { return CY; }, P, W, VEHS, PEDS, COPS, get JOB() { return JOB; }, set JOB(j) { JOB = j; }, startGame, fresh, update, context, actDown, toggleVeh, endDay, skipToMorning, doAudit, addWanted, arrest, openLot, openPhone, enterInt, exitInt, gratta, openMap, openTano, openFab, jobAct, jobTarget, press, get R() { return R; }, get models() { return modelsReady; }, get people() { return !!UBC.Male; }, tp:(x, z) => { P.x = x; P.z = z; }, IN, keys };
 
 })();
 </script>

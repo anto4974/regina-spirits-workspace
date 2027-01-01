@@ -196,6 +196,8 @@ function horn() { sfx('horn'); const x = P.veh ? P.veh.x : P.x, z = P.veh ? P.ve
 /* ---------- arresto ---------- */
 function arrest() {
   if (!S.wanted && !COPS.length) return;
+  if (coverSaves()) return;
+  gangArrested();
   const lost = Math.round(S.cash * .3); S.cash -= lost; S.fedina++; S.st.arrests++; S.wanted = 0; JOB = null; HOLD = null;
   if (P.veh) { const v = P.veh; P.veh = null; if (!v.own) delVeh(v); else { v.mode = 'idle'; v.spd = 0; } }
   for (const c of COPS) if (c._g) dropRig(c); COPS.length = 0; for (const v of [...VEHS]) if (v.mode === 'cop') delVeh(v);

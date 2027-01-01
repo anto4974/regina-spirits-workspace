@@ -114,7 +114,7 @@ function drawMap() {
 let phTab = 'home';
 function openPhone(tab) { if (PRO) { toast('Nel 1930 il telefono era attaccato al muro 😉'); return; } if (topScreen() && $('phone').hidden) return; if (tab) phTab = tab; $('phone').hidden = false; phoneUI(); }
 function phoneUI() {
-  const tabs = [['home', '💶 Soldi'], ['biz', '🏪 Attività'], ['car', '⭐ Carriere'], ['jobs', '🛠️ Lavori'], ['goals', '🏆 Obiettivi'], ['garage', '🚗 Mezzi'], ['nonno', '👴 Nonno']];
+  const tabs = [['home', '💶 Soldi'], ['biz', '🏪 Attività'], ['car', '⭐ Carriere'], ['jobs', '🛠️ Lavori'], ['goals', '🏆 Obiettivi'], ['garage', '🚗 Mezzi'], ['nonno', '👴 Nonno'], ['banda', '🦹 Banda']];
   let h = '<div class="tabs">' + tabs.map(([k, n]) => '<button data-t="' + k + '" class="' + (phTab === k ? 'on' : '') + '">' + n + '</button>').join('') + '<button data-t="x">✕</button></div>';
   if (phTab === 'home') {
     h += '<h2>📱 ' + esc(S.name || 'Il tuo telefono') + '</h2><div class="kr"><span>Contanti</span><b>' + eur(S.cash) + '</b></div><div class="kr"><span>In banca</span><b>' + eur(S.bank) + '</b></div><div class="kr"><span>Patrimonio totale</span><b>' + eur(worth(S)) + '</b></div>';
@@ -139,13 +139,15 @@ function phoneUI() {
     h += '<h2>🛠️ Lavori</h2><p class="mute">Tocca "Segna" per mettere la destinazione sulla mappa. Nelle tue attività con tavoli (bar, gelateria, piadineria, pizzeria, ristorante) puoi anche lavorare tu per far salire l\'incasso del giorno.</p><div class="list">' + J.map(([k, n, pay, hr]) => '<div class="it"><div class="h"><span>' + n + '</span><button class="btn w" data-wp="' + k + '">Segna</button></div><div class="s">' + pay + ' · ore ' + hr + '</div></div>').join('') + '</div>';
   } else if (phTab === 'goals') {
     h += '<h2>🏆 Obiettivi</h2><div class="list">' + GOALS.map(([id, t]) => '<div class="it' + (S.goals[id] ? ' done' : '') + '"><div class="h"><span>' + t + '</span><span>' + (S.goals[id] ? '✅' : '') + '</span></div></div>').join('') + '</div>';
+  } else if (phTab === 'banda') {
+    h += gangPhone();
   } else if (phTab === 'nonno') {
     h += nonnoPhone();
   } else if (phTab === 'garage') {
     h += '<h2>🚗 I tuoi mezzi</h2>' + (S.vehs.length ? '' : '<p>Non hai mezzi. L\'autosalone è a est del paese (🚗 sulla mappa). Oppure… ne "prendi in prestito" uno 🕶️.</p>');
     h += '<div class="list">' + S.vehs.map((t, i) => '<div class="it"><div class="h"><span>' + VT[t].e + ' ' + VT[t].n + '</span><button class="btn g" data-call="' + i + '">Chiamalo qui</button></div></div>').join('') + '</div>';
   }
-  const c = $('phC'); c.innerHTML = h;
+  const c = $('phC'); c.innerHTML = h; if (phTab === 'banda') gangPhoneWire(c);
   c.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { if (b.dataset.t === 'x') { $('phone').hidden = true; return; } phTab = b.dataset.t; phoneUI(); });
   c.querySelectorAll('[data-wp]').forEach(b => b.onclick = () => { const p = W.pois.find(q => q.k === b.dataset.wp); S.wp = { x:p.x, z:p.z }; $('phone').hidden = true; toast('Destinazione segnata (pallino blu).'); });
   c.querySelectorAll('[data-call]').forEach(b => b.onclick = () => callVeh(+b.dataset.call));
@@ -209,6 +211,7 @@ function openTano() {
   const r = S.maf.rank, busy = S.maf.next && nowAbs() < S.maf.next;
   dlg('🕶️ Zio Tano', '<p>"' + (r ? 'Eccoti, ' + R_MAF[r][0].toLowerCase() + '.' : 'Ho sentito parlare di te. Qui si lavora per la famiglia.') + ' Ho delle cose da fare."</p>' + (busy ? '<p><b>"Per adesso niente. Torna verso le ' + hhmm(S.maf.next % 1440) + '."</b></p>' : '') + '<p class="mute">Rispetto: ' + Math.floor(S.maf.resp) + ' · Grado: ' + R_MAF[r][0] + (S.pizzoDue ? ' · Devi ancora ' + eur(S.pizzoDue) + ' di pizzo per le tue attività' : '') + '</p>', [
     ...((S.maf.rank >= 2 || dan().ph) && !dan().clues.trad && !dan().res ? [{ t:'👤 Conosci un certo Daniel?', c:'g', fn:tanoClue }] : []),
+    ...(gangOk() ? [{ t:'🦹 Mi servono uomini', c:'b', fn:() => openRecruit('tano') }] : []),
     { t:'💰 Riscuoti il pizzo da 3 negozi', c:'b', dis:busy, fn:() => { quitJob(); const shops = W.pois.filter(p => p.k === 'cassa').map(p => p.b).sort(() => rnd() - .5).slice(0, 3); JOB = { k:'pizzo', left:shops, got:0 }; } },
     { t:'📦 Consegna un pacco (tempo limitato)', c:'b', dis:busy, fn:() => { quitJob(); const dests = [{ x:-232, z:30 }, { x:290, z:90 }, { x:-60, z:290 }, { x:80, z:300 }, { x:-280, z:-140 }, { x:200, z:-140 }]; const d = pick(dests), D = dist(P.x, P.z, d.x, d.z); JOB = { k:'pacco', dest:d, dl:simT + D / 9 + 30 }; notify('📦 Porta il pacco a destinazione prima che scada il tempo. Ti serve un mezzo.', 'b'); } },
     { t:'🚗 Ruba un\'auto su commissione', c:'b', dis:busy, fn:() => { quitJob(); const pk = W.parks.filter(p => !p.conc && dist(p.x, p.z, P.x, P.z) > 60 && !VEHS.some(v => dist(v.x, v.z, p.x, p.z) < 3)); const p = pick(pk); const v = addVeh(pick(['suv', 'berlina', 'sportiva']), p.x, p.z, p.a, 'park', { col:0x111111, target:true }); JOB = { k:'auto', v }; notify('🚗 Una ' + VT[v.type].n + ' nera è parcheggiata in paese. Portala allo sfasciacarrozze di Tonino.', 'b'); } },
@@ -246,4 +249,4 @@ function openConc() {
   dlg('🚗 Autosalone East End', '<p>"Tutto garantito. Più o meno."</p><div class="list">' + SHOPV.map(t => '<div class="it"><div class="h"><span>' + VT[t].e + ' ' + VT[t].n + '</span><span>' + eur(VT[t].p) + '</span></div><div class="s">Velocità ' + Math.round(VT[t].v * 3.6) + ' km/h' + (S.vehs.includes(t) ? ' · ce l\'hai già' : '') + '</div><div class="btns"><button class="btn g" data-buy="' + t + '"' + (S.cash + S.bank < VT[t].p || S.vehs.includes(t) ? ' disabled' : '') + '>Compra</button></div></div>').join('') + '</div>', [{ t:'Esci' }]);
   $('dlgC').querySelectorAll('[data-buy]').forEach(b => b.onclick = () => { const t = b.dataset.buy; if (!payAny(VT[t].p)) return; S.vehs.push(t); closeDlg(); callVeh(S.vehs.length - 1); sfx('win'); banner('Nuovo mezzo!', VT[t].e + ' ' + VT[t].n); });
 }
-function openSfascia() { dlg('🔩 Sfasciacarrozze Tonino', '<p>"Portami un\'auto e non ti faccio domande. Pago in contanti."</p><p class="mute">Arriva qui guidando un\'auto rubata e premi Azione.</p>', [{ t:'Ok' }]); }
+function openSfascia() { dlg('🔩 Sfasciacarrozze Tonino', '<p>"Portami un\'auto e non ti faccio domande. Pago in contanti."</p><p class="mute">Arriva qui guidando un\'auto rubata e premi Azione.</p>', [{ t:'🦹 Cerchi complici?', c:'b', fn:() => openRecruit('tonino') }, { t:'Ok' }]); }

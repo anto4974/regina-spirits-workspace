@@ -13,7 +13,7 @@ function ladXp(n) { const L = lad(); L.xp += n; const r = rankOf(R_LAD, L.xp); i
 function jewelAct(A, b) {
   if (lad().rank < 2) return A.push({ label:'Vetrine blindate: serve uno Scassinatore', fn:() => toast('Fai esperienza con colpi più piccoli: diventa Scassinatore (strada del ladro).') });
   if (S.robbed[b.id] && S.day - S.robbed[b.id] < 4) return A.push({ label:'Gioielleria (allarme nuovo, ripassa tra qualche giorno)', fn:() => toast('Dopo l\'ultimo colpo hanno messo le telecamere.') });
-  A.push({ label:'Svuota le vetrine della gioielleria', hold:5, crime:true, fn:() => { const g = ri(700, 1700); earn(g); S.robbed[b.id] = S.day; S.st.crimes++; S.st.stolen += g; ladXp(6); addWanted(lad().rank >= 4 ? 2 : 3, 'Scotland Yard: rapina in gioielleria!'); notify('💎 Gioielli per ' + eur(g), 'y'); } });
+  A.push({ label:'Svuota le vetrine della gioielleria', hold:5 * holdK(), crime:true, fn:() => { setTimeout(afterHeist, 0); const g = heist(ri(700, 1700)); earn(g); S.robbed[b.id] = S.day; S.st.crimes++; S.st.stolen += g; ladXp(6); addWanted(lad().rank >= 4 ? 2 : 3, 'Scotland Yard: rapina in gioielleria!'); notify('💎 Gioielli per ' + eur(g), 'y'); } });
 }
 
 /* ---------- imprenditore: le quote della Caruso Spirits ---------- */
