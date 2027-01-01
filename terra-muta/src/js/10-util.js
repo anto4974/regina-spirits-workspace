@@ -11,6 +11,6 @@ const srnd = () => { SEED = (SEED * 1664525 + 1013904223) >>> 0; return SEED / 4
 const sri = (a, b) => a + Math.floor(srnd() * (b - a + 1));
 const spick = a => a[Math.floor(srnd() * a.length)];
 function angDiff(a, b) { let d = b - a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; }
-function eur(n) { n = Math.round(n); return (n < 0 ? '-' : '') + '€ ' + Math.abs(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+function eur(n) { n = Math.round(n); return (n < 0 ? '-' : '') + '£ ' + Math.abs(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
 function hhmm(m) { m = ((Math.floor(m) % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); }
 function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' })[c]); }

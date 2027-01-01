@@ -8,7 +8,7 @@ $('ngBack').onclick = titleUI;
 let ngLook = 'lis', ngPath = 'op';
 document.querySelectorAll('.who button').forEach(b => b.onclick = () => { ngLook = b.dataset.w; document.querySelectorAll('.who button').forEach(q => q.classList.toggle('on', q === b)); });
 document.querySelectorAll('#ngPath button').forEach(b => b.onclick = () => { ngPath = b.dataset.p; document.querySelectorAll('#ngPath button').forEach(q => q.classList.toggle('on', q === b)); });
-$('ngGo').onclick = () => { if (load() && !confirm('Cominciare da capo? La partita salvata verrà sovrascritta.')) return; startGame(fresh(ngLook, ngPath), true); };
+$('ngGo').onclick = () => { if (load() && !confirm('Cominciare da capo? La partita salvata verrà sovrascritta.')) return; const st = fresh(ngLook, ngPath); st.name = ($('ngName').value || '').trim().slice(0, 16); startGame(st, true); };
 
 function startGame(s, isNew) {
   S = s; for (const k of ['goals', 'robbed', 'st', 'audits']) if (!S[k]) S[k] = k === 'audits' ? [] : {};
@@ -23,7 +23,9 @@ function startGame(s, isNew) {
   if (isNew) {
     const p = S.path, tgt = p === 'op' ? W.pois.find(q => q.k === 'fabbrica') : p === 'imp' ? W.pois.find(q => q.k === 'lotto') : W.pois.find(q => q.k === 'bar');
     S.wp = { x:tgt.x, z:tgt.z };
-    dlg('👴 Il nonno', '<p>"Allora, nipote. Io non ti posso mantenere per sempre, ma <b>50 euro al giorno</b> te li lascio sul tavolo ogni notte. Il resto lo devi trovare tu."</p><p>"Al Bar Sport cercano camerieri, alla fabbrica di conserve prendono operai, in posta servono corrieri e in cascina si raccolgono pomodori. Oppure… vabbè, so che tu hai sempre avuto la testa per gli affari."</p><p class="mute">Ti ho segnato una destinazione sulla mappa (pallino blu). Muoviti con ' + (dev === 'touch' ? 'il joystick a sinistra' : dev === 'pad' ? 'la levetta sinistra' : 'WASD o le frecce') + ', interagisci con <b>Azione</b>.</p>', [{ t:'Grazie nonno!', c:'g' }]);
+    const nm = S.name ? esc(S.name) : 'nipote';
+    dlg('📅 Londra, 1985', '<p>Cinquantacinque anni fa tuo nonno, <b>Warren Blackwood</b>, era il re del whisky nel porto di Londra. Poi la famiglia Caruso gli ha portato via tutto.</p><p>Oggi Warren ha 80 anni e vive in un appartamento nell\'East End. Tu hai vent\'anni, dormi sul suo divano e in tasca non hai niente.</p>', [{ t:'Avanti', c:'g', fn:() => setTimeout(() =>
+    dlg('👴 Nonno Warren', '<p>"Sveglia, ' + nm + '. Io non ti posso mantenere per sempre, ma <b>50 sterline</b> te le lascio sul tavolo ogni mattina. Il resto lo devi trovare tu."</p><p>"Al pub The Old Anchor cercano camerieri, al porto prendono scaricatori, all\'ufficio postale servono corrieri e agli orti di Hackney si raccolgono verdure. Basta che sia onesto. Io onesto non lo sono stato abbastanza."</p><p class="mute">Ti ho segnato una destinazione sulla mappa (pallino blu). Muoviti con ' + (dev === 'touch' ? 'il joystick a sinistra' : dev === 'pad' ? 'la levetta sinistra' : 'WASD o le frecce') + ', interagisci con <b>Azione</b>. A Londra si guida a <b>sinistra</b>!</p>', [{ t:'Grazie nonno!', c:'g' }]), 250) }]);
   } else notify('Bentornato! Giorno ' + S.day + ', ' + hhmm(S.t) + '.', 'g');
 }
 

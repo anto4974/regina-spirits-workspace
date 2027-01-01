@@ -1,4 +1,4 @@
-/* ================= SIMULAZIONE: giocatore, mezzi, traffico, passanti, Carabinieri ================= */
+/* ================= SIMULAZIONE: giocatore, mezzi, traffico, passanti, Polizia ================= */
 const P = { x:0, z:0, a:0, spd:0, key:'lis', veh:null, doing:null };
 const VEHS = [], PEDS = [], COPS = [];
 let playing = false, JOB = null, HOLD = null, vid = 0, lostT = 0, sirenT = 0, goalT = 0, saveT = 0, simT = 0;
@@ -35,7 +35,7 @@ function driveP(v, dt) {
   moveVeh(v, dt);
 }
 /* traffico: segue le strade da incrocio a incrocio, frena se c'è qualcuno davanti */
-function lanePt(v) { const A = W.nodes[v.from], B = W.nodes[v.to], L = dist(A.x, A.z, B.x, B.z), dx = (B.x - A.x) / L, dz = (B.z - A.z) / L, t = Math.min(v.t, L); return [A.x + dx * t - dz * 2, A.z + dz * t + dx * 2, L]; }
+function lanePt(v) { const A = W.nodes[v.from], B = W.nodes[v.to], L = dist(A.x, A.z, B.x, B.z), dx = (B.x - A.x) / L, dz = (B.z - A.z) / L, t = Math.min(v.t, L); return [A.x + dx * t + dz * 2, A.z + dz * t - dx * 2, L]; }
 function nextEdge(v) { const B = W.nodes[v.to], opts = B.e.filter(n => n !== v.from); const n = opts.length ? pick(opts) : v.from; v.from = v.to; v.to = n; v.t = 0; }
 function aiCar(v, dt) {
   const d = VT[v.type];
@@ -89,7 +89,7 @@ function updVehs(dt) {
 }
 function spawnTraffic(px, pz, police) {
   for (let k = 0; k < 6; k++) { const e = pick(W.edges), A = W.nodes[e.a], B = W.nodes[e.b], mx = (A.x + B.x) / 2, mz = (A.z + B.z) / 2, D = dist(mx, mz, px, pz);
-    if (D < 70 || D > 170) continue; const fw = rnd() < .5, v = addVeh(police ? 'cc' : pick(TRAFFIC), mx, mz, 0, 'ai', { from:fw ? e.a : e.b, to:fw ? e.b : e.a, t:dist(A.x, A.z, B.x, B.z) / 2, pol:police ? 1 : 0, col:police ? null : pick([0xffc53d, 0x4fb3ff, 0xff5d5d, 0xeef3f8, 0x3b4150, 0x4cd27a, 0xa77bff, 0xff8a3d]) });
+    if (D < 70 || D > 170) continue; const fw = rnd() < .5, ty = police ? 'cc' : pick(TRAFFIC), v = addVeh(ty, mx, mz, 0, 'ai', { from:fw ? e.a : e.b, to:fw ? e.b : e.a, t:dist(A.x, A.z, B.x, B.z) / 2, pol:police ? 1 : 0, col:police || ty === 'taxi' || ty === 'bus' ? null : pick([0xffc53d, 0x4fb3ff, 0xff5d5d, 0xeef3f8, 0x3b4150, 0x4cd27a, 0xa77bff, 0xff8a3d]) });
     const [x, z] = lanePt(v); v.x = x; v.z = z; const N2 = W.nodes[v.to], N1 = W.nodes[v.from]; v.a = Math.atan2(N2.x - N1.x, N2.z - N1.z); v.spd = 6; if (VT[v.type].kind === 'auto' || VT[v.type].kind === 'van' || VT[v.type].kind === 'suv' || VT[v.type].kind === 'sport' || VT[v.type].kind === 'ape') v.driver = true; else v.driver = true; return v; }
 }
 function snapToRoad(v) { let best = null, bd = 1e9; for (const e of W.edges) { const A = W.nodes[e.a], B = W.nodes[e.b], L = dist(A.x, A.z, B.x, B.z), t = clamp(((v.x - A.x) * (B.x - A.x) + (v.z - A.z) * (B.z - A.z)) / (L * L), 0, 1), x = lerp(A.x, B.x, t), z = lerp(A.z, B.z, t), d = dist(x, z, v.x, v.z); if (d < bd) { bd = d; best = { e, t:t * L }; } }
@@ -125,7 +125,7 @@ function updPeds(dt) {
   }
 }
 
-/* ---------- Carabinieri ---------- */
+/* ---------- Polizia ---------- */
 function witness(x, z, r, skip) {
   for (const p of PEDS) { if (p === skip || p.fall > 0) continue; const d = dist(p.x, p.z, x, z); if (d < r && d > .3) { const look = Math.sin(p.a) * (x - p.x) + Math.cos(p.a) * (z - p.z); if ((look > -.2 * d || d < 4) && clearLine(p.x, p.z, x, z)) return p; } }
   for (const v of VEHS) if (v.pol && dist(v.x, v.z, x, z) < r * 2 && clearLine(v.x, v.z, x, z)) return v;
@@ -199,5 +199,5 @@ function arrest() {
   leaveInt(); const b = W.caserma; P.x = b.door.x; P.z = b.door.z + 1.5;
   const rep = skipToMorning(8 * 60);
   sfx('bad');
-  dlg('🚔 Arrestato!', '<p>I Carabinieri ti hanno preso. Notte in caserma.</p><p>Hai perso <b class="red">' + eur(lost) + '</b> in contanti (multa e spese). Ora hai <b>' + S.fedina + '</b> ' + (S.fedina === 1 ? 'precedente' : 'precedenti') + ' sulla fedina penale.</p>' + (S.fedina >= 1 && S.op.rank >= 1 ? '<p class="mute">Con la fedina sporca in fabbrica non ti promuovono oltre Operaio specializzato. Un avvocato (in caserma) può sistemarla.</p>' : '') + rep, [{ t:'Ok', c:'g' }]);
+  dlg('🚔 Arrestato!', '<p>La Polizia ti ha preso. Notte in cella.</p><p>Hai perso <b class="red">' + eur(lost) + '</b> in contanti (multa e spese). Ora hai <b>' + S.fedina + '</b> ' + (S.fedina === 1 ? 'precedente' : 'precedenti') + ' sulla fedina penale.</p>' + (S.fedina >= 1 && S.op.rank >= 1 ? '<p class="mute">Con la fedina sporca al porto non ti promuovono oltre Gruista. Un avvocato (alla stazione di polizia) può sistemarla.</p>' : '') + rep, [{ t:'Ok', c:'g' }]);
 }

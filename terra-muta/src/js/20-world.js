@@ -1,5 +1,5 @@
-/* ================= IL MONDO: un paese della Bassa sul Po, la campagna, la zona industriale e la città =================
-   Coordinate in metri: x verso est, z verso sud. Il Po scorre a nord (z < -172). */
+/* ================= IL MONDO: Londra, 1985. East End, i docks sul Tamigi, gli orti di Hackney e la City =================
+   Coordinate in metri: x verso est, z verso sud. Il Tamigi scorre a nord (z < -172). */
 const W = { nodes:[], edges:[], roads:[], blds:[], pois:[], trees:[], fields:[], lamps:[], lots:[], loops:[], corners:[], parks:[], tables:[], plants:[], stations:[], props:[] };
 const WMIN = -320, WMAX = 320, ZMIN = -200, ZMAX = 320;
 const NODE = {};
@@ -8,9 +8,9 @@ function road(a, b, w) { const A = W.nodes[a], B = W.nodes[b]; W.edges.push({ a,
   W.roads.push({ x0:Math.min(A.x, B.x) - w / 2, x1:Math.max(A.x, B.x) + w / 2, z0:Math.min(A.z, B.z) - w / 2, z1:Math.max(A.z, B.z) + w / 2, w }); }
 function chain(pts, w) { for (let i = 1; i < pts.length; i++) road(N(pts[i - 1][0], pts[i - 1][1]), N(pts[i][0], pts[i][1]), w); }
 
-/* colori dei muri della Bassa: ocra, rosa, giallo, mattone, bianco sporco */
-const WALLC = [0xe8b86b, 0xf0c98a, 0xe79b7a, 0xf2d8a7, 0xd98c5f, 0xf4e3c1, 0xe7a96b, 0xc97b5a, 0xf0d0b0, 0xe6c27a];
-const ROOFC = [0xb5532f, 0xc2603a, 0xa84a2a, 0xb85d3d];
+/* mattoni di Londra: rosso scuro, marrone, giallo "London stock", qualche facciata a stucco bianco */
+const WALLC = [0x9a4a34, 0xa85a3e, 0x8c3f2e, 0xb5694a, 0x7e3b2c, 0xc9a27a, 0xb8956a, 0xa36b4f, 0xd9d2c3, 0x93503a];
+const ROOFC = [0x4a4f58, 0x565c66, 0x3f444c, 0x5e5a58];
 
 /* un edificio: rettangolo con altezza, colore, tetto, porta sul lato strada */
 function addBld(x, z, w, d, h, o) {
@@ -40,7 +40,7 @@ function fillBlock(x0, x1, z0, z1, opt) {
 function cityBlock(x0, x1, z0, z1) {
   const ix0 = x0 + 8, ix1 = x1 - 8, iz0 = z0 + 8, iz1 = z1 - 8, cw = (ix1 - ix0) / 2, cd = (iz1 - iz0) / 2;
   for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { const w = cw - 3, d = cd - 3, h = 14 + sri(0, 6) * 3;
-    addBld(ix0 + cw * i + cw / 2, iz0 + cd * j + cd / 2, w, d, h, { face:j ? 's' : 'n', city:true, roof:'flat', col:spick([0xd8cfc0, 0xc9b79c, 0xe2d6c2, 0xb8c4cc, 0xd6a989, 0xcbbfa8]) }); }
+    addBld(ix0 + cw * i + cw / 2, iz0 + cd * j + cd / 2, w, d, h, { face:j ? 's' : 'n', city:true, roof:'flat', col:spick([0xd8d2c4, 0xc9c1b0, 0xe2dccd, 0xa9b2b8, 0x9a5a44, 0xbfb6a4, 0x8e4a38]) }); }
 }
 
 function genWorld() {
@@ -51,14 +51,14 @@ function genWorld() {
     if (i + 1 < XS.length) road(N(XS[i], ZS[j]), N(XS[i + 1], ZS[j]), 9);
     if (j + 1 < ZS.length) road(N(XS[i], ZS[j]), N(XS[i], ZS[j + 1]), 9);
   }
-  /* argine del Po */
+  /* lungofiume del Tamigi (Embankment) */
   chain([[-300, -150], [-200, -150], [-120, -150], [0, -150], [120, -150], [200, -150], [300, -150]], 8);
   chain([[-120, -150], [-120, -80]], 8); chain([[120, -150], [120, -80]], 8); chain([[0, -150], [0, -80]], 8);
-  /* campagna a ovest, cascina */
+  /* a ovest: gli orti di Hackney e il parco */
   chain([[-120, 40], [-200, 40], [-300, 40]], 8); chain([[-200, 40], [-200, -150]], 7);
-  /* zona industriale a est */
+  /* a est: i docks */
   chain([[120, 40], [200, 40], [290, 40]], 10); chain([[200, 40], [200, -150]], 8); chain([[200, 40], [200, 140], [290, 140], [290, 40]], 10);
-  /* la città a sud */
+  /* a sud: la City */
   const CX = [-80, 0, 80], CZ = [180, 240, 300];
   chain([[0, 100], [0, 180]], 10); chain([[120, 100], [120, 180], [80, 180]], 9); chain([[-120, 100], [-120, 180], [-80, 180]], 9);
   for (let i = 0; i < CX.length; i++) for (let j = 0; j < CZ.length; j++) {
@@ -66,12 +66,13 @@ function genWorld() {
     if (j + 1 < CZ.length) road(N(CX[i], CZ[j]), N(CX[i], CZ[j + 1]), 11);
   }
 
-  /* --- PIAZZA (isolato 0..60 x -20..40): chiesa, bar, banca, mercato --- */
+  /* --- PIAZZA DEL MERCATO (isolato 0..60 x -20..40): chiesa, pub, banca, bancarelle --- */
   const PZ = { x0:0, x1:60, z0:-20, z1:40 };
-  const chiesa = addBld(30, -6, 18, 14, 13, { face:'s', kind:'chiesa', col:0xf3e6cc, rc:0xb5532f, name:'Chiesa' });
-  addBld(43, -8, 5, 5, 24, { face:'s', kind:'campanile', col:0xe9d8b8, rc:0xb5532f, win:false });
-  const bar = addBld(48.5, 22, 11, 14, 7, { face:'w', kind:'bar', col:0xe8b86b, name:'Bar Sport', sign:'BAR SPORT', awn:0x2e8b57 });
-  const banca = addBld(11, 26, 12, 12, 9, { face:'e', kind:'banca', col:0xf4e3c1, name:'Banca', sign:'BANCA', roof:'flat' });
+  const chiesa = addBld(30, -6, 18, 14, 13, { face:'s', kind:'chiesa', col:0xcfc6b2, rc:0x4a4f58, name:"St. Mary's Church" });
+  addBld(43, -8, 5, 5, 24, { face:'s', kind:'campanile', col:0xc7bea9, rc:0x4a4f58, win:false });
+  const bar = addBld(48.5, 22, 11, 14, 7, { face:'w', kind:'bar', col:0x8c3f2e, rc:0x3f444c, name:'The Old Anchor', sign:'THE OLD ANCHOR', awn:0x1f4a32 });
+  const banca = addBld(11, 26, 12, 12, 9, { face:'e', kind:'banca', col:0xd9d2c3, name:'Banca di Whitechapel', sign:'BANK', roof:'flat' });
+  W.props.push({ t:'cabina', x:6, z:-9 }, { t:'cabina', x:8, z:-9 }, { t:'buca', x:54, z:32 });
   W.props.push({ t:'fontana', x:28, z:14 });
   W.piazza = PZ;
   for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; W.tables.push({ x:36 + Math.cos(a) * 4.5 + (i % 2) * 1.5, z:20 + Math.sin(a) * 5 }); }
@@ -92,17 +93,17 @@ function genWorld() {
 
   /* edifici speciali scelti tra le case */
   const take = (x, z, kind, name, o) => { const b = bldAt(x, z, ['casa']); b.kind = kind; b.name = name; Object.assign(b, o || {}); return b; };
-  const nonno = take(-95, -45, 'nonno', 'Casa del nonno', { col:0xf0c98a });
+  const nonno = take(-95, -45, 'nonno', 'Casa di Warren', { col:0xf0c98a });
   poi('casa', nonno.door.x, nonno.door.z, 2.6, { b:nonno });
-  const posta = take(-30, 35, 'posta', 'Ufficio postale', { sign:'POSTE', col:0xffd84a, awn:0x2a5bd7 });
+  const posta = take(-30, 35, 'posta', 'Ufficio postale', { sign:'POST OFFICE', col:0xffd84a, awn:0x2a5bd7 });
   poi('posta', posta.door.x, posta.door.z, 2.6, { b:posta });
-  const vest = take(30, 50, 'vestiti', 'Boutique Moda', { sign:'MODA', awn:0xd94a8c });
+  const vest = take(30, 50, 'vestiti', 'Boutique di Carnaby', { sign:'FASHION', awn:0xd94a8c });
   poi('vestiti', vest.door.x, vest.door.z, 2.6, { b:vest });
-  const cas = take(-90, 92, 'caserma', 'Caserma dei Carabinieri', { sign:'CARABINIERI', col:0xe9e2d0 });
+  const cas = take(-90, 92, 'caserma', 'Stazione di Polizia', { sign:'POLICE', col:0x3a4a66 });
   poi('caserma', cas.door.x, cas.door.z, 2.6, { b:cas });
   W.caserma = cas;
   /* negozi altrui: si può rapinare la cassa o, da mafioso, chiedere il pizzo */
-  const SHOPS = [['Alimentari Bassi', -30, -27, 0xd23a3a], ['Tabaccheria', 30, -27, 0x1f6fd1], ['Macelleria Po', -90, -13, 0xb03030], ['Panificio', 90, -13, 0xe0a030], ['Ferramenta', -30, 107, 0x4b7a3a], ['Edicola', 90, 47, 0x2e8b57], ['Parrucchiere', -90, 47, 0xd94a8c], ['Ottica', 30, 107, 0x5c6bc0]];
+  const SHOPS = [['Corner Shop', -30, -27, 0xd23a3a], ['Tobacconist', 30, -27, 0x1f6fd1], ['Butcher', -90, -13, 0xb03030], ['Bakery', 90, -13, 0xe0a030], ['Hardware', -30, 107, 0x4b7a3a], ['Newsagent', 90, 47, 0x2e8b57], ['Barber', -90, 47, 0xd94a8c], ['Optician', 30, 107, 0x5c6bc0]];
   for (const [n, x, z, c] of SHOPS) { const b = take(x, z, 'negozio', n, { sign:n.toUpperCase().slice(0, 12), awn:c }); poi('cassa', b.door.x, b.door.z, 2.2, { b }); }
 
   /* lotti in vendita: le attività che il giocatore può comprare */
@@ -114,23 +115,27 @@ function genWorld() {
   lot('pizzeria', bldAt(90, 33, ['casa']));
   lot('pizzeria', bldAt(-40, 173 + 12, ['casa']) || bldAt(-40, 190));
   /* zona industriale */
-  const fab = addBld(250, -20, 54, 30, 12, { face:'s', kind:'fabbrica', col:0x9fa8b3, roof:'shed', rc:0x6f7a86, name:'Fabbrica Conserve Padane', sign:'CONSERVE PADANE' });
+  const fab = addBld(250, -20, 54, 30, 12, { face:'s', kind:'fabbrica', col:0x9fa8b3, roof:'shed', rc:0x6f7a86, name:'Porto di Londra', sign:'PORT OF LONDON', col:0x8c4a36, rc:0x4a4f58 });
   poi('fabbrica', 232, 4, 3, { b:fab });
   for (let i = 0; i < 8; i++) W.stations.push({ x:222 + (i % 4) * 12, z:10 + Math.floor(i / 4) * 9 });
   for (const s of W.stations) W.props.push({ t:'pallet', x:s.x, z:s.z });
   lot('officina', addBld(160, 62, 20, 14, 7, { face:'n', col:0xa7b0ba, roof:'shed', rc:0x5c6670 }));
   lot('conserve', addBld(245, 95, 50, 34, 11, { face:'n', col:0xb4bcc6, roof:'shed', rc:0x6f7a86 }));
   addBld(160, 20, 22, 18, 8, { face:'s', kind:'capannone', col:0xa9b3a0, roof:'shed', rc:0x667060 });
-  addBld(250, -100, 40, 26, 10, { face:'s', kind:'capannone', col:0xa7b0ba, roof:'shed', rc:0x5c6670 });
-  const cc = addBld(100 + 60, 115, 26, 14, 6, { face:'n', kind:'concessionario', col:0xeef3f8, roof:'flat', name:'Autosalone Bassa', sign:'AUTO MOTO' });
+  const car = addBld(250, -112, 44, 28, 13, { face:'s', kind:'caruso', col:0x6e3326, roof:'shed', rc:0x3f444c, name:'Caruso Spirits (un tempo Warren & Sons)', sign:'CARUSO SPIRITS' });
+  W.caruso = car;
+  /* gru e casse sulla banchina */
+  for (let x = 150; x <= 300; x += 30) W.props.push({ t:'gru', x, z:-164 });
+  for (let i = 0; i < 10; i++) W.props.push({ t:'cassa', x:160 + (i % 5) * 26, z:-140 + Math.floor(i / 5) * 8 });
+  const cc = addBld(100 + 60, 115, 26, 14, 6, { face:'n', kind:'concessionario', col:0xeef3f8, roof:'flat', name:'Autosalone East End', sign:'MOTORS' });
   poi('conc', cc.door.x, cc.door.z, 3, { b:cc });
   /* sfasciacarrozze vicino all'argine */
-  const sf = addBld(-250, -112, 14, 10, 5, { face:'e', kind:'sfascia', col:0x8a7b6a, roof:'shed', rc:0x5b5046, name:'Sfasciacarrozze Tonino', sign:'ROTTAMI' });
+  const sf = addBld(-250, -112, 14, 10, 5, { face:'e', kind:'sfascia', col:0x8a7b6a, roof:'shed', rc:0x5b5046, name:'Scrapyard di Tonino', sign:'SCRAPYARD' });
   poi('sfascia', sf.door.x + 2, sf.door.z, 5, { b:sf });
   for (let i = 0; i < 9; i++) W.props.push({ t:'rottame', x:-262 + (i % 3) * 5, z:-128 + Math.floor(i / 3) * 4.5 });
-  /* cascina con i campi di pomodori */
-  const casc = addBld(-240, 15, 20, 12, 8, { face:'s', kind:'cascina', col:0xe8c48a, name:'Cascina Bianchi' });
-  addBld(-262, -5, 16, 10, 7, { face:'e', kind:'fienile', col:0xb5532f, rc:0x8a3d22 });
+  /* orti comunali con la baracca del custode */
+  const casc = addBld(-240, 15, 14, 8, 4.5, { face:'s', kind:'cascina', col:0x6b5a44, rc:0x3f444c, name:'Orti di Hackney', sign:'ALLOTMENTS' });
+  addBld(-262, -5, 8, 6, 3.5, { face:'e', kind:'fienile', col:0x5a6b48, rc:0x3f444c });
   poi('caporale', -228, 25, 2.6, { b:casc });
   lot('agricola', addBld(-160, 75, 16, 12, 7, { face:'n', col:0xf0d0b0 }));
   for (let x = -285; x <= -215; x += 3) for (let z = 52; z <= 115; z += 4.5) W.plants.push({ x, z });
@@ -153,26 +158,28 @@ function genWorld() {
   W.cantiere = { pile:{ x:40, z:152 }, drops:[{ x:53, z:148 }, { x:60, z:148 }, { x:67, z:148 }] };
   W.props.push({ t:'mattoni', x:40, z:152 }, { t:'impalcatura', x:60, z:146.6 });
   poi('cantiere', 44, 150, 2.6);
-  /* pesca sul Po e pescheria in piazza */
+  /* pesca sul Tamigi e banco del pesce al mercato */
   W.props.push({ t:'pontile', x:-30, z:-170 });
   poi('pesca', -30, -170, 2.4);
   const pesc = addBld(36, 4, 4, 2.6, 2.4, { face:'s', kind:'stand', roof:'tent', rc:0x4fb3ff, col:0xeef3f8, win:false, name:'Pescheria' });
   poi('pescheria', pesc.door.x, pesc.door.z, 2.2);
-  /* posteggio dei taxi in città */
-  W.props.push({ t:'taxi', x:9, z:170 });
+  /* posteggio dei black cab, cabine rosse, fermate dei bus */
+  W.props.push({ t:'taxi', x:9, z:170 }, { t:'cabina', x:-9, z:170 }, { t:'bus', x:66, z:46 }, { t:'bus', x:-54, z:-26 }, { t:'buca', x:-66, z:46 });
+  for (const [x, z] of [[-74, 174], [86, 174], [-74, 246], [86, 246], [6, 306]]) W.props.push({ t:'cabina', x, z });
   poi('taxi', 9, 172, 4);
   /* gratta e vinci in tabaccheria */
   W.blds.forEach((b, i) => b.id = i);
   const villa = addBld(-60, -128, 16, 12, 7, { face:'s', kind:'lotto', col:0xfff3e0, rc:0x8a3d22 });
   const vl = { id:'L' + W.lots.length, biz:'villa', b:villa, x:villa.door.x, z:villa.door.z }; W.lots.push(vl); poi('lotto', vl.x, vl.z, 2.6, { lot:vl });
 
-  /* campi, pioppi e lampioni */
-  const F = [[-300, -125, -140, 30, 0xd9c35a], [-300, -125, 50, 170, 0x9ec95a], [-110, 120, 115, 160, 0xd9c35a], [130, 190, -140, 30, 0x86b84a], [-300, -140, 190, 320, 0x9ec95a], [140, 320, 160, 320, 0xd9c35a], [-110, 300, -140, -95, 0xb9d36a]];
-  for (const [x0, x1, z0, z1, c] of F) W.fields.push({ x0, x1, z0, z1, c, t:'campo' });
-  for (let x = -300; x <= 300; x += 9) { if (Math.abs(x) % 120 < 10 || Math.abs(x + 30) < 8) continue; W.trees.push({ x, z:-158, s:1.2 + srnd() * .5, t:'pioppo' }); }
-  for (let z = -140; z <= 30; z += 10) W.trees.push({ x:-193, z, s:1.1 + srnd() * .4, t:'pioppo' });
-  for (let z = -140; z <= 30; z += 10) W.trees.push({ x:207, z, s:1.1 + srnd() * .4, t:'pioppo' });
-  for (let i = 0; i < 60; i++) { const x = -300 + srnd() * 600, z = -140 + srnd() * 460; if (onRoad(x, z, 6) || hitBld(x, z, 6) || (x > -130 && x < 130 && z > -90 && z < 110) || (x > -90 && x < 90 && z > 170)) continue; W.trees.push({ x, z, s:.9 + srnd() * .6, t:srnd() < .5 ? 'tondo' : 'pioppo' }); }
+  /* parchi, alberi e lampioni */
+  /* prati dei parchi, terreni abbandonati dei docks */
+  const F = [[-300, -125, -140, 30, 0x6f9e55, 'campo'], [-300, -125, 50, 170, 0x73a35a, 'campo'], [-110, 120, 115, 160, 0x8a8170, 'terra'], [130, 190, -140, 30, 0x8d8b82, 'terra'], [-300, -140, 190, 320, 0x6a9a52, 'campo'], [140, 320, 160, 320, 0x7d7a70, 'terra'], [-110, 140, -140, -95, 0x6f9e55, 'campo']];
+  for (const [x0, x1, z0, z1, c, t] of F) W.fields.push({ x0, x1, z0, z1, c, t });
+  /* platani lungo l'Embankment (non davanti alle gru) */
+  for (let x = -300; x <= 140; x += 12) { if (Math.abs(x) % 120 < 10 || Math.abs(x + 30) < 8) continue; W.trees.push({ x, z:-158, s:1.1 + srnd() * .4, t:'tondo' }); }
+  for (let z = -140; z <= 30; z += 12) W.trees.push({ x:-193, z, s:1.1 + srnd() * .4, t:'tondo' });
+  for (let i = 0; i < 60; i++) { const x = -300 + srnd() * 600, z = -140 + srnd() * 460; if (onRoad(x, z, 6) || hitBld(x, z, 6) || (x > -130 && x < 130 && z > -90 && z < 110) || (x > -90 && x < 90 && z > 170)) continue; if (x > 130 && z < 160) continue; W.trees.push({ x, z, s:.9 + srnd() * .6, t:srnd() < .3 ? 'pioppo' : 'tondo' }); }
   for (const r of W.roads) { if (r.w < 9) continue; const hz = r.x1 - r.x0 > r.z1 - r.z0; const len = hz ? r.x1 - r.x0 : r.z1 - r.z0; for (let s = 10; s < len - 5; s += 26) W.lamps.push(hz ? { x:r.x0 + s, z:r.z1 + 1.2 } : { x:r.x1 + 1.2, z:r.z0 + s }); }
 
   /* angoli dei marciapiedi per i passanti */
@@ -203,13 +210,13 @@ function clearLine(ax, az, bx, bz) { const d = dist(ax, az, bx, bz), n = Math.ce
 /* ================= INTERNI: stanze vere dentro gli edifici (lontane dal mondo, ci si entra dalla porta) =================
    oggetti: [x, z, largh, prof, alt, colore, solido (0 = no), altezza da terra] */
 const INT_T = {
-  casa:{ n:'Casa del nonno', w:12, d:9, fl:0xb88a5a, wl:0xf0d9b5,
+  casa:{ n:'Casa di Warren', w:12, d:9, fl:0xb88a5a, wl:0xf0d9b5,
     it:[[-4.2, -2.6, 2.2, 3, .55, 0x4fb3ff], [-4.2, -3.7, 1.8, .6, .2, 0xffffff, 0, .55], [3, -4.1, 2, .5, .6, 0x6b4428], [3, -4.15, 1.6, .12, .9, 0x1d2433, 0, .6], [3, -1.5, 3, 1, .45, 0xc0563a], [3, -1.05, 3, .3, 1, 0xa84a2a, 0], [-3, 2, 1.8, 1.2, .78, 0x9b6b3c], [5.3, 3, 1, .8, 1.9, 0xeef3f8], [5.3, 1.3, 1, 2, .95, 0xd9d4c4], [0, 0, 3, 2, .03, 0xd94a8c, 0], [-5.4, 3.4, .7, .7, 1.2, 0x3f8f3a]],
     np:[[-1.9, 2, -1.57, 'sam', 0x9a9a9a]], po:[['i_letto', -2.6, -2.6, 1.4], ['i_nonno', -.7, 2, 1.4]] },
   villa:{ n:'La tua villa', w:18, d:12, fl:0xeee6d6, wl:0xfff3e0,
     it:[[-6, -3.6, 2.8, 3, .6, 0xd94a8c], [-6, -4.9, 2.4, .5, .25, 0xffffff, 0, .6], [3, -1, 4.5, 1.1, .45, 0x3b4150], [3, -.5, 4.5, .3, 1, 0x2b3550, 0], [3, -5.6, 3, .2, 1.4, 0x1d2433, 0, .5], [6.8, 3.2, 1.6, 1, 1.1, 0x111111], [-4, 2.5, 2.4, 1.4, .78, 0xffffff], [0, 0, 5, 3.5, .03, 0x4fb3ff, 0], [-8, 4.8, .8, .8, 1.6, 0x3f8f3a], [8, -5, .8, .8, 1.6, 0x3f8f3a], [-1, -5.6, 2.4, .5, 1.2, 0xb5532f]],
     np:[], po:[['i_letto', -4.2, -3.6, 1.5]] },
-  bar:{ n:'Bar Sport', w:16, d:11, fl:0xd9c7a5, wl:0xe8b86b,
+  bar:{ n:'The Old Anchor', w:16, d:11, fl:0xd9c7a5, wl:0xe8b86b,
     it:[[-2.5, -3.4, 8, 1, 1.1, 0x8a5a32], [-2.5, -5.2, 8, .4, 2.4, 0x6b4428], [-4.5, -5, 1, .2, .4, 0x4cd27a, 0, 1.4], [-2.5, -5, 1, .2, .4, 0xff5d5d, 0, 1.4], [-.5, -5, 1, .2, .4, 0xffc53d, 0, 1.4],
       [4, -3.5, .25, 4, 3, 0xc98f4a], [6.6, -1.5, 2.8, .25, 3, 0xc98f4a], [6.5, -3.4, 1.4, 1, .75, 0x3b2a20], [7.3, 4, .8, .6, 1.6, 0xff5d5d], [-7.3, -4.8, .8, .8, 1.4, 0x3f8f3a]],
     np:[[-2.5, -4.4, 0, 'matt', 0xffffff], [6.5, -4.4, 0, 'sam', 0x1a1a1a], [-6.4, 1.5, 1.57, 'shaun', null], [3.4, 1.2, -1.57, 'lis', 0x4cd27a]],
@@ -226,7 +233,7 @@ const INT_T = {
   vestiti:{ n:'Boutique Moda', w:12, d:9, fl:0xf0e6e0, wl:0xf7d6e6,
     it:[[-4, 0, .3, 4, 1.6, 0x888888], [-4, 0, .7, 3.8, 1, 0xd94a8c, 0, .5], [-1.5, 1, .3, 3, 1.6, 0x888888], [-1.5, 1, .7, 2.8, 1, 0x4fb3ff, 0, .5], [3, -2.5, 3, .8, 1, 0xffffff], [4.8, -4.2, 1.4, .15, 2.2, 0x9fd0ef, 0]],
     np:[[3, -3.4, 0, 'lis', 0xff9ad5]], po:[['i_vestiti', 3, -1.5, 1.6]] },
-  caserma:{ n:'Caserma dei Carabinieri', w:12, d:9, fl:0xc9c6bf, wl:0xe9e2d0,
+  caserma:{ n:'Stazione di Polizia', w:12, d:9, fl:0xc9c6bf, wl:0xe9e2d0,
     it:[[0, -2, 3, 1.2, .8, 0x6b4428], [-4.8, -1.5, .15, 4, 2.5, 0x30343c], [-5.4, -3.4, 1.2, .15, 2.5, 0x30343c], [-5.4, .4, 1.2, .15, 2.5, 0x30343c], [4.6, -3.8, 1.6, .6, 1.8, 0x4b5563]],
     np:[[0, -3.1, 0, 'shaun', 0x1c2a5a], [4, 1, -1.57, 'matt', 0x1c2a5a]], po:[['i_caserma', 0, -.8, 1.6]] },
   biz:{ n:'La tua attività', w:14, d:10, fl:0xe3d6bd, wl:0xf0d0b0,

@@ -128,7 +128,7 @@ input[type=range]{width:160px}
   <div id="hud" hidden>
     <div id="top">
       <div class="left">
-        <div id="money" class="chip">€ 0</div>
+        <div id="money" class="chip">£ 0</div>
         <div id="clock" class="chip">Giorno 1 · 07:00</div>
         <div class="bar"><i id="enI"></i><span id="enT">Energia</span></div>
         <div id="wanted"></div>
@@ -162,7 +162,7 @@ input[type=range]{width:160px}
 
   <div id="title" class="scr">
     <div class="tcol">
-      <h1 class="logo">DA ZERO<br>A IMPERO<small>Bassa Padana · i soldi del nonno</small></h1>
+      <h1 class="logo">DA ZERO<br>A IMPERO<small>Londra, 1985 · i soldi del nonno</small></h1>
       <button class="btn g" id="tCont" hidden>▶ Continua</button>
       <button class="btn" id="tNew">✨ Nuova partita</button>
       <button class="btn w" id="tOpt">⚙️ Opzioni e comandi</button>
@@ -172,12 +172,13 @@ input[type=range]{width:160px}
   <div id="newg" class="scr" hidden>
     <div class="card">
       <h2>Chi sei?</h2>
-      <p>Hai 0 euro, un motorino rotto (no, neanche quello) e un nonno generoso: <b>50 € al giorno</b>. Il resto dipende da te: lavora, apri un'attività, oppure prendi la strada storta.</p>
+      <p>Londra, 1985. Sei il nipote di Warren Blackwood, che una volta era il re del whisky. Hai 0 sterline e un nonno che ti passa <b>50 £ al giorno</b>. Il resto dipende da te: lavora, apri un'attività, oppure prendi la strada storta.</p>
+      <input id="ngName" maxlength="16" placeholder="Il tuo nome" autocomplete="off" style="width:100%;font:inherit;font-size:18px;padding:10px 12px;border-radius:12px;border:2px solid #3a4150;background:#1b2029;color:#fff;margin:4px 0 10px">
       <div class="who">
-        <button data-w="lis" class="on"><span class="face">👩</span>Lisa</button>
-        <button data-w="matt"><span class="face">👨</span>Antonio</button>
-        <button data-w="sam"><span class="face">🧔</span>Sam</button>
-        <button data-w="shaun"><span class="face">👱</span>Shaun</button>
+        <button data-w="lis" class="on"><span class="face">👩</span>Ragazza</button>
+        <button data-w="matt"><span class="face">👨</span>Ragazzo</button>
+        <button data-w="sam"><span class="face">🧑</span>Ragazzo 2</button>
+        <button data-w="shaun"><span class="face">👱</span>Ragazzo 3</button>
       </div>
       <h3>Che strada vuoi provare per prima?</h3>
       <p class="mute">Puoi cambiare quando vuoi: è solo un consiglio per cominciare.</p>
