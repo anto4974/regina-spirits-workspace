@@ -208,6 +208,7 @@ function loadModels(cb) { if (!THREE.GLTFLoader || !THREE.SkeletonUtils) { cb();
   for (const k of keys) L.load('assets/' + MDEF[k] + '.json', g => { g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; if (o.isSkinnedMesh) o.frustumCulled = false; } }); const b = new THREE.Box3().setFromObject(g.scene); g.h = b.max.y - b.min.y; MODELS[k] = g; done(); }, undefined, done); }
 function tintRig(inner, tint) { if (tint == null) return; const tc = new THREE.Color(tint); inner.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.color.lerp(tc, .55); } }); }
 function mkChar(key, tint) {
+  if (UBC.Male && UBC.Female) { let h = 7; for (const c of key + '|' + tint) h = (h * 31 + c.charCodeAt(0)) >>> 0; return mkPerson(key, tint, h); }
   const m = modelsReady && MODELS[key];
   if (!m) { const g = new THREE.Group(), body = new THREE.Mesh(GEO.cyl, mat(tint || 0x4fb3ff)); body.scale.set(.6, 1.1, .5); body.position.y = .8; const head = new THREE.Mesh(GEO.sph, mat(0xffd9b0)); head.scale.setScalar(.5); head.position.y = 1.6; g.add(body, head); g.userData = { blob:1 }; return g; }
   const inner = THREE.SkeletonUtils.clone(m.scene), g = new THREE.Group(); inner.scale.setScalar(1.75 / m.h); g.add(inner);

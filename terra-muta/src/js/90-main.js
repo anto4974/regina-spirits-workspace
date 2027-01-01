@@ -85,7 +85,7 @@ function boot() {
   refreshHints(); titleUI(); booted = true;
   $('tLoad').textContent = 'Carico i personaggi…';
   loadCars(() => { for (const v of VEHS) if (v.g) { R.scene.remove(v.g); v.g = null; } });
-  loadModels(() => { for (const e of [...R.live]) dropRig(e); R.pool = {}; });
+  loadModels(() => { for (const e of [...R.live]) dropRig(e); R.pool = {}; loadPeople(() => { for (const e of [...R.live]) dropRig(e); R.pool = {}; }); });
   addEventListener('beforeunload', () => { if (playing) save(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden && playing) save(); });
 }
@@ -93,4 +93,4 @@ requestAnimationFrame(frame);
 boot();
 
 /* gancio per i test automatici */
-window.__dz = { get S() { return S; }, addVeh, get cars() { return !!CARD; }, get CY() { return CY; }, P, W, VEHS, PEDS, COPS, get JOB() { return JOB; }, set JOB(j) { JOB = j; }, startGame, fresh, update, context, actDown, toggleVeh, endDay, skipToMorning, doAudit, addWanted, arrest, openLot, openPhone, enterInt, exitInt, gratta, openMap, openTano, openFab, jobAct, jobTarget, press, get R() { return R; }, get models() { return modelsReady; }, tp:(x, z) => { P.x = x; P.z = z; }, IN, keys };
+window.__dz = { get S() { return S; }, addVeh, get cars() { return !!CARD; }, get CY() { return CY; }, P, W, VEHS, PEDS, COPS, get JOB() { return JOB; }, set JOB(j) { JOB = j; }, startGame, fresh, update, context, actDown, toggleVeh, endDay, skipToMorning, doAudit, addWanted, arrest, openLot, openPhone, enterInt, exitInt, gratta, openMap, openTano, openFab, jobAct, jobTarget, press, get R() { return R; }, get models() { return modelsReady; }, get people() { return !!UBC.Male; }, tp:(x, z) => { P.x = x; P.z = z; }, IN, keys };

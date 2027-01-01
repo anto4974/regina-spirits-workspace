@@ -10,3 +10,4 @@ Scaricati dalla cartella condivisa dall'autore, senza modifiche.
 - Quaternius Modular Sci-Fi MegaKit, Downtown City MegaKit, Medieval Village MegaKit (versioni Standard gratuite) — quaternius.com (file `sf_*`, `ct_*`, `mv_*`)
 - Le texture sono state rimpicciolite e convertite in `tex/`; i modelli sono stati convertiti in glTF `.json` con i dati incorporati.
 - Auto (`cars.json`): "Low Poly Cars" (Car Pack) di Quaternius su OpenGameArt — https://opengameart.org/content/lowpoly-cars — CC0. Convertite in un JSON compatto con i colori della tavolozza nei vertici.
+- Persone (`ubc_Male.glb`, `ubc_Female.glb`): Universal Base Characters [Standard] di Quaternius — https://quaternius.com — CC0. Immagini rimpicciolite; le animazioni sono trasferite nel gioco da quelle dei personaggi dello Zombie Apocalypse Kit e i vestiti sono dipinti da uno shader.
